@@ -13,7 +13,7 @@ import java.lang.annotation.*;
 @Target({ElementType.TYPE})
 public @interface MFormAnnotation {
 
-    ComponentType[] bindTypes() default {ComponentType.MFORMLAYOUT, ComponentType.FORMLAYOUT, ComponentType.TREEVIEW, ComponentType.PANEL, ComponentType.DIALOG};
+    ComponentType[] bindTypes() default {ComponentType.FORMLAYOUT, ComponentType.TREEVIEW, ComponentType.PANEL, ComponentType.DIALOG};
 
     BorderType borderType() default BorderType.none;
 

@@ -42,7 +42,7 @@ public class EnumsUtil {
     public static <T extends Enumstype> T getEnums(Class<T> enmuClass, String type) {
         Method method;
         try {
-            method = enmuClass.getDeclaredMethod("values", null);
+            method = enmuClass.getDeclaredMethod("values");
             T[] enums = (T[]) method.invoke(null, null);
             for (T enuminstance : enums) {
                 if (type.equals(enuminstance.getType())) {

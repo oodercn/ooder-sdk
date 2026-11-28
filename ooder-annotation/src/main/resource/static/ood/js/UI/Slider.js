@@ -1,5 +1,9 @@
 ood.Class("ood.UI.Slider", ["ood.UI","ood.absValue"],{
     Instance:{
+        iniProp: {
+            labelSize: '6em', height: '4em', labelPos: 'top', caption: '$RAD.widgets.slider', labelHAlign: 'left',
+            isRange: false
+        },
         _setCtrlValue:function(value){
             return this.each(function(profile){
                 var p=profile.properties,
@@ -43,156 +47,13 @@ ood.Class("ood.UI.Slider", ["ood.UI","ood.absValue"],{
         },
         
         // Set theme
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // Clear all theme classes
-                root.removeClass('slider-dark slider-light slider-hc');
-                
-                // Apply theme class
-                root.addClass('slider-' + theme);
-                
-                // Save theme settings
-                localStorage.setItem('slider-theme', theme);
-            });
-        },
         
         // Get current theme
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('slider-theme') || 'light';
-        },
         
         // Toggle dark mode
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         
-        // Responsive layout adjustment
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
-
-                // Adjust layout for small screens
-                if (width < 768) {
-                    root.addClass('slider-mobile');
-                    
-                    // Increase touch area for mobile
-                    var inds = profile.getSubNode('IND1');
-                    inds.css({
-                        'width': '1.2em',
-                        'height': '1.2em'
-                    });
-                    
-                    if (prop.isRange) {
-                        var ind2 = profile.getSubNode('IND2');
-                        if (ind2 && !ind2.isEmpty()) {
-                            ind2.css({
-                                'width': '1.2em',
-                                'height': '1.2em'
-                            });
-                        }
-                    }
-                } else {
-                    root.removeClass('slider-mobile');
-                    
-                    // Restore desktop styles
-                    var inds = profile.getSubNode('IND1');
-                    inds.css({
-                        'width': '',
-                        'height': ''
-                    });
-                    
-                    if (prop.isRange) {
-                        var ind2 = profile.getSubNode('IND2');
-                        if (ind2 && !ind2.isEmpty()) {
-                            ind2.css({
-                                'width': '',
-                                'height': ''
-                            });
-                        }
-                    }
-                }
-
-                // Special handling for extra small screens
-                if (width < 480) {
-                    root.addClass('slider-tiny');
-                    
-                    // Further increase touch area
-                    var inds = profile.getSubNode('IND1');
-                    inds.css({
-                        'width': '1.4em',
-                        'height': '1.4em'
-                    });
-                } else {
-                    root.removeClass('slider-tiny');
-                }
-            });
-        },
         
         // Enhance accessibility support
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    ind1 = profile.getSubNode('IND1'),
-                    ind2 = profile.getSubNode('IND2'),
-                    label = profile.getSubNode('LABEL'),
-                    properties = profile.properties,
-                    currentValue = properties.$UIvalue || properties.value || properties.min || 0;
-
-                // Add ARIA attributes to slider
-                root.attr({
-                    'role': 'slider',
-                    'aria-label': ood.getRes('UI.slider.label') || 'Slider control',
-                    'aria-orientation': properties.type === 'vertical' ? 'vertical' : 'horizontal',
-                    'aria-valuetext': properties.isRange ? 
-                        ood.formatNumeric(Array.isArray(currentValue) ? currentValue[0] : currentValue, properties.precision || 0) + 
-                        ' to ' + 
-                        ood.formatNumeric(Array.isArray(currentValue) ? currentValue[1] : currentValue, properties.precision || 0) :
-                        ood.formatNumeric(currentValue, properties.precision || 0),
-                    'aria-valuemin': properties.min || 0,
-                    'aria-valuemax': properties.max || 100,
-                    'aria-valuenow': Array.isArray(currentValue) ? currentValue[0] : currentValue
-                });
-                
-                // Add ARIA attributes to main slider
-                if (ind1 && !ind1.isEmpty()) {
-                    ind1.attr({
-                        'role': 'slider',
-                        'aria-valuemin': properties.min || 0,
-                        'aria-valuemax': properties.max || 100,
-                        'aria-valuenow': Array.isArray(currentValue) ? currentValue[0] : currentValue,
-                        'aria-label': properties.isRange ? ood.getRes('UI.slider.rangeStart') : ood.getRes('UI.slider.value'),
-                        'aria-orientation': properties.type === 'vertical' ? 'vertical' : 'horizontal'
-                    });
-                }
-                
-                // Add ARIA attributes to second slider (range)
-                if (properties.isRange && ind2 && !ind2.isEmpty()) {
-                    ind2.attr({
-                        'role': 'slider',
-                        'aria-valuemin': properties.min || 0,
-                        'aria-valuemax': properties.max || 100,
-                        'aria-valuenow': Array.isArray(currentValue) ? currentValue[1] : currentValue,
-                        'aria-label': ood.getRes('UI.slider.rangeEnd'),
-                        'aria-orientation': properties.type === 'vertical' ? 'vertical' : 'horizontal'
-                    });
-                }
-
-                // Add attributes to label
-                if (label && !label.isEmpty() && properties.labelPos !== 'none') {
-                    label.attr({
-                        'aria-live': 'polite'
-                    });
-                }
-            });
-        }
     },
     Static:{
         Templates:{
@@ -465,13 +326,7 @@ ood.Class("ood.UI.Slider", ["ood.UI","ood.absValue"],{
                 action: function(value) {
                     this.boxing().setTheme(value);
                 }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -571,41 +426,7 @@ ood.Class("ood.UI.Slider", ["ood.UI","ood.absValue"],{
             onLabelClick:function(profile, e, src){},
             onLabelDblClick:function(profile, e, src){},
             onLabelActive:function(profile, e, src){}
-        },
-        
-        RenderTrigger: function() {
-            // Modern feature initialization
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().SliderTrigger();
-            });
-        },
-        
-        SliderTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // Initialize theme
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('slider-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // Initialize accessibility
-            boxing.enhanceAccessibility();
-        },
-        _prepareData:function(profile){
+        }_prepareData:function(profile){
             var d=arguments.callee.upper.call(this, profile),
                 N='display:none',t,v;
             d._showDes=d.showDecreaseHandle?'':N,

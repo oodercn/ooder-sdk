@@ -1,6 +1,6 @@
 package net.ooder.config.scene.docs;
 
-import net.ooder.config.scene.enums.CapabilityType;
+import net.ooder.config.scene.enums.ServiceCapabilityType;
 import net.ooder.config.scene.enums.SceneEnvironment;
 import net.ooder.config.scene.enums.ServiceType;
 
@@ -107,7 +107,7 @@ public class EnumDocumentGenerator {
         writer.write(generateMarkdown(ServiceType.class));
         writer.write("---\n\n");
         
-        writer.write(generateMarkdown(CapabilityType.class));
+        writer.write(generateMarkdown(ServiceCapabilityType.class));
         
         return writer.toString();
     }
@@ -116,7 +116,7 @@ public class EnumDocumentGenerator {
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("environments", generateJson(SceneEnvironment.class));
         result.put("services", generateJson(ServiceType.class));
-        result.put("capabilities", generateJson(CapabilityType.class));
+        result.put("capabilities", generateJson(ServiceCapabilityType.class));
         return result;
     }
 }

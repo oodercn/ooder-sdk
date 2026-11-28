@@ -33,70 +33,10 @@ ood.Class("ood.UI.List", ["ood.UI", "ood.absList", "ood.absValue"], {
             value: 'a'
         },
 
-        // 现代化功能：设置主题 (优化版)
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                var p = profile.properties;
-                p.theme = theme;
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEMS'),
-                    itemNodes = profile.getSubNode('ITEM', true),
-                    label = profile.getSubNode('LABEL');
-
-                // 移除所有主题类
-                root.removeClass('list-dark list-hc');
-                
-                // 应用当前主题类
-                if (theme === 'dark') {
-                    root.addClass('list-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('list-hc');
-                }
-                
-                // 应用CSS变量
-                root.attr('data-theme', theme);
-                
-                // 保存主题设置
-                localStorage.setItem('list-theme', theme);
-            });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('list-theme') || 'light';
-        },
 
 
         // 现代化初始化触发器
-        ListTrigger: function () {
-            var profile = this.get(0);
-            var prop = profile.properties,
-                boxing = this;
-
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('list-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-                // 注意：窗口大小变化的监听需要在应用层面处理
-                // OOD框架有自己的事件处理机制
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        },
         
-        // 切换暗黑模式
         toggleTheme: function() {
             const themes = ['light', 'dark', 'high-contrast'];
             const currentTheme = this.getTheme();
@@ -105,145 +45,7 @@ ood.Class("ood.UI.List", ["ood.UI", "ood.absList", "ood.absValue"], {
             return this;
         },
         
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEMS'),
-                    itemNodes = profile.getSubNode('ITEM', true),
-                    label = profile.getSubNode('LABEL'),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('list-mobile');
-                    
-                    // 调整列表项样式
-                    itemNodes.css({
-                        'padding': '0.6em',
-                        'font-size': '0.9em',
-                        'min-height': '2.8em'
-                    });
-                    
-                    // 调整标签样式
-                    if (label && prop.labelPos && prop.labelPos !== 'none') {
-                        if (prop.labelPos === 'left' || prop.labelPos === 'right') {
-                            // 在小屏幕上将左右标签改为顶部
-                            label.css({
-                                'font-size': '0.85em',
-                                'margin-bottom': '0.3em'
-                            });
-                        }
-                    }
-                } else {
-                    root.removeClass('list-mobile');
-                    
-                    // 恢复桌面布局
-                    itemNodes.css({
-                        'padding': '',
-                        'font-size': '',
-                        'min-height': ''
-                    });
-                    
-                    if (label) {
-                        label.css({
-                            'font-size': '',
-                            'margin-bottom': ''
-                        });
-                    }
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('list-tiny');
-                    
-                    // 隐藏额外信息显示区域
-                    var extraNodes = profile.getSubNode('EXTRA', true);
-                    extraNodes.css('display', 'none');
-                    
-                    // 简化图标显示
-                    var iconNodes = profile.getSubNode('ICON', true);
-                    iconNodes.css({
-                        'width': '1.2em',
-                        'height': '1.2em'
-                    });
-                } else {
-                    root.removeClass('list-tiny');
-                    
-                    // 恢复额外信息显示
-                    var extraNodes = profile.getSubNode('EXTRA', true);
-                    extraNodes.css('display', '');
-                    
-                    // 恢复图标显示
-                    var iconNodes = profile.getSubNode('ICON', true);
-                    iconNodes.css({
-                        'width': '',
-                        'height': ''
-                    });
-                }
-            });
-        },
         
-        // 增强可访问性支持 (优化版)
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEMS'),
-                    itemNodes = profile.getSubNode('ITEM', true),
-                    label = profile.getSubNode('LABEL'),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'application',
-                    'aria-orientation': properties.vertical ? 'vertical' : 'horizontal'
-                });
-                
-                items.attr({
-                    'role': 'listbox',
-                    'aria-label': properties.caption || '列表项',
-                    'aria-multiselectable': (properties.selMode === 'multi' || properties.selMode === 'multibycheckbox') ? 'true' : 'false'
-                });
-                
-                // 为标签添加ARIA属性
-                if (label && properties.labelCaption) {
-                    label.attr({
-                        'id': 'list-label-' + profile.$xid,
-                        'role': 'label',
-                        'aria-hidden': properties.labelPos === 'none' ? 'true' : 'false'
-                    });
-                    items.attr('aria-labelledby', 'list-label-' + profile.$xid);
-                }
-                
-                // 为列表项添加ARIA属性
-                itemNodes.each(function(item) {
-                    var itemNode = ood(item);
-                    var itemId = itemNode.id();
-                    if (itemId) {
-                        var itemData = profile.getItemByDom(item);
-                        var isSelected = itemNode.hasClass('ood-ui-item-checked');
-                        var selMode = properties.selMode;
-                        
-                        itemNode.attr({
-                            'role': selMode === 'single' ? 'option' : 'checkbox',
-                            'aria-label': '列表项: ' + (itemData ? itemData.caption : itemId),
-                            'aria-selected': isSelected ? 'true' : 'false',
-                            'aria-disabled': itemData.disabled ? 'true' : 'false',
-                            'tabindex': isSelected && selMode === 'single' ? '0' : '-1'
-                        });
-                        
-                        // 添加键盘导航支持
-                        itemNode.on('keydown', function(e) {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                                itemNode.fireEvent('click');
-                                e.preventDefault();
-                            }
-                        });
-                    }
-                });
-            });
-        },
         _setCtrlValue: function (value) {
             return this.each(function (profile) {
                 if (!profile.renderId) return;
@@ -748,21 +550,8 @@ ood.Class("ood.UI.List", ["ood.UI", "ood.absList", "ood.absValue"], {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'high-contrast'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                },
                 caption: ood.getResText("DataModel.theme") || "主题"
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 },
                 caption: ood.getResText("DataModel.responsive") || "响应式"
             },
@@ -1019,18 +808,6 @@ ood.Class("ood.UI.List", ["ood.UI", "ood.absList", "ood.absValue"], {
                 item._ltagDisplay = item._rtagDisplay = item.imageDisplay = item._cbDisplay = item._capDisplay = item._extraDisplay = item._optDisplay = 'display:none;';
             }
             this._prepareCmds(profile, item);
-        },
-        RenderTrigger: function () {
-            if (this.key != "ood.UI.List") return;
-
-            var p = this.properties;
-            ood.UI.$doResize(this, p.width, p.height);
-            
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().ListTrigger();
-            });
         },
         _onresize: function (profile, width, height) {
             var prop = profile.properties,

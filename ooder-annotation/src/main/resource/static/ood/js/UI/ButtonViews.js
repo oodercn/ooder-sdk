@@ -1,5 +1,16 @@
 ood.Class("ood.UI.ButtonViews", "ood.UI.Tabs", {
     Instance: {
+        iniProp: {
+            barLocation: 'left',
+            items: [{id: 'a', caption: 'page1', imageClass: 'ri-image-line'}, {id: 'b', caption: 'page2'}, {
+                id: 'c',
+                caption: 'page3'
+            }, {id: 'd', caption: 'page4', closeBtn: true, optBtn: 'ood-uicmd-opt', popBtn: true}],
+            autoItemColor: true,
+            barSize: 220,
+            value: 'a',
+            caption: '$RAD.widgets.navBar'
+        },
 
         Initialize: function () {
             var t = this.getTemplate(), keys = this.$Keys;
@@ -28,109 +39,20 @@ ood.Class("ood.UI.ButtonViews", "ood.UI.Tabs", {
             delete keys.RIGHT;
             delete keys.DROP;
 
-            // 初始化后自动增强可访问性
             this.enhanceAccessibility();
         },
 
         // ARIA支持增强
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = root.find('.ood-btn');
-
-                // 为按钮添加ARIA属性
-                items.each(function (item) {
-                    var el = ood(item),
-                        label = el.attr('aria-label') || el.text().trim();
-
-                    if (!el.attr('role')) {
-                        el.attr('role', 'button');
-                    }
-                    if (!el.attr('aria-label') && label) {
-                        el.attr('aria-label', label);
-                    }
-                    if (el.hasClass('ood-btn-disabled')) {
-                        el.attr('aria-disabled', 'true');
-                    } else {
-                        el.attr('aria-disabled', 'false');
-                    }
-                });
-
-                // 键盘导航支持
-                root.on('keydown', '.ood-btn:not(.ood-btn-disabled)', function (e) {
-                    var key = e.keyCode;
-                    // 空格键或回车键触发点击
-                    if (key === 32 || key === 13) {
-                        e.preventDefault();
-                       ood(this).fireEvent('click');
-                    }
-                });
-            });
-        },
-
-        iniProp: {
-            barLocation: 'left',
-            items: [{id: 'a', caption: 'page1', imageClass: 'ri-image-line'}, {id: 'b', caption: 'page2'}, {
-                id: 'c',
-                caption: 'page3'
-            }, {id: 'd', caption: 'page4', closeBtn: true, optBtn: 'ood-uicmd-opt', popBtn: true}],
-            autoItemColor: true,
-            barSize: 220,
-            value: 'a',
-            caption: '$RAD.widgets.navBar'
-        },
-
-        // 设置主题
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                var root = profile.getRoot();
-                // 移除所有主题类
-                root.removeClass('ood-theme-dark ood-theme-light ood-theme-hc');
-                // 应用当前主题类
-                if (theme === 'dark') {
-                    root.addClass('ood-theme-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('ood-theme-hc');
-                } else {
-                    root.addClass('ood-theme-light');
-                }
                 // 保存主题设置
                 profile.properties.theme = theme;
                 localStorage.setItem('ood-btn-theme', theme);
             });
-        },
+        }
 
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('ood-btn-theme') || 'light';
-        },
 
-        // 切换暗黑模式
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'dark' ? 'light' : 'dark');
-        },
-
-        // 响应式布局调整
         adjustResponsive: function () {
             return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width;
-
-                // 移动端调整
-                if (width < 768) {
-                    root.addClass('ood-mobile');
-                } else {
-                    root.removeClass('ood-mobile');
-                }
-
-                // 超小屏幕调整
-                if (width < 480) {
-                    root.addClass('ood-tiny');
-                } else {
-                    root.removeClass('ood-tiny');
-                }
+                var root = profile.getRoot();
             });
         }
     },
@@ -238,7 +160,7 @@ ood.Class("ood.UI.ButtonViews", "ood.UI.Tabs", {
             },
 
             HANDLE: {
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 zoom: ood.browser.ie6 ? 1 : null,
                 cursor: 'pointer',
                 'vertical-align': 'middle',
@@ -389,17 +311,6 @@ ood.Class("ood.UI.ButtonViews", "ood.UI.Tabs", {
         },
 
 
-        LayoutTrigger: function () {
-            var pro = this.properties;
-            this.boxing().setBarLocation(pro.barLocation, true)
-                .setBarHAlign(pro.barHAlign, true)
-                .setBarVAlign(pro.barVAlign, true);
-
-            if (pro.barLocation == 'top' || pro.barLocation == 'bottom') {
-                this.getSubNode('ITEMS').addClass('ood-css-noscroll');
-            }
-            if (pro.borderType && pro.borderType != 'none') this.boxing().setBorderType(pro.borderType, true);
-        },
         _onresize: function (profile, width, height, force, key) {
             var prop = profile.properties,
                 noPanel = prop.noPanel,

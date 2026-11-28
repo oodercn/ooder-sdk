@@ -9,38 +9,15 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                 {id: 'd', caption: 'tab4', title: 'title4', text: 'text4'},
                 {id: 'e', caption: 'tab5', title: 'title5', text: 'text5'}
             ]
-        },
-
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-                
-                // 添加基础类名
-                root.addClass('foldinglist-themed');
-                
-                // 移除所有主题类
-                root.removeClass('foldinglist-dark foldinglist-hc');
-                
-                // 应用当前主题类
-                if (theme === 'dark') {
-                    root.addClass('foldinglist-dark');
-                } else if (theme === 'high-contrast') {
+        } else if (theme === 'high-contrast') {
                     root.addClass('foldinglist-hc');
                 }
-                
+
                 // 保存主题设置
                 localStorage.setItem('foldinglist-theme', theme);
             });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('foldinglist-theme') || 'light';
-        },
-        
+        }
+
         // 切换主题
         toggleTheme: function() {
             const themes = ['light', 'dark', 'high-contrast'];
@@ -49,7 +26,7 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
             this.setTheme(themes[nextIndex]);
             return this;
         },
-        
+
         fillContent:function(id, obj){
             var profile=this.get(0),t,item;
             if(profile.renderId){
@@ -76,7 +53,7 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                     node = profile.getSubNode('ITEM',subId),
                     toggle = profile.getSubNode('TOGGLE',subId),
                     nodenext = node.next(),t
-                    ;
+                ;
                 if(item._show){
                     if(properties.activeLast && items.length)
                         if(items[items.length-1].id==item.id)
@@ -104,7 +81,7 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                     }
                 }
                 item._show=!item._show
-             }
+            }
             return this;
         }
     },
@@ -153,8 +130,12 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                                 $order:60,
                                 tagName:'span',
                                 text:"{rtagCmds}"
-                            } 
-                        }
+                            }
+                        }/*,
+                        TCLEAR:{
+                            $order:2,
+                            tagName:'div'
+                        }*/
                     }
                 },
                 BODY:{
@@ -193,12 +174,11 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                 transition: 'all var(--ood-transition-normal)',
                 'background-color': 'var(--ood-bg-card)'
             },
-            'HEAD, BODY, BODYI':{
+            'HEAD, BODY, BODYI, TAIL':{
                 position:'relative'
             },
-
             BODY:{
-               display:'none',
+                display:'none',
                 position:'relative',
                 overflow:'auto',
                 maxHeight: '500px',
@@ -341,7 +321,6 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                     this.boxing().setTheme(value);
                 }
             },
-            // 响应式布局
             responsive: {
                 ini: true,
                 action: function(value) {
@@ -354,45 +333,6 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
         EventHandlers:{
             onGetContent:function(profile,item,onEnd){},
             onShowOptions:function(profile,item,e,src){}
-        },
-        RenderTrigger:function(){
-            var self=this, pro=self.properties, items=pro.items, item;
-            if(pro.activeLast && items.length>0){
-                item=items[items.length-1];
-                self.boxing().fillContent(item.id, item._body);
-            }
-
-            // 添加动画样式
-            if(!document.getElementById('ood-foldinglist-animations')){
-                var style = document.createElement('style');
-                style.id = 'ood-foldinglist-animations';
-                style.textContent = `
-                    @keyframes ood-foldinglist-open {
-                        from { opacity: 0; maxHeight: 0; }
-                        to { opacity: 1; maxHeight: 500px; }
-                    }
-                `;
-                document.head.appendChild(style);
-            }
-            
-            // 初始化主题
-            if (pro.theme) {
-                self.boxing().setTheme(pro.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('foldinglist-theme');
-                if (savedTheme) {
-                    self.boxing().setTheme(savedTheme);
-                }
-            }
-            
-            // 初始化响应式设计
-            if (pro.responsive !== false) {
-                self.boxing().adjustLayout();
-            }
-            
-            // 初始化可访问性
-            self.boxing().enhanceAccessibility();
         },
         _prepareItems:function(profile, arr, pid){
             if(arr.length){
@@ -425,59 +365,18 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
             }else{
                 item._fi_tlg = 'ood-uicmd-toggle';
             }
-            
+
             this._prepareCmds(profile, item);
         },
         _buildBody:function(profile,item){
             return item.text?'<pre class="ood-node ood-node-div">'+item.text.replace(/</g,"&lt;")+'</pre>':'';
-        },
-        _onresize:function(){
-            if (this.properties.responsive !== false) {
-                this.boxing().adjustLayout();
-            }
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
+        });
 
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('foldinglist-mobile');
-                } else {
-                    root.removeClass('foldinglist-mobile');
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('foldinglist-tiny');
-                } else {
-                    root.removeClass('foldinglist-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNodes('ITEM'),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'tree',
-                    'aria-label': '可折叠列表'
-                });
-                
                 // 为每个项目添加ARIA属性
                 items.forEach(function(item, index) {
                     var itemId = profile.getItemIdByDom(item),
                         isExpanded = profile.getItemByItemId(itemId)._show || false;
-                    
+
                     item.attr({
                         'role': 'treeitem',
                         'aria-expanded': isExpanded,
@@ -485,7 +384,7 @@ ood.Class("ood.UI.FoldingList", ["ood.UI.List"],{
                         'aria-posinset': index + 1,
                         'aria-setsize': items.length
                     });
-                    
+
                     // 为标题添加ARIA属性
                     var title = profile.getSubNode('TITLE', profile.getSubIdByItemId(itemId));
                     if (title) {

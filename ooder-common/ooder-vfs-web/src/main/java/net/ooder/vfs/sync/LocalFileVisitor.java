@@ -4,12 +4,16 @@ import  net.ooder.common.JDSConstants;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.logging.Log;
 import  net.ooder.common.logging.LogFactory;
+import  net.ooder.common.util.StringUtility;
 import  net.ooder.context.JDSActionContext;
 import  net.ooder.context.JDSContext;
 import  net.ooder.server.context.MinServerActionContextImpl;
 import  net.ooder.vfs.FileInfo;
 import  net.ooder.vfs.Folder;
 import  net.ooder.vfs.ct.CtVfsFactory;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
@@ -21,6 +25,8 @@ import java.util.List;
 import java.util.Set;
 
 public class LocalFileVisitor implements FileVisitor<Path> {
+
+    private static final Logger slfLog = LoggerFactory.getLogger(LocalFileVisitor.class);
 
     private Set<String> paths = new LinkedHashSet<String>();
     private Path fPath;
@@ -91,16 +97,9 @@ public class LocalFileVisitor implements FileVisitor<Path> {
     @Override
     public FileVisitResult visitFile(Path fPath, BasicFileAttributes attrs) throws IOException {
         JDSActionContext.setContext(autoruncontext);
-        String vfspath = SyncLocal.formartPath(fPath.toString(), true);
-        if (vfspath.indexOf("root/") > -1) {
-            vfspath = vfspath.substring(vfspath.indexOf("root/"));
-        } else if (vfspath.indexOf("form/") > -1) {
-            vfspath = vfspath.substring(vfspath.indexOf("form/"));
-        } else {
-            vfspath = vfspath.substring(vfspath.indexOf(this.vfsPath));
-        }
+        String vfspath = localPathToVfs(fPath.toString(), true);
 
-        System.out.println("创建对比任务： " + vfspath + "当前任务数：" + tasks.size());
+        slfLog.info("创建对比任务： {} 当前任务数：{}", vfspath, tasks.size());
         UPLoadTask task = new UPLoadTask(fPath, vfspath, this.paths);
         tasks.add(task);
 
@@ -119,32 +118,10 @@ public class LocalFileVisitor implements FileVisitor<Path> {
     public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
         JDSActionContext.setContext(autoruncontext);
         if (dir.toFile().isDirectory()) {
-            String localPath = SyncLocal.formartPath(localDiskPath.toAbsolutePath().toString(), false);
-            if (!localPath.endsWith("/")) {
-                localPath = localPath + "/";
-            }
-
-            String defPath = this.vfsPath;
-
-            if (!defPath.endsWith("/")) {
-                defPath = defPath + "/";
-            }
-
-
-            String cpath = localPath;
-            if (localPath.indexOf("root/") > -1) {
-                cpath = localPath.substring(localPath.indexOf("root/"));
-            } else if (localPath.indexOf("form/") > -1) {
-                cpath = localPath.substring(localPath.indexOf("form/"));
-
-            } else {
-                cpath = localPath.substring(localPath.indexOf(SyncLocal.formartPath(defPath, false)));
-            }
-
-            //String cpath = StringUtility.replace(SyncLocal.formartPath(dir.toFile().getAbsolutePath()), SyncLocal.formartPath(localDiskPath.toAbsolutePath().toString()), vfsPath);
+            String cpath = localPathToVfs(dir.toFile().getAbsolutePath(), false);
 
             logger.info("start preVisitDirectory cpath=" + cpath);
-            System.out.println("开始对比： " + cpath);
+            slfLog.info("开始对比： {}", cpath);
             try {
                 if (!paths.contains(cpath)) {
                     Folder folder = CtVfsFactory.getCtVfsService().mkDir(cpath);
@@ -169,6 +146,22 @@ public class LocalFileVisitor implements FileVisitor<Path> {
     @Override
     public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
         return FileVisitResult.CONTINUE;
+    }
+
+    private String localPathToVfs(String localPath, boolean isFile) {
+        String normalized = SyncLocal.formartPath(localPath, isFile);
+        String localRoot = SyncLocal.formartPath(localDiskPath.toAbsolutePath().toString(), false);
+        if (!localRoot.endsWith("/")) {
+            localRoot = localRoot + "/";
+        }
+        String vfsRoot = SyncLocal.formartPath(vfsPath, false);
+        if (!vfsRoot.endsWith("/")) {
+            vfsRoot = vfsRoot + "/";
+        }
+        if (normalized.startsWith(localRoot)) {
+            return vfsRoot + normalized.substring(localRoot.length());
+        }
+        return StringUtility.replace(normalized, localRoot, vfsRoot);
     }
 
 };

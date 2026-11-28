@@ -24,8 +24,8 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
             if (!profile.$inDesign) {
                 if (src && uploadUrl) {
                     if (host && prepareFormData) {
-                        if (host.pagectx) {
-                            ood.merge(hash, host.pagectx.getFormValues(), 'all');
+                        if (host.PAGECTX) {
+                            ood.merge(hash, host.PAGECTX.getFormValues(), 'all');
                         } else {
                             ood.merge(hash, host.getData());
                         }
@@ -56,7 +56,6 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
             return src;
         }
     },
-
 
     Static: {
         Appearances: {
@@ -99,9 +98,7 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
         Behaviors: {
             HotKeyAllowed: false
         },
-        DataModel: {
-            selectable: true,
-            width: {
+        DataModel: {width: {
                 $spaceunit: 1,
                 ini: '40em'
             },
@@ -134,40 +131,6 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
             }
 
         },
-        RenderTrigger: function () {
-            var prf = this,
-                H5 = prf.getSubNode('H5'),
-                prop = prf.properties;
-            if (window['postMessage']) {
-                self._msgcb = function (data) {
-                    var e = ood.unserialize(data);
-                    if (e.data) {
-                        e = e.data
-                    }
-                    if (prf[e.eventType]) {
-                        switch (e.eventType) {
-                            case    'uploadfile':
-                                prf.boxing().uploadfile(prf, e.eventType, e.item, e.response)
-                                break;
-                            case    'uploadfail':
-                                prf.boxing().uploadfail(prf, e.eventType, e.item, e.response)
-                                break;
-                            case    'uploadcomplete':
-                                prf.boxing().uploadcomplete(prf, e.eventType, e.item, e.response)
-                                break;
-                            case    'uploadprogress':
-                                prf.boxing().uploadprogress(prf, e.eventType, e.item, e.response)
-                                break;
-                        }
-                    }
-
-                };
-                if (window.addEventListener) window.addEventListener('message', self._msgcb, false);
-                else window.attachEvent('onmessage', self._msgcb);
-            }
-
-
-        },
 
         _prepareData: function (profile) {
             var data = arguments.callee.upper.call(this, profile), hash = {}, host = profile.host, ns = this, src;
@@ -192,7 +155,6 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
             }
             return data;
         },
-
 
         EventHandlers: {
 
@@ -240,6 +202,4 @@ ood.Class("ood.UI.Tensor", "ood.UI", {
             }
         }
     }
-
-})
-;
+});

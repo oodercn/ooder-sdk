@@ -67,9 +67,13 @@ public class ClsHandler extends AbstractHandler implements Handler {
         if (projectName.indexOf(VVVERSION) > -1) {
             projectName = projectName.split(VVVERSION)[0];
         }
-        File file = new File(JDSUtil.getJdsRealPath() + "webapp/" + projectName + "/cls/" + MD5.getHashString(className));
+        File file = new File(JDSUtil.getJdsRealPath() + File.separator + "webapp" + File.separator + projectName + File.separator + "cls" + File.separator + MD5.getHashString(className));
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + resourceMount + "/" + projectName + "/cls/" + MD5.getHashString(className));
+            String mountPath = resourceMount;
+            if (!File.separator.equals("/")) {
+                mountPath = resourceMount.replace("/", File.separator);
+            }
+            file = new File(JDSUtil.getJdsRealPath() + mountPath + projectName + File.separator + "cls" + File.separator + MD5.getHashString(className));
         }
 
         log.info("className=" + className);

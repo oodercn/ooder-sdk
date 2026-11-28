@@ -19,8 +19,12 @@
 package net.ooder.jds.core.esb.util;
 
 
-import com.alibaba.fastjson.parser.ParserConfig;
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONFactory;
+import com.alibaba.fastjson2.JSONReader;
+import com.alibaba.fastjson2.reader.ObjectReader;
+import com.alibaba.fastjson2.reader.ObjectReaderProvider;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.context.JDSActionContext;
 import ognl.Ognl;
 import ognl.OgnlContext;
@@ -35,6 +39,8 @@ import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -52,6 +58,31 @@ public class OgnlUtil {
     private static final Log log = LogFactory.getLog(OgnlUtil.class);
     private static HashMap expressions = new HashMap();
     private static HashMap beanInfoCache = new HashMap();
+
+    /**
+     * 替代 fastjson 1.x TypeUtils.getField() 方法，通过字段名在字段数组中查找 Field
+     */
+    private static Field findFieldByName(Class<?> clazz, String fieldName, Field[] fields) {
+        for (Field field : fields) {
+            if (field.getName().equals(fieldName)) {
+                return field;
+            }
+        }
+        return null;
+    }
+
+    private static Field findFieldInHierarchy(Class<?> clazz, String fieldName) {
+        Class<?> current = clazz;
+        while (current != null && current != Object.class) {
+            try {
+                Field field = current.getDeclaredField(fieldName);
+                return field;
+            } catch (NoSuchFieldException e) {
+                current = current.getSuperclass();
+            }
+        }
+        return null;
+    }
 
 
     /**
@@ -91,9 +122,28 @@ public class OgnlUtil {
             String expression = (String) entry.getKey();
             Object object = entry.getValue();
             if (!o.getClass().isArray()){
-                Field field = TypeUtils.getField(o.getClass(), expression, o.getClass().getDeclaredFields());
-                if (field != null) {
-                    object = TypeUtils.cast(object, field.getGenericType(), ParserConfig.getGlobalInstance());
+                Field field = findFieldInHierarchy(o.getClass(), expression);
+                if (field != null && object != null) {
+                    Class<?> fieldType = field.getType();
+                    if (object.getClass() == fieldType || fieldType.isAssignableFrom(object.getClass())) {
+                        // type already matches, no conversion needed
+                    } else {
+                        try {
+                            object = TypeUtils.cast(object, fieldType);
+                        } catch (Exception castEx) {
+                            try {
+                                String json = JSON.toJSONString(object);
+                                object = JSON.parseObject(json, field.getGenericType(), JSONReader.Feature.SupportClassForName);
+                            } catch (Exception e) {
+                                log.error("Error reading object for field " + expression + ": " + e.getMessage(), e);
+                                if (fieldType == Class[].class) {
+                                    object = new Class[]{};
+                                } else {
+                                    object = null;
+                                }
+                            }
+                        }
+                    }
                 }
             }
             internalSetProperty(expression, object, o, context, throwPropertyExceptions, throwwarn);

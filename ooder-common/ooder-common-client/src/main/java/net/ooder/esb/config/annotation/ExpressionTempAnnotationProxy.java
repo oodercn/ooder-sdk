@@ -38,6 +38,10 @@ public class ExpressionTempAnnotationProxy extends AbstractAnnotationtExpression
 
 
         for (Class<?> clazz : classList) {
+            if (clazz == null) {
+                // 扫描结果含 null 时跳过（避免 fillBean(null) → NPE 让整个 ESB 初始化失败）
+                continue;
+            }
 //
 //            DBTable dbTable = clazz.getAnnotation(DBTable.class);
 //            Map valueMap = new HashMap();

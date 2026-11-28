@@ -1,8 +1,10 @@
 package net.ooder.config;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONType;
 import net.ooder.common.JDSException;
 
+import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -10,7 +12,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+@JSONType(ignores = {"cancelled", "done", "isCancelled", "isDone"})
 public class ResultModel<T> implements Future<T> {
+
+    // 不使用自定义ObjectWriter，通过@JSONType(ignores)忽略Future接口的getter方法即可
 
     public int requestStatus;
 

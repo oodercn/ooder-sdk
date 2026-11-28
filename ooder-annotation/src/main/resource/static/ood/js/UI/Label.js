@@ -1,4 +1,7 @@
 ood.Class("ood.UI.Label", "ood.UI", {
+    iniProp: {
+        caption:  "文本标签"
+    },
     Initialize: function () {
         // compitable
         ood.UI.SLabel = ood.UI.Label;
@@ -23,22 +26,7 @@ ood.Class("ood.UI.Label", "ood.UI", {
                     }
                 }
             }
-        },
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    caption = profile.getSubNode('CAPTION'),
-                    icon = profile.getSubNode('ICON');
-
-                if (theme === 'dark') {
-                    // 暗黑模式样式
-                    root.addClass('label-dark');
-                    caption.css({
-                        'color': 'var(--ood-text-muted)'
-                    });
+        });
                     icon.css({
                         'color': '#cccccc'
                     });
@@ -56,109 +44,9 @@ ood.Class("ood.UI.Label", "ood.UI", {
                 // 保存主题设置
                 localStorage.setItem('label-theme', theme);
             });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('label-theme') || 'light';
-        },
+        }
 
-        LabelTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('label-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        },
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    caption = profile.getSubNode('CAPTION'),
-                    icon = profile.getSubNode('ICON'),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('label-mobile');
-                    
-                    // 移动端调整
-                    caption.css({
-                        'font-size': '0.9em'
-                    });
-                    if (icon && !icon.isEmpty()) {
-                        icon.css({
-                            'font-size': '1.1em'
-                        });
-                    }
-                } else {
-                    root.removeClass('label-mobile');
-                    
-                    // 恢复桌面样式
-                    caption.css({
-                        'font-size': ''
-                    });
-                    if (icon && !icon.isEmpty()) {
-                        icon.css({
-                            'font-size': ''
-                        });
-                    }
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('label-tiny');
-                    
-                    // 优化小屏幕显示
-                    caption.css({
-                        'font-size': '0.8em'
-                    });
-                } else {
-                    root.removeClass('label-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    caption = profile.getSubNode('CAPTION'),
-                    icon = profile.getSubNode('ICON'),
-                    properties = profile.properties;
-
-                // 为标签添加ARIA属性
-                root.attr({
-                    'role': 'text',
-                    'aria-label': properties.caption || '标签'
-                });
+        });
                 
                 // 为图标添加ARIA属性
                 if (icon && !icon.isEmpty()) {
@@ -216,45 +104,13 @@ ood.Class("ood.UI.Label", "ood.UI", {
             },
             'label-dark CAPTION': {
                 'color': 'var(--ood-dark-text) !important'
-            },
-            
-            // 移动端样式
-            'label-mobile CAPTION': {
-                'font-size': 'var(--ood-font-size-sm)'
-            },
-            'label-mobile ICON': {
-                'font-size': '1.1em !important'
-            },
-            
-            // 小屏幕样式
-            'label-tiny CAPTION': {
-                'font-size': 'var(--ood-font-size-xs)'
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                caption: ood.getResText("DataModel.theme") || "主题",
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                caption: ood.getResText("DataModel.responsive") || "响应式",
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
-            selectable: {
-                ini: true,
-                caption: ood.getResText("DataModel.selectable") || "可选择"
-            },
             expression: {
                 ini: '',
                 caption: ood.getResText("DataModel.expression") || "表达式",
@@ -397,24 +253,6 @@ ood.Class("ood.UI.Label", "ood.UI", {
             },
             afterApplyExcelFormula: function (profile, excelCellFormula, value) {
             }
-        },
-        RenderTrigger: function () {
-            var prf = this, t;
-            (prf.$beforeDestroy = (prf.$beforeDestroy || {}))["timerClear"] = function () {
-                if (prf._timer) {
-                    prf._timer.destroy();
-                    delete prf._timer;
-                }
-            };
-            if (t = prf.properties.clock) {
-                prf.boxing().setClock(t, true);
-            }
-            
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().LabelTrigger();
-            });
         },
         
 

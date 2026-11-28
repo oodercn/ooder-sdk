@@ -1,10 +1,10 @@
 package net.ooder.server.httpproxy.core;
 
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
@@ -212,21 +212,21 @@ public abstract class AbstractHandler implements Handler {
                     switch (methodBean.getRequestType()) {
                         case FORM:
                             if (iClass.isArray()) {
-                                if (JSONObject.parseArray(allParamsMap.get(key).toString()).size() > 0) {
-                                    value = JSONObject.parseArray(allParamsMap.get(key).toString(), iClass.getComponentType()).toArray();
+                                if (JSON.parseArray(allParamsMap.get(key).toString()).size() > 0) {
+                                    value = JSON.parseArray(allParamsMap.get(key).toString(), iClass.getComponentType()).toArray();
                                 } else {
                                     value = Array.newInstance(iClass.getComponentType(), 0);
                                 }
                             } else {
                                 if (paramBean.getJsonData()) {
                                     if (iClass.isArray() || Collection.class.isAssignableFrom(iClass)) {
-                                        value = JSONArray.parseObject(allParamsMap.get(key).toString(), paramBean.getParamType());
+                                        value = JSON.parseObject(allParamsMap.get(key).toString(), paramBean.getParamType());
                                     } else {
-                                        value = JSONObject.parseObject(allParamsMap.get(key).toString(), paramBean.getParamType());
+                                        value = JSON.parseObject(allParamsMap.get(key).toString(), paramBean.getParamType());
                                     }
 
                                 } else {
-                                    value = TypeUtils.castToJavaBean(allParamsMap.get(key), iClass);
+                                    value = TypeUtils.cast(allParamsMap.get(key), iClass);
                                 }
                             }
                             break;
@@ -242,7 +242,18 @@ public abstract class AbstractHandler implements Handler {
                                 String paramName = paramBean.getParamName();
                                 Object obj = jsonObject.get(paramName);
                                 if (obj != null) {
-                                    value = TypeUtils.castToJavaBean(obj, iClass);
+                                    // JSONArray -> Collection转换（TypeUtils.cast不支持）
+                                    if (obj instanceof com.alibaba.fastjson2.JSONArray && java.util.Collection.class.isAssignableFrom(iClass)) {
+                                        com.alibaba.fastjson2.JSONArray arr = (com.alibaba.fastjson2.JSONArray) obj;
+                                        java.util.List<?> list = arr.toJavaList(String.class);
+                                        if (java.util.Set.class.isAssignableFrom(iClass)) {
+                                            value = new java.util.LinkedHashSet<>(list);
+                                        } else {
+                                            value = list;
+                                        }
+                                    } else {
+                                        value = TypeUtils.cast(obj, iClass);
+                                    }
                                     JDSActionContext.getActionContext().getContext().put(paramName, value);
                                 }
 
@@ -564,8 +575,10 @@ public abstract class AbstractHandler implements Handler {
         if (service == null) {
             if (clazz.isInterface()) {
                 Aggregation aggregation = (Aggregation) clazz.getAnnotation(Aggregation.class);
-                if (aggregation != null && !aggregation.rootClass().equals(Void.class) && !aggregation.rootClass().equals(clazz)) {
-                    clazz = aggregation.rootClass();
+                // ★ 2026-10-27（N1）：rootClass 语义归一为"实现锚点"，统一经 AggregationSupport 读取
+                Class<?> port = net.ooder.annotation.AggregationSupport.servicePort(aggregation);
+                if (port != null && !port.equals(clazz)) {
+                    clazz = port;
                     service = getRealService(clazz);
                 }
             } else {
@@ -584,7 +597,7 @@ public abstract class AbstractHandler implements Handler {
         for (Field field : clazz.getDeclaredFields()) {
             if (allParamsMap.get(field.getName()) != null) {
                 try {
-                    OgnlRuntime.setProperty(this.getOgnlContext(), service, field.getName(), TypeUtils.castToJavaBean(allParamsMap.get(field.getName()), field.getType()));
+                    OgnlRuntime.setProperty(this.getOgnlContext(), service, field.getName(), TypeUtils.cast(allParamsMap.get(field.getName()), field.getType()));
                 } catch (OgnlException e) {
                 }
             }

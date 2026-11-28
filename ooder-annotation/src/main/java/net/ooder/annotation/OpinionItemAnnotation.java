@@ -40,7 +40,7 @@ public @interface OpinionItemAnnotation {
     String valueSeparator() default "";
 
 
-    String euClassName() default "";
+    String uiClassName() default "";
 
     BorderType borderType() default BorderType.none;
 

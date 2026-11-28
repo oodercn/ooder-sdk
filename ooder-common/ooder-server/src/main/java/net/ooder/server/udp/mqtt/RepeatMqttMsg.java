@@ -10,7 +10,7 @@ import net.ooder.engine.JDSSessionHandle;
 import net.ooder.org.Person;
 import net.ooder.org.PersonNotFoundException;
 import net.ooder.server.JDSServer;
-import net.ooder.server.JDSUDPServer;
+import net.ooder.server.udp.JDSUDPServer;
 import net.ooder.server.OrgManagerFactory;
 import net.ooder.server.udp.UDPServerEventTask;
 import net.ooder.web.RemoteConnectionManager;

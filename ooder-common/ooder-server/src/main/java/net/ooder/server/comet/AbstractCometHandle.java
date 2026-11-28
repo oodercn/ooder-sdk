@@ -1,6 +1,7 @@
 package net.ooder.server.comet;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.client.JDSSessionFactory;
 import net.ooder.common.JDSCommand;
 import net.ooder.common.JDSConstants;
@@ -250,7 +251,7 @@ public abstract class AbstractCometHandle implements ConnectionHandle {
                     }
                 }
 
-                String commandStr = JSONObject.toJSON(valueMap).toString();
+                String commandStr = JSON.toJSON(valueMap).toString();
                 logger.info("send command [" + commandStr + "]");
                 isSuccess = send(commandStr);
 

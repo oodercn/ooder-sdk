@@ -54,7 +54,6 @@ ood.Class("ood.UI.HiddenInput", ["ood.UI.Widget","ood.absValue"] ,{
             dockIgnore:null,
             dirtyMark:null,
             showDirtyMark:null,
-            selectable:null,
             autoTips:null,
             tips:null,
             disableTips:null,

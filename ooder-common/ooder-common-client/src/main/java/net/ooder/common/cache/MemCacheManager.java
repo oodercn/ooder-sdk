@@ -52,6 +52,12 @@ public class MemCacheManager implements CacheManager {
 
     /**
      * Cache map for all Caches in certain application.
+     *
+     * <p>★ 2026-10-27：`TreeMap` → `ConcurrentHashMap`。
+     * 原实现非线程安全，而 `getCache/createCache` 是**无锁 get/put**；当多个请求线程
+     * 并发首次初始化缓存（如 {@code CtOrgAdminManager} 构造器）时，TreeMap 并发读写
+     * 会进入**活锁**（线程 RUNNABLE、CPU 持续增长），持有调用方全局锁不放，
+     * 实测导致 org/dsm 全部聚合端点挂死（教育外网 2026-10-27 事故）。</p>
      */
     private Map cacheMap;
 
@@ -62,7 +68,7 @@ public class MemCacheManager implements CacheManager {
      * Creates a new cache manager.
      */
     public MemCacheManager(String configKey) {
-        cacheMap = new TreeMap();
+        cacheMap = new java.util.concurrent.ConcurrentHashMap();
         this.configKey = configKey;
         init();
     }

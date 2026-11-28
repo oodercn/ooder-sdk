@@ -15,7 +15,11 @@
  */
 package net.ooder.common.expression;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class SimpleNode implements Node {
+    private static final Logger log = LoggerFactory.getLogger(SimpleNode.class);
 	protected Node parent;
 	protected Node[] children;
 	protected int id;
@@ -87,7 +91,7 @@ public class SimpleNode implements Node {
 	
 	public void dump(String prefix)
 	{
-		System.out.println(toString(prefix));
+		log.info("{}", toString(prefix));
 		if (children != null)
 		{
 			for (int i = 0; i < children.length; ++i)

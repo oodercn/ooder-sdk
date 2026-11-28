@@ -21,7 +21,7 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
                     "caption": "",
                     "comment": ood.getRes('RAD.widgets.draft') || "起草",
                     "id": "startWork",
-                    "imageClass": "ri-bolt-line"
+                    "imageClass": "ri-flashlight-line"
                 },
                 {
                     "caption": "",
@@ -56,105 +56,9 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
             this.get(0).box._prepareItem(this.get(0), item);
             this.updateItem(item.id, item);
             this.get(0).boxing().refresh();
-        },
-
-        // 设置主题
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-                root.attr('data-theme', theme);
-
-                // 保存主题设置
-                localStorage.setItem('buttonlayout-theme', theme);
-            });
+        });
         }
-        ,
 
-        ButtonLayoutTrigger: function () {
-            var profile = this.get(0);
-            var prop = profile.properties,
-                boxing = this;
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('buttonlayout-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-
-
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('buttonlayout-theme') || 'light';
-        },
-
-        // 切换暗黑模式
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-
-        // 响应式布局调整
-        adjustLayout: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
-
-                // 清除所有响应式类
-                root.removeClass('buttonlayout-mobile buttonlayout-tiny buttonlayout-small');
-
-                // 根据屏幕宽度应用响应式类
-                if (width < 480) {
-                    root.addClass('buttonlayout-tiny');
-                } else if (width < 768) {
-                    root.addClass('buttonlayout-mobile');
-                } else if (width < 1024) {
-                    root.addClass('buttonlayout-small');
-                }
-
-                // 调整列数（如果使用自动列数）
-                if (prop.autoColumns) {
-                    var newCols = Math.max(2, Math.floor(width / 80)); // 最小2列
-                    if (newCols !== prop.columns) {
-                        profile.boxing().updateItem('columns', newCols);
-                    }
-                }
-
-                // 触发resize事件让CSS生效
-                 ood(window).fireEvent('resize');
-            });
-        },
-
-        // 增强可访问性支持
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEM', true),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'grid',
-                    'aria-label': properties.caption || ood.getRes('UI.buttonlayout.label') || '按钮布局'
-                });
 
                 // 为每个按钮添加ARIA属性
                 items.each(function (item, index) {
@@ -291,20 +195,20 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
                 'background-color': 'var(--ood-primary-color)',
                 'color': 'var(--ood-text-on-primary)',
                 'transition': 'all 0.2s ease',
-                'box-shadow': '0 1px 2px rgba(0,0,0,0.1)',
+                'box-shadow': 'var(--ood-shadow)',
                 'border': '1px solid transparent'
             },
             'ITEM:hover': {
-                'box-shadow': '0 2px 6px rgba(0,0,0,0.15)',
+                'box-shadow': 'var(--ood-shadow-md)',
                 'transform': 'translateY(-1px)'
             },
             'ITEM:focus': {
-                'box-shadow': '0 0 0 2px rgba(0, 120, 212, 0.3)',
+                'box-shadow': '0 0 0 2px var(--ood-primary)',
                 'outline': 'none'
             },
             ITEMFRAME: {
-                display: ood.browser.ie67 ? ood.$inlineBlock : 'block',
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'block',
+                
                 position: 'relative',
                 overflow: 'hidden',
                 border: 0,
@@ -316,7 +220,7 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
             },
             IBWRAP: {},
             IMAGE: {
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 zoom: ood.browser.ie6 ? 1 : null,
                 visibility: 'hidden',
                 'vertical-align': 'middle',
@@ -365,55 +269,28 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
                 'z-index': 10,
                 // 现代化样式
                 'border-radius': '50%',
-                'box-shadow': '0 1px 2px rgba(0,0,0,0.2)'
+                'box-shadow': 'var(--ood-shadow-md)'
             },
 
             // 暗黑模式样式
             'buttonlayout-dark ITEM': {
-                'background-color': '#2d2d30',
-                'border-color': '#3c3c3c',
-                'color': '#cccccc',
-                'box-shadow': '0 1px 3px rgba(0,0,0,0.3)'
+                'background-color': 'var(--ood-bg)',
+                'border-color': 'var(--ood-border)',
+                'color': 'var(--ood-text-muted)',
+                'box-shadow': 'var(--ood-shadow-lg)'
             },
             'buttonlayout-dark ITEM:hover': {
-                'background-color': '#3c3c3c',
-                'box-shadow': '0 2px 6px rgba(0,0,0,0.4)'
+                'background-color': 'var(--ood-bg-light)',
+                'box-shadow': 'var(--ood-shadow-lg)'
             },
             'buttonlayout-dark CAPTION': {
-                'color': '#d4d4d4'
+                'color': 'var(--ood-text-light)'
             },
             'buttonlayout-dark COMMENT': {
-                'color': '#cccccc'
+                'color': 'var(--ood-text-muted)'
             },
             'buttonlayout-dark CONTENT': {
                 'background-color': 'transparent'
-            },
-
-            // 移动端样式
-            'buttonlayout-mobile ITEM': {
-                'padding': '0.6em',
-                'margin': '0.3em'
-            },
-            'buttonlayout-mobile CAPTION': {
-                'font-size': '16px',
-                'margin-top': '10px',
-                'height': '30px'
-            },
-            'buttonlayout-mobile COMMENT': {
-                'font-size': '0.7em'
-            },
-            'buttonlayout-mobile ICON': {
-                'font-size': '1.2em'
-            },
-
-            // 小屏幕样式
-            'buttonlayout-tiny CAPTION': {
-                'font-size': '14px',
-                'margin-top': '8px',
-                'height': '25px'
-            },
-            'buttonlayout-tiny COMMENT': {
-                'font-size': '0.6em'
             }
         },
         Behaviors: {
@@ -506,21 +383,8 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'high-contrast'],
-                action: function (value) {
-                    this.boxing().setTheme(value);
-                },
                 caption: ood.getResText("DataModel.theme") || "主题"
-            },
-            responsive: {
-                ini: true,
-                action: function (value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 },
                 caption: ood.getResText("DataModel.responsive") || "响应式"
             },
@@ -787,14 +651,5 @@ ood.Class("ood.UI.ButtonLayout", "ood.UI.List", {
                 item._innerimgSize = (item.imgWidth ? ('width:' + item.imgWidth + ';') : '') + (!rows && item.imgHeight ? ('height:' + item.imgHeight) : '');
         }
         ,
-        RenderTrigger: function () {
-            this.boxing()._afterInsertItems(this);
-
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function () {
-                self.boxing().ButtonLayoutTrigger();
-            });
-        }
     }
 });

@@ -14,7 +14,7 @@
  */
 package net.ooder.common.database.metadata;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.cache.CacheSizes;
 import net.ooder.common.cache.Cacheable;
 import net.ooder.common.util.StringUtility;

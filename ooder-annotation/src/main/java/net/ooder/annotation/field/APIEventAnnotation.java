@@ -134,5 +134,18 @@ public @interface APIEventAnnotation {
 
     public CustomAction[] onExecuteErrorAction() default {};
 
+    //组件作用域回调 (afterInvoke阶段)
+    public FormCallBack[] formCallback() default {};
+
+    public TreeCallBack[] treeCallback() default {};
+
+    public FieldCallBack[] fieldCallback() default {};
+
+    public GridCallBack[] gridCallback() default {};
+
+    public APICallBack[] apiCallback() default {};
+
+    public DataCallBack[] dataCallback() default {};
+
 
 }

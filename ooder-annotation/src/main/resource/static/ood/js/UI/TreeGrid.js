@@ -7,25 +7,6 @@
 
 ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
     Instance: {
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-                
-                // 清除现有主题类
-                root.removeClass('treegrid-dark treegrid-hc');
-                
-                // 应用主题属性
-                root.attr('data-theme', theme);
-                
-                // 添加基础类名
-                root.addClass('ood-treegrid');
-                
-                // 保存主题设置
-                localStorage.setItem('treegrid-theme', theme);
-            });
-        },
         iniProp: {
             rowHandler: true,
             rowNumbered: true,
@@ -49,16 +30,10 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     cells: [{value: '3'}, {value: '测试数据3'}, {value: '启用'}, {value: '2024-01-03'}]
                 }
             ]
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('treegrid-theme') || 'light';
-        },
-        
+        }
+
         // 切换主题
-        toggleTheme: function() {
+        toggleTheme: function () {
             var currentTheme = this.getTheme();
             this.setTheme(currentTheme === 'light' ? 'dark' : (currentTheme === 'dark' ? 'high-contrast' : 'light'));
             return this;
@@ -140,11 +115,11 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 }
             });
         },
-        calculateTreeGridValue: function () {
+        calculateGridValue: function () {
             var profile = this.get(0), prop = profile.properties,
                 f = prop.gridValueFormula, value = null,
                 refs, coo, v2, cellsMap, xformula = ood.ExcelFormula, tcell, colMax, rowMax;
-            if (profile.beforeTreeGridValueCalculated && false !== (v2 = profile.boxing().beforeTreeGridValueCalculated(profile))) {
+            if (profile.beforeGridValueCalculated && false !== (v2 = profile.boxing().beforeGridValueCalculated(profile))) {
                 value = v2;
             } else {
                 if (f) {
@@ -164,8 +139,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     }
                 }
             }
-            if (profile.afterTreeGridValueCalculated)
-                profile.boxing().afterTreeGridValueCalculated(profile, value);
+            if (profile.afterGridValueCalculated)
+                profile.boxing().afterGridValueCalculated(profile, value);
 
             profile._$gridvalue = value;
             if (prop.excelCellId && profile._$oldgridvalue !== profile._$gridvalue) {
@@ -180,7 +155,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             var profile = this.get(0), prop = profile.properties, f, refs, coo, value, v2, cellsMap,
                 xformula = ood.ExcelFormula, tcell, colMax, rowMax;
             if (prop.excelCellId) {
-                value = ('_$gridvalue' in profile) ? profile._$gridvalue : this.caculateTreeGridValue();
+                value = ('_$gridvalue' in profile) ? profile._$gridvalue : this.caculateGridValue();
                 if (ood.isSet(v2 = (profile.onGetExcelCellValue && profile.boxing().onGetExcelCellValue(profile, prop.excelCellId, value))))
                     value = v2;
                 return value;
@@ -317,7 +292,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     prf.boxing().afterApplyFormulas(prf, needUpdate);
 
                 if (prop.gridValueFormula) {
-                    prf.boxing().calculateTreeGridValue(false);
+                    prf.boxing().calculateGridValue(false);
                 }
             });
         },
@@ -393,7 +368,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             ood.arr.each(arr, function (o) {
                 if (o.sub) {
                     o.open = false;
-                    if (false === box.getCellOption(profile, o, "iniFold"))
+                    if (false === box.getCellOption(profile, o, "initFold"))
                         profile.boxing()._toggleRows([o], true, false, true);
                 }
             });
@@ -1178,7 +1153,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             }
 
             if (profile.renderId) {
-                colResult = box._parepareCol(profile, col, prop.header);
+                colResult = box._prepareCol(profile, col, prop.header);
                 col = colResult[0];
 
                 // insert header
@@ -1413,7 +1388,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
         },
 
         // reset all cells' value, and clear all dirty mark
-        updateTreeGridValue: function () {
+        updateGridValue: function () {
             return this.each(function (profile) {
                 var prop = profile.properties;
                 delete profile._dirty;
@@ -1478,7 +1453,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             }
             return ns;
         },
-        //resetTreeGridValue
+        //resetGridValue
         //resetRow
         //resetCol
         resetCellValue: function (cell) {
@@ -1982,7 +1957,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             //dont return inner value
             return map;
         },
-        getSubNodeInTreeGrid: function (key, rowId, colId) {
+        getSubNodeInGrid: function (key, rowId, colId) {
             var ns = this,
                 t = (ood.isSet(rowId) && ood.isSet(colId)) ? ns.getCellbyRowCol(rowId, colId) :
                     colId ? ns.getHeaderByColId(colId) :
@@ -2077,1083 +2052,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
     Static: {
         HasHtmlTableNode: 1,
         DIRYMARKICON: "DIRTYMARK",
-        Templates: {
-            tagName: 'div',
-            style: '{_style}',
-            className: '{_className} ood-treegrid',
-            BORDER: {
-                tagName: 'div',
-                BOX: {
-                    tagName: 'table',
-                    cellspacing: '0',
-                    cellpadding: '0',
-                    className: 'ood-uibase',
-                    TBODY: {
-                        tagName: 'tbody',
-                        TRHEADER: {
-                            tagName: 'tr',
-                            TDHEADER1: {
-                                tagName: 'td',
-                                HEADER1: {
-                                    tagName: 'div',
-                                    style: "{showHeader}",
-                                    HI1: {
-                                        tagName: 'div',
-                                        HCELLS1: {
-                                            tagName: 'div',
-                                            style: '{headerHeight}',
-                                            /*the first col (row handler) in table header*/
-                                            FHCELL: {
-                                                $order: 0,
-                                                style: '{rowHandlerDisplay};{_row0DfW};height:{_hcellheight};',
-                                                className: 'ood-uiborder-noradius ood-uibar ood-uiborder-outset {cellCls}',
-                                                tabindex: '{_tabindex}',
-                                                HCELLA: {
-                                                    style: '{firstCellStyle};',
-                                                    className: 'ood-v-wrapper ood-showfocus {firstCellClass}',
-                                                    HHANDLER: {
-                                                        tagName: 'div',
-                                                        style: '{colDDDisplay}'
-                                                    },
-                                                    FHANDLER: {
-                                                        tagName: 'div',
-                                                        style: '{rowDDDisplay}'
-                                                    },
-                                                    HFMARK: {
-                                                        $order: 1,
-                                                        className: "ood-font",
-                                                        $fonticon: "ood-font ood-uicmd-check",
-                                                        style: '{_rowMarkDisplay}'
-                                                    },
-                                                    LTAGCMDS: {
-                                                        $order: 2,
-                                                        tagName: 'span',
-                                                        className: 'ood-ltag-cmds',
-                                                        text: "{ltagCmds}"
-                                                    },
-                                                    GRIDCAPTION: {
-                                                        $order: 5,
-                                                        text: '{gridHandlerCaption}'
-                                                    },
-                                                    SORT: {
-                                                        className: 'oodfont',
-                                                        $fonticon: 'oodfont ood-uicmd-sort',
-                                                        style: '{sortDisplay}'
-                                                    }
-                                                }
-                                            },
-                                            OTHERHCELLS: {
-                                                $order: 1,
-                                                tagName: 'text',
-                                                text: '{header1}'
-                                            }
-                                        },
-                                        GRPCELLBOX1: {
-                                            tagName: 'div',
-                                            style: '{headerHeight};',
-                                            GRPCELLS: {
-                                                $order: 3,
-                                                tagName: 'text',
-                                                text: '{grpCols1}'
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                            TDHEADER2: {
-                                tagName: 'td',
-                                HEADER2: {
-                                    $order: 0,
-                                    tagName: 'div',
-                                    className: 'ood-uibar',
-                                    style: "{showHeader}",
-                                    //for scroll performance
-                                    HI2: {
-                                        tagName: 'div',
-                                        HCELLS2: {
-                                            tagName: 'div',
-                                            style: '{headerHeight};',
-                                            OTHERHCELLS: {
-                                                $order: 1,
-                                                tagName: 'text',
-                                                text: '{header2}'
-                                            },
-                                            LHCELL: {
-                                                $order: 2,
-                                                className: 'ood-v-wrapper ood-uibar',
-                                                style: 'width:{tagCmdWidth}em;height:100%;text-align: center',
-                                                LHCELLINNER: {
-                                                    $order: 1,
-                                                    text: '{headerTail}'
-                                                },
-                                                RTAGCMDS: {
-                                                    $order: 1,
-                                                    tagName: 'span',
-                                                    className: 'ood-rtag-cmds',
-                                                    text: "{rtagCmds}"
-                                                }
-                                            }
-                                        },
-                                        GRPCELLBOX2: {
-                                            tagName: 'div',
-                                            style: '{headerHeight};',
-                                            GRPCELLS: {
-                                                $order: 3,
-                                                tagName: 'text',
-                                                text: '{grpCols2}'
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        TRLOCKED1: {
-                            tagName: 'tr',
-                            TDBODY11: {
-                                tagName: 'td',
-                                SCROLL11: {
-                                    $order: 1,
-                                    tagName: 'div',
-                                    className: '',
-                                    BODY11: {
-                                        tagName: 'div',
-                                        ROWS11: {
-                                            $order: 1,
-                                            tagName: 'div',
-                                            text: '{rows11}'
-                                        }
-                                    }
-                                }
-                            },
-                            TDBODY12: {
-                                tagName: 'td',
-                                SCROLL12: {
-                                    $order: 1,
-                                    tagName: 'div',
-                                    className: '{_rowfreezed}',
-                                    BODY12: {
-                                        tagName: 'div',
-                                        ROWS12: {
-                                            $order: 1,
-                                            tagName: 'div',
-                                            text: '{rows12}'
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        TRBODY: {
-                            tagName: 'tr',
-                            TDBODY21: {
-                                tagName: 'td',
-                                SCROLL21: {
-                                    $order: 1,
-                                    tagName: 'div',
-                                    className: '{_columnfreezed}',
-                                    BODY21: {
-                                        tagName: 'div',
-                                        ROWS21: {
-                                            $order: 1,
-                                            tagName: 'div',
-                                            text: '{rows21}'
-                                        }
-                                    }
-                                }
-                            },
-                            TDBODY22: {
-                                tagName: 'td',
-                                SCROLL22: {
-                                    $order: 1,
-                                    tagName: 'div',
-                                    BODY22: {
-                                        tagName: 'div',
-                                        ROWS22: {
-                                            $order: 1,
-                                            tagName: 'div',
-                                            text: '{rows22}'
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        TRTAIL: {
-                            tagName: 'tr',
-                            TDTAIL1: {
-                                tagName: 'td'
-                            },
-                            TDTAIL2: {
-                                tagName: 'td'
-                            }
-                        }
-                    }
-                },
-                COLLIST: {
-                    tagName: 'div',
-                    COLLISTDROP: {
-                        className: 'ood-font ood-special-icon',
-                        $fonticon: 'ood-icon-triangle-down'
-                    }
-                },
-                ARROW: {
-                    className: 'ood-font ood-special-icon',
-                    $fonticon: 'ood-icon-bigup',
-                    text: '&nbsp;'
-                }
-            },
-            DIRTYMARK: {},
-            $submap: {
-                /*the other header in table header*/
-                header1: function (profile, template, v, tag, result, index) {
-                    if (index > profile.properties.freezedColumn) return;
-                    profile.colMap[v._serialId]._region = 1;
-                    tag = "header";
-                    ood.UI.$doTemplate(profile, template, v, tag, result);
-                    return tag;
-                },
-                header2: function (profile, template, v, tag, result, index) {
-                    if (index > profile.properties.freezedColumn) {
-                        profile.colMap[v._serialId]._region = 2;
-                        tag = "header";
-                        ood.UI.$doTemplate(profile, template, v, tag, result);
-                        return tag;
-                    }
-                },
-
-
-                header: {
-                    HCELL: {
-                        style: "width:{_cellWidth};height:{_hcellheight};{colDisplay};",
-                        className: 'ood-uiborder-noradius ood-uibar ood-uiborder-outset {cellCls}',
-                        HCELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {headerClass}',
-                            style: "{headerStyle};{colStyle}",
-                            tabindex: '{_tabindex}',
-                            HCELLCAPTION: {
-                                $order: 5,
-                                className: 'ood-v-node',
-                                text: "{caption}"
-                            },
-                            SORT: {
-                                className: 'ood-font',
-                                $fonticon: 'ood-font ood-uicmd-sort',
-                                style: '{sortDisplay}'
-                            },
-                            HHANDLER: {
-                                $order: 2,
-                                tagName: 'div',
-                                style: '{colDDDisplay}'
-                            }
-                        }
-                    }
-                },
-                grpCols1: function (profile, template, v, tag, result, index) {
-                    var index = profile.properties.freezedColumn - 1,
-                        map = profile.colMap;
-                    if (v.from > index) return;
-                    if (v['to'] > index) {
-                        map[v._serialId]._region = 2;
-                        map[v._serialId]._shadow = 1;
-                        tag = "grpColsShadow";
-                        ood.UI.$doTemplate(profile, template, v, tag, result);
-                    } else {
-                        map[v._serialId]._region = 1;
-                        tag = "grpCols";
-                        ood.UI.$doTemplate(profile, template, v, tag, result);
-                    }
-                    return tag;
-                },
-                grpCols2: function (profile, template, v, tag, result, index) {
-                    var index = profile.properties.freezedColumn - 1;
-                    if (v['to'] > index) {
-                        profile.colMap[v._serialId]._region = 2;
-                        tag = "grpCols";
-                        ood.UI.$doTemplate(profile, template, v, tag, result);
-                        return tag;
-                    }
-                },
-                grpCols: {
-                    HCELL: {
-                        style: "position:absolute;width:{_cellWidth};height:{_hcellheight};top:{_hcelltop};left:{_hcellleft};",
-                        className: 'ood-uiborder-noradius ood-uibar ood-uiborder-outset {cellCls}',
-                        HCELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {headerClass}',
-                            style: "{headerStyle};{colStyle}",
-                            tabindex: '{_tabindex}',
-                            HCELLCAPTION: {
-                                $order: 5,
-                                className: "ood-v-node",
-                                text: "{caption}"
-                            },
-                            HHANDLER: {
-                                $order: 2,
-                                tagName: 'div',
-                                style: '{colDDDisplay}'
-                            }
-                        }
-                    }
-                },
-                grpColsShadow: {
-                    HSCELL: {
-                        style: "position:absolute;width:{_cellWidth};height:{_hcellheight};top:{_hcelltop};left:{_hcellleft};",
-                        className: 'ood-uiborder-noradius ood-uibar ood-uiborder-outset {cellCls}',
-                        HSCELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {headerClass}',
-                            style: "{headerStyle};{colStyle}",
-                            tabindex: '{_tabindex}',
-                            HSCELLCAPTION: {
-                                className: "ood-v-node",
-                                text: "{caption}"
-                            }
-                        }
-                    }
-                },
-                grpCols: {
-                    HCELL: {
-                        style: "position:absolute;width:{_cellWidth};height:{_hcellheight};top:{_hcelltop};left:{_hcellleft};",
-                        className: 'ood-uiborder-noradius ood-uibar ood-uiborder-outset {cellCls}',
-                        HCELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {headerClass}',
-                            style: "{headerStyle};{colStyle}",
-                            tabindex: '{_tabindex}',
-                            HCELLCAPTION: {
-                                $order: 5,
-                                className: "ood-v-node",
-                                text: "{caption}"
-                            },
-                            HHANDLER: {
-                                $order: 2,
-                                tagName: 'div',
-                                style: '{colDDDisplay}'
-                            }
-                        }
-                    }
-                },
-                rows11: function (profile, template, v, tag, result, index) {
-                    if (profile._passFreezedRow) return false;
-                    if (index > profile.properties.freezedRow) return false;
-                    profile.rowMap[v._serialId]._region = 1;
-                    // keep realtag for real data
-                    ood.UI.$doTemplate(profile, template, v, "row1", result, index, 'rows1');
-                },
-                rows12: function (profile, template, v, tag, result, index) {
-                    if (profile._passFreezedRow) return false;
-                    if (index > profile.properties.freezedRow) return false;
-                    profile.rowMap[v._serialId]._region = 1;
-                    // keep realtag for real data
-                    ood.UI.$doTemplate(profile, template, v, "row2", result, index, 'rows2');
-                },
-                rows21: function (profile, template, v, tag, result, index) {
-                    if (!profile._passFreezedRow && index <= profile.properties.freezedRow) return;
-                    profile.rowMap[v._serialId]._region = 2;
-                    // keep realtag for real data
-                    ood.UI.$doTemplate(profile, template, v, "row1", result, index, 'rows1');
-                },
-                rows22: function (profile, template, v, tag, result, index) {
-                    if (!profile._passFreezedRow && index <= profile.properties.freezedRow) return;
-                    // *** dont calculate freeeze rows again
-                    profile._passFreezedRow = 1;
-                    profile.rowMap[v._serialId]._region = 2;
-                    // keep realtag for real data
-                    ood.UI.$doTemplate(profile, template, v, "row2", result, index, 'rows2');
-                },
-                row1: {
-                    ROW1: {
-                        tagName: 'div',
-                        style: '{rowDisplay}',
-                        CELLS1: {
-                            $order: 2,
-                            tagName: 'div',
-                            className: 'ood-uirowbg ood-uiborder-b {themeMode === "dark" ? "ood-uiborder-dark" : "ood-uiborder-light"} {rowCls} {rowClass}',
-                            style: '{_rowHeight};{rowStyle}',
-                            CELLHANDLER: {
-                                tagName: 'text',
-                                text: '{_handler_cell}'
-                            },
-                            GRPCELL2: {
-                                tagName: 'text',
-                                text: '{_firstcell_grp}'
-                            },
-                            OTHERCELLS: {
-                                tagName: 'text',
-                                $order: 2,
-                                text: '{cells}'
-                            }
-                        },
-                        SUB1: {
-                            $order: 3,
-                            tagName: 'div'
-                        }
-                    }
-                },
-                row2: {
-                    ROW2: {
-                        tagName: 'div',
-                        style: '{rowDisplay}',
-                        CELLS2: {
-                            $order: 2,
-                            tagName: 'div',
-                            className: 'ood-uirowbg ood-uiborder-b {themeMode === "dark" ? "ood-uiborder-dark" : "ood-uiborder-light"} {rowCls} {rowClass}',
-                            style: '{_rowHeight};{rowStyle}',
-                            GRPCELL2: {
-                                tagName: 'text',
-                                text: '{_firstcell_grp}'
-                            },
-                            OTHERCELLS: {
-                                tagName: 'text',
-                                $order: 2,
-                                text: '{cells}'
-                            },
-                            LCELL: {
-                                $order: 3,
-                                className: 'ood-v-wrapper',
-                                LCELLINNER: {
-                                    $order: 1,
-                                    text: '{rowTail}'
-                                },
-                                RTAGCMDS: {
-                                    $order: 2,
-                                    tagName: 'span',
-                                    className: 'ood-rtag-cmds',
-                                    text: "{rtagCmds}"
-                                }
-                            }
-                        },
-                        SUB2: {
-                            $order: 3,
-                            tagName: 'div'
-                        }
-                    }
-                },
-                'rows1._handler_cell': function (profile, template, v, tag, result, index) {
-                    ood.UI.$doTemplate(profile, template, v, profile.properties.treeMode == "infirstcell" ? "rows1._handler_cell2" : "rows1._handler_cell1", result);
-                },
-                'rows1._handler_cell1': {
-                    FCELL: {
-                                $order: 0,
-                                style: '{rowHandlerDisplay};{_row0DfW};',
-                                className: 'ood-uiborder-r {themeMode === "dark" ? "ood-uiborder-dark" : "ood-uiborder-light"} {cellCls}',
-                        CELLA: {
-                            tabindex: '{_tabindex}',
-                            style: '{cellStyle}{firstCellStyle}',
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}{firstCellClass}',
-                            MARK: {
-                                $order: 1,
-                                className: 'oodfont',
-                                $fonticon: 'oodfont ood-uicmd-check',
-                                style: '{_rowMarkDisplay}'
-                            },
-                            ROWLRULER: {
-                                $order: 2,
-                                style: '{_treeMode};{_rulerW}'
-                            },
-                            ROWNUM: {
-                                $order: 3,
-                                className: 'ood-ui-readonly',
-                                style: '{_rowNumbDisplay}'
-                            },
-                            ROWTOGGLE: {
-                                $order: 4,
-                                style: '{_treeMode};',
-                                className: 'oodfont',
-                                $fonticon: '{_fi_togglemark}'
-                            },
-                            LTAGCMDS: {
-                                $order: 1,
-                                tagName: 'span',
-                                className: 'ood-ltag-cmds',
-                                style: '{_ltagDisplay}',
-                                text: "{ltagCmds}"
-                            },
-                            FCELLCAPTION: {
-                                $order: 5,
-                                className: "ood-v-node",
-                                text: ""
-                                //  text: "{caption}"
-                            },
-                            FHANDLER: {
-                                $order: 0,
-                                tagName: 'div',
-                                style: '{rowDDDisplay}'
-                            }
-                        }
-                    }
-                },
-                'rows1._handler_cell2': {
-                    FCELL: {
-                        $order: 0,
-                        style: '{rowHandlerDisplay};{_row0DfW};',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            tabindex: '{_tabindex}',
-                            style: '{cellStyle}{firstCellStyle}',
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}{firstCellClass}',
-                            FHANDLER: {
-                                $order: 6,
-                                tagName: 'div',
-                                style: '{rowDDDisplay}'
-                            }
-                        }
-                    }
-                },
-                'rows1._firstcell_grp': function (profile, template, v, tag, result, index) {
-                    if (profile.properties.treeMode != "infirstcell") return;
-                    if (!profile.properties.freezedColumn) return;
-                    ood.UI.$doTemplate(profile, template, v, "rows._firstcell_grp", result);
-                },
-                'rows2._firstcell_grp': function (profile, template, v, tag, result, index) {
-                    if (profile.properties.treeMode != "infirstcell") return;
-                    if (profile.properties.freezedColumn) return;
-                    ood.UI.$doTemplate(profile, template, v, "rows._firstcell_grp", result);
-                },
-
-                'rows._firstcell_grp': {
-                    GCELL: {
-                        $order: 0,
-                        className: '{cellCls}',
-                        GCELLA: {
-                            tabindex: '{_tabindex}',
-                            style: '{cellStyle}{firstCellStyle}',
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}{firstCellClass}',
-                            MARK: {
-                                $order: 1,
-                                $customId: 1,
-                                  className: 'oodfont',
-                                $fonticon: 'oodfont ood-uicmd-check',
-                                style: '{_rowMarkDisplay}'
-                            },
-                            ROWLRULER: {
-                                $order: 2,
-                                $customId: 1,
-                                style: '{_treeMode};{_rulerW}'
-                            },
-                            ROWNUM: {
-                                $order: 3,
-                                $customId: 1,
-                                className: 'ood-ui-readonly',
-                                style: '{_rowNumbDisplay}'
-                            },
-                            ROWTOGGLE: {
-                                $order: 4,
-                                $customId: 1,
-                                  style: '{_treeMode};',
-                                  className: 'oodfont',
-                                $fonticon: '{_fi_togglemark}'
-                            },
-                            LTAGCMDS: {
-                                $order: 1,
-                                $customId: 1,
-                                tagName: 'span',
-                                style: '{_ltagDisplay}',
-                                text: "{ltagCmds}"
-                            },
-                            FCELLCAPTION: {
-                                $order: 5,
-                                $customId: 1,
-                                className: "ood-v-node",
-                                text: "{caption}"
-                            }
-                        }
-                    }
-                },
-                'rows1.cells': function (profile, template, v, tag, result, index) {
-                    if (index > profile.properties.freezedColumn) return;
-                    tag = 'rows.cells';
-
-                    var t = profile.box._tplMap2[v.type] || '.input';
-                    if (profile.properties.treeMode == 'infirstcell' && index == 1 && t == '.input') {
-                        t = '._first_cell';
-                    }
-                    ood.UI.$doTemplate(profile, template, v, tag + t, result);
-
-                    return tag;
-                },
-                'rows2.cells': function (profile, template, v, tag, result, index) {
-                    if (index <= profile.properties.freezedColumn) return;
-                    tag = 'rows.cells';
-
-                    var t = profile.box._tplMap2[v.type] || '.input';
-                    if (profile.properties.treeMode == 'infirstcell' && index == 1 && t == '.input') {
-                        t = '._first_cell';
-                    }
-                    ood.UI.$doTemplate(profile, template, v, tag + t, result);
-
-                    return tag;
-                },
-                'rows.cells._first_cell': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay};',
-                        className: 'ood-uiborder-r ood-uiborder-light ood-treegrid-fcell {cellCls}',
-                        CELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}',
-                            style: '{bgcolor};{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            MARK: {
-                                $order: 1,
-                                $customId: 1,
-                                  className: 'oodfont',
-                                $fonticon: 'oodfont ood-uicmd-check',
-                                style: '{_rowMarkDisplay}'
-                            },
-                            ROWLRULER: {
-                                $order: 2,
-                                $customId: 1,
-                                style: '{_treeMode};{_rulerW}'
-                            },
-                            ROWNUM: {
-                                $order: 3,
-                                $customId: 1,
-                                className: 'ood-ui-readonly',
-                                style: '{_rowNumbDisplay}'
-                            },
-                            ROWTOGGLE: {
-                                $order: 4,
-                                $customId: 1,
-                                  style: '{_treeMode};',
-                                  className: 'oodfont',
-                                $fonticon: '{_fi_togglemark}'
-                            },
-                            LTAGCMDS: {
-                                $order: 1,
-                                $customId: 1,
-                                tagName: 'span',
-                                style: '{_ltagDisplay}',
-                                text: "{ltagCmds}"
-                            },
-                            CELLCAPTION: {
-                                $order: 5,
-                                style: '{color}',
-                                className: 'ood-v-node ood-treegrid-fcellcaption',
-                                text: "{_caption}"
-                            }
-                        }
-                    }
-                },
-                'rows.cells.input': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay};',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}',
-                            style: '{bgcolor};{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            CELLCAPTION: {
-                                className: 'ood-v-node',
-                                style: '{color}',
-                                text: "{_caption}"
-                            }
-                        }
-                    }
-                },
-                'rows.cells.textarea': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay};',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            className: 'ood-v-wrapper ood-showfocus ood-cls-wordwrap {cellClass}',
-                            style: '{bgcolor};{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            CELLCAPTION: {
-                                className: 'ood-v-node',
-                                style: '{color}',
-                                text: "{_caption}"
-                            }
-                        }
-                    }
-                },
-                'rows.cells.button': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay};',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            tagName: 'button',
-                            className: 'ood-node ood-showfocus ood-wrapper ood-ui-btn ood-uibar ood-uigradient ood-uiborder-radius ood-treegrid-tgbtn {cellClass}',
-                            style: '{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            CELLCAPTION: {
-                                className: 'ood-v-node',
-                                text: "{_caption}"
-                            }
-                        }
-                    }
-                },
-                'rows.cells.checkbox': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay}',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            className: 'ood-v-wrapper ood-showfocus {cellClass}',
-                            style: '{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            CHECKBOX: {
-                                    className: 'oodfont ood-uicmd-check',
-                                    $fonticon: '{_fi_checkboxCls}'
-                                }
-                        }
-                    }
-                },
-                'rows.cells.progress': {
-                    CELL: {
-                        style: 'width:{_cellWidth};{cellDisplay}',
-                        className: 'ood-uiborder-r ood-uiborder-light {cellCls}',
-                        CELLA: {
-                            className: 'ood-showfocus {cellClass}',
-                            style: '{cellStyle}',
-                            tabindex: '{_tabindex}',
-                            PROGRESS: {
-                                $order: 2,
-                                tagName: 'div',
-                                className: 'ood-v-wrapper ood-uibar',
-                                style: 'width:{progress};',
-                                CELLCAPTION: {
-                                    className: 'ood-v-node',
-                                    text: "{_caption}"
-                                }
-                            }
-                        }
-                    }
-                },
-                'rows1._handler_cell1.ltagCmds': function (profile, template, v, tag, result) {
-                    if (v.id == profile.box._temprowid) return;
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, 'rows.tagCmds' + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'rows._firstcell_grp.ltagCmds': function (profile, template, v, tag, result) {
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, 'rows.tagCmds' + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'rows.cells._first_cell.ltagCmds': function (profile, template, v, tag, result) {
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, 'rows.tagCmds' + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'rows2.rtagCmds': function (profile, template, v, tag, result) {
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, 'rows.tagCmds' + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'ltagCmds': function (profile, template, v, tag, result) {
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, "rows.tagCmds" + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'rtagCmds': function (profile, template, v, tag, result) {
-                    var buttonType = v.buttonType || v.type;
-                    ood.UI.$doTemplate(profile, template, v, "rows.tagCmds" + (profile.box._tplMap[buttonType] || '.button'), result)
-                },
-                'rows.tagCmds.text': ood.UI.$getTagCmdsTpl('text'),
-                'rows.tagCmds.button': ood.UI.$getTagCmdsTpl('button'),
-                'rows.tagCmds.image': ood.UI.$getTagCmdsTpl('image')
-            }
-        },
-        Appearances: {
-            KEY: {
-                //in firefox, a can focused with display:block
-                display: 'block',
-                position: 'absolute',
-                overflow: 'hidden'
-            },
-            'BORDER': {
-             //   "border-top": "solid 1px",
-                "border-bottom": "solid 1px",
-                "margin": "1px 0px 1px 0px"
-            },
-            'LTAGCMDS, RTAGCMDS': {
-                padding: 0,
-                margin: 0,
-                'vertical-align': 'middle'
-            },
-            'HFMARK, MARK': {
-                'margin-left': '.5em'
-            },
-            DIRTYMARK: {
-                position: 'absolute',
-                width: "1em",
-                height: "1em",
-                left: "1px",
-                top: "1px",
-                "z-index": 10
-            },
-            BOX: {
-                'border-collapse': 'collapse',
-                height: '100%',
-                width: '100%'
-            },
-            'HEADER1, HEADER2': {
-                // 'background-color': '#EDEDED',
-                position: 'relative',
-                overflow: 'hidden',
-                'text-align': 'left'
-            },
-            'HI1, HI2': {
-                position: 'relative'
-            },
-            'GRPCELLBOX1, GRPCELLBOX2': {
-                position: 'absolute',
-                overflow: 'visible',
-                left: 0,
-                top: 0,
-                width: 0,
-                height: 0
-            },
-            'SCROLL11, SCROLL12, SCROLL21, SCROLL22': {
-                position: 'relative',
-                'text-align': 'left'
-            },
-            'SCROLL11, SCROLL12, SCROLL21': {
-                overflow: 'hidden'
-            },
-            SCROLL22: {
-                overflow: 'auto'
-            },
-            ARROW: {
-                position: 'absolute',
-                'z-index': '20',
-                left: 0,
-                top: 0,
-                display: 'none',
-                width: 'auto',
-                height: 'auto',
-                'font-weight': 'bold',
-                'text-align': 'center',
-                'font-size': '2em'
-            },
-            'ARROW:before': {
-                'margin-left': '-50%'
-            },
-            COLLIST: {
-                position: 'absolute',
-                'z-index': '10',
-                left: 0,
-                top: 0,
-                cursor: 'pointer',
-                visibility: 'hidden'
-            },
-            COLLISTDROP: {
-                position: 'absolute',
-                left: 0,
-                bottom: 0,
-                cursor: 'pointer'
-            },
-            'BODY11, BODY12, BODY21, BODY22': {
-                overflow: 'visible',
-                position: 'absolute',
-                left: 0,
-                top: 0
-            },
-            SORT: {
-                position: 'absolute',
-                right: '.25em',
-                bottom: '.25em'
-            },
-            HHANDLER: {
-                position: 'absolute',
-                //if set z-index, disappearing in opera
-                //'z-index':'10',
-                background: ood.browser.ie ? 'url(' + ood.ini.img_bg + ')' : null,
-                width: '.5em',
-                top: '0',
-                right: '0',
-                height: '100%',
-                cursor: 'e-resize'
-            },
-            'HCELLS1, HCELLS2, CELLS1, CELLS2': {
-                //for ie height change trigger
-                'overflow-y': ood.browser.ie ? 'hidden' : '',
-                position: 'relative',
-               //b background: 'transparent',
-                'white-space': 'nowrap'
-            },
-            'HCELLS1, HCELLS2, GRPCELLBOX1, GRPCELLBOX2': {
-                overflow: 'visible'
-            },
-            'CELLS1, CELLS2': {
-                overflow: 'visible'
-            },
-            'CELLS1-group FCELL, CELLS2-group FCELL': {
-                'border-right': 0,
-                'padding-right': '1px',
-                overflow: 'visible'
-            },
-            'CELLS1-group FCELLCAPTION, CELLS1-group CELLA,  CELLS1-group GCELLA, CELLS1-group ROWNUM, CELLS2-group FCELLCAPTION, CELLS2-group CELLA, CELLS2-group GCELLA': {
-                'font-weight': 'bold',
-                overflow: 'visible'
-            },
-            'CELLS1-active, CELLS2-active, CELL-active, CELL-active CELLA': {
-                $order: 5,
-                color:"var(--ood-text-primary)",
-                'background-color': 'var(--ood-bg-light)'
-            },
-            "CELLS1-hot, CELLS2-hot": {
-                $order: 6,
-                'background-color': 'var(--ood-warning-light)'
-            },
-            // hot always use CELLS2
-            "CELLS2-hot LTAGCMDS, CELLS2-hot RTAGCMDS": {
-                $order: 6,
-                'display': 'none'
-            },
-            'CELLS1-checked, CELLS2-checked, CELLS1-checked .ood-node, CELLS2-checked .ood-node, CELL-checked, CELL-checked .ood-node': {
-                $order: 6,
-                'background-color': 'var(--ood-bg-medium)',
-                color: 'var(--ood-text-inverse)'
-            },
-            "FCELL CELLA, GCELL GCELLA": {
-                'text-align': 'left'
-            },
-            "FHCELL HCELLA, HSCELLA": {
-                'text-align': 'center'
-            },
-            'CELLCAPTION,HCELLCAPTION,HSCELLCAPTION,SORT,HHANDLER': {
-                'vertical-align': 'middle'
-            },
-            'CELLCAPTION,HCELLCAPTION,HSCELLCAPTION,FCELLCAPTION,GRIDCAPTION': {
-                "max-width": "100%",
-                "text-overflow": "ellipsis",
-                "white-space": "nowrap",
-                "overflow": "hidden",
-                'font-size': '1em'
-            },
-            // for "text-overflow": "ellipsis",
-            'FCELL FCELLCAPTION, FHCELL GRIDCAPTION': {
-                display: "inline"
-            },
-            'CELL-textarea CELLCAPTION': {
-                $order: 10,
-                "white-space": "normal"
-            },
-            FHANDLER: {
-                position: 'absolute',
-                'height': '.5em',
-                left: '0',
-                width: '100%',
-                bottom: '0',
-                cursor: 'n-resize',
-                'z-index': 10
-            },
-            'FCELLCAPTION, ROWNUM': {
-                'vertical-align': 'middle',
-                overflow: 'hidden'
-            },
-            'FHCELL, HCELL, HSCELL': {
-                padding: 0,
-                'vertical-align': 'middle'
-            },
-            'ROW1, ROW2': {
-                position: 'relative',
-                zoom: ood.browser.ie ? 1 : null,
-                width: ood.browser.ie ? '100%' : null
-            },
-            ROWNUM: {
-                'padding-right': '.5em'
-            },
-            'FCELL, CELL': {
-                height: '100%',
-                //firefox:height:100% without overflow:hidden
-                'padding-left': '1px',
-                position: 'relative',
-                overflow: ood.browser.ie6 ? 'hidden' : '',
-                'vertical-align': 'top',
-                display: ood.$inlineBlock
-            },
-            'GCELL': {
-                height: '100%',
-                width: '100%',
-                //firefox:height:100% without overflow:hidden
-                'padding-left': '1px',
-                position: 'relative',
-                overflow: ood.browser.ie6 ? 'hidden' : '',
-                'vertical-align': 'top',
-                display: ood.$inlineBlock
-            },
-            "LHCELL, LCELL": {
-                height: '100%',
-                position: 'relative',
-                'vertical-align': 'top'
-            },
-            'CELLS1-alt, CELLS2-alt': {
-                $order: 1
-               // 'background-color': 'var(--ood-info-light)'
-            },
-            //
-            'CELL-input': {},
-            'CELL-number, CELL-spin, CELL-currency': {
-                'text-align': 'right'
-            },
-            'CELL-counter': {
-                'text-align': 'center'
-            },
-            'CELL-checkbox': {
-                'text-align': 'center'
-            },
-            'KEY-tgbtn': {
-                $order: 100,
-                width: '100%',
-                padding: 0,
-                'vertical-align': 'text-bottom',
-                'line-height': '100%',
-                height: '100%'
-            },
-            'CELLS1-hover, CELLS2-hover': {
-                $order: 4,
-                color:"#000000",
-                'background-color': 'var(--ood-bg-lighter)'
-
-            },
-            'CELL-hover, CELL-hover .ood-node[class*="ood-treegrid-"]': {
-                $order: 5,
-                'background-color': 'var(--ood-bg-medium) '
-            },
-            'FCELL CELLA, GCELL GCELLA, HCELLA, HSCELLA': {
-                position: 'relative',
-                "text-overflow": "ellipsis"
-            },
-            'HCELLA, HSCELLA': {
-                $order: 3,
-                'text-align': 'center',
-                'vertical-align': 'middle',
-                'line-height': 'inherit'
-            },
-            'HCELLA, HSCELLA, CELLA, GCELLA': {
-                display: 'block',
-                overflow: 'hidden',
-                '-moz-box-flex': '1',
-                'outline-offset': '-1px',
-                '-moz-outline-offset': (ood.browser.gek && ood.browser.ver < 3) ? '-1px !important' : null,
-                height: '100%',
-                //ie need this
-                width: ood.browser.ie ? '100%' : '',
-                // depends on parent
-                'line-height': 'inherit'
-            },
-            'CELLA-inline': {
-                $order: 5,
-                display: ood.$inlineBlock,
-                width: 'auto',
-                '-moz-box-flex': 0
-            },
-            PROGRESS: {
-                border: 'none',
-                height: '100%',
-                'line-height': '1.83333em',
-                overflow: 'visible',
-                opacity: 0.7,
-                '*filter': 'alpha(opacity=70)'
-            },
-            'PROGRESS CELLCAPTION': {
-                overflow: 'visible'
-            },
-            'CHECKBOX, MARK': {
-                cursor: 'pointer',
-                'vertical-align': 'middle'
-            },
-            'SUB1, SUM22': {
-                //for ie bug: relative , height='auto' will disppear
-                zoom: ood.browser.ie ? 1 : null,
-                height: 0,
-                position: 'relative',
-                overflow: 'visible'
-            },
-            ROWTOGGLE: {
-                padding: '0 .334em 0 0'
-            }
-        },
+        Templates: ood.UI.TreeGridParts.Templates,
+        Appearances: ood.UI.TreeGridParts.Appearances,
         _objectProp: {rowOptions: 1, colOptions: 1},
         Behaviors: {
             //don't add cell in HoverEffected, for 'hover' editMode
@@ -3302,7 +2202,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                         .css({
                             height: profile.getRoot().height() + 'px',
                             width: '4px',
-                            backgroundColor: 'var(--ood-bg-light)',
+                            backgroundColor: 'var(--tg-bg-light)',
                             cursor: 'e-resize'
                         });
                 },
@@ -3311,12 +2211,12 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     if (p.x <= p.restrictedLeft || p.x >= p.restrictedRight) b = true;
                     if (b) {
                         if (!profile._limited) {
-                            p.proxyNode.css('backgroundColor', 'var(--ood-warning)');
+                            p.proxyNode.css('backgroundColor', 'var(--tg-warning)');
                             profile._limited = true;
                         }
                     } else {
                         if (profile._limited) {
-                            p.proxyNode.css('backgroundColor', 'var(--ood-bg-light)');
+                            p.proxyNode.css('backgroundColor', 'var(--tg-bg-light)');
                             profile._limited = 0;
                         }
                     }
@@ -3473,7 +2373,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                         .css({
                             width: profile.getRoot().width() + 'px',
                             height: '4px',
-                            backgroundColor: 'var(--ood-bg-light)',
+                            backgroundColor: 'var(--tg-bg-light)',
                             cursor: 'n-resize'
                         });
                 },
@@ -3482,12 +2382,12 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     if (p.y <= p.restrictedTop || p.y >= p.restrictedBottom) b = true;
                     if (b) {
                         if (!profile._limited) {
-                            p.proxyNode.css('backgroundColor', 'var(--ood-warning)');
+                            p.proxyNode.css('backgroundColor', 'var(--tg-warning)');
                             profile._limited = true;
                         }
                     } else {
                         if (profile._limited) {
-                            p.proxyNode.css('backgroundColor', '#DDDDDD');
+                            p.proxyNode.css('backgroundColor', 'var(--tg-bg-lighter)');
                             profile._limited = 0;
                         }
                     }
@@ -3500,9 +2400,6 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                         prop = profile.properties,
                         header = prop.header,
                         headerHeight = prop.headerHeight;
-
-                    //for ie's weird bug
-                    if (ood.browser.ie && ood.browser.ver <= 8 && h % 2 == 1) h += 1;
 
                     if (profile.beforeRowResized && false === profile.boxing().beforeRowResized(profile, row ? row.id : null, h)) {
                         profile._limited = 0;
@@ -3599,8 +2496,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                         col = profile.colMap[id];
 
                     if (!col) {
-                        if (profile.onClickTreeGridHandler)
-                            profile.boxing().onClickTreeGridHandler(profile, e, src);
+                        if (profile.onClickGridHandler)
+                            profile.boxing().onClickGridHandler(profile, e, src);
 
                         if (p.disabled) return false;
                         if (!p.colSortable) return;
@@ -4555,763 +3452,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 }
             }
         },
-        DataModel: {
-            expression: {
-                ini: '',
-                caption: ood.getResText("DataModel.expression") || "表达式",
-                action: function () {
-                }
-            },
-            directInput: {
-                ini: true,
-                caption: ood.getResText("DataModel.directInput") || "直接输入"
-            },
-            listKey: null,
-            currencyTpl: {
-                ini: "$ *",
-                caption: ood.getResText("DataModel.currencyTpl") || "货币模板"
-            },
-            numberTpl: {
-                ini: "",
-                caption: ood.getResText("DataModel.numberTpl") || "数字模板"
-            },
-            valueSeparator: {
-                ini: ";",
-                caption: ood.getResText("DataModel.valueSeparator") || "值分隔符"
-            },
-            activeRow: {
-                hidden: true,
-                ini: null
-            },
-            activeCell: {
-                hidden: true,
-                ini: null
-            },
-            rowMap: {
-                hidden: true,
-                ini: null
-            },
-            selMode: {
-                ini: 'none',
-                caption: ood.getResText("DataModel.selMode") || "选择模式",
-                listbox: ['single', 'none', 'multi', 'multibycheckbox'],
-                action: function (value) {
-                    this.getSubNodes(['HFMARK', 'MARK'], true).css('display', (value == 'multi' || value == 'multibycheckbox') ? '' : 'none');
-                }
-            },
-            editMode: {
-                ini: 'focus',
-                caption: ood.getResText("DataModel.editMode") || "编辑模式",
-                listbox: ["focus", "sharp", "hover", "hoversharp", "inline"]
-            },
-            dock: {
-                ini: 'fill',
-                caption: ood.getResText("DataModel.dock") || "停靠方式"
-            },
-            togglePlaceholder: {
-                ini: false,
-                caption: ood.getResText("DataModel.togglePlaceholder") || "切换占位符"
-
-            },
-            isFormField: {
-                hidden: true,
-                ini: false
-            },
-            altRowsBg: {
-                ini: false,
-                caption: ood.getResText("DataModel.alternateRowBg") || "交替行背景",
-                action: function (value) {
-                    var ns = this;
-                    var altCls = ns.getClass('CELLS1', '-alt'),
-                        nodes21 = ns.getSubNode('CELLS1', true),
-                        nodes22 = ns.getSubNode('CELLS2', true),
-                        j, o1, o2;
-                    nodes21.removeClass(altCls);
-                    nodes22.removeClass(altCls);
-                    if (value) {
-                        alt = [];
-                        j = 0;
-                        nodes22.each(function (o2, i) {
-                            if (o2.clientHeight) {
-                                o2 = ood([o2]);
-                                o1 = ood([nodes21.get(i)]);
-                                if ((j++) % 2 == 1) {
-                                    if (!o1.hasClass(altCls)) o1.addClass(altCls);
-                                    if (!o2.hasClass(altCls)) o2.addClass(altCls);
-                                } else {
-                                    if (o1.hasClass(altCls)) o1.removeClass(altCls);
-                                    if (o2.hasClass(altCls)) o2.removeClass(altCls);
-                                }
-                            }
-                        });
-                    }
-                }
-            },
-            rowNumbered: {
-                ini: false,
-                caption: ood.getResText("DataModel.rowNumbering") || "行编号",
-                action: function (value) {
-                    var ns = this,
-                        f = ns.CF.getNumberedStr || function (a) {
-                            return a
-                        },
-                        nodes = ns.getSubNode('ROWNUM', true),
-                        i = 0,
-                        map = ns.rowMap,
-                        row, ol = 0, l = 0, a1 = [], a2 = [], tag = '', temp, t;
-
-                    nodes.css('display', value ? '' : 'none');
-                    if (value)
-                        nodes.each(function (o) {
-// for perfomance: remove this
-//                            if(o.parentNode.clientHeight){
-                            if (row = map[ns.getSubId(o.id)]) {
-                                l = row._layer;
-                                if (l > ol) {
-                                    a1.push(i);
-                                    a2.push(tag);
-                                    tag = tag + i + '.';
-                                    i = 0;
-                                } else if (l < ol) {
-                                    while (l < ol--) {
-                                        i = a1.pop();
-                                        tag = a2.pop();
-                                    }
-                                }
-                                i++;
-                                ol = l;
-                                //o.innerHTML=''+tag+i;
-                                row._autoNumber = f(tag + i);
-                                temp = row.rowNumber || row._autoNumber;
-                                if (t = o.firstChild) {
-                                    if (t.nodeValue != temp)
-                                        t.nodeValue = temp;
-                                } else
-                                    o.appendChild(document.createTextNode(temp));
-                            }
-//                            }
-                        });
-                    else
-                        nodes.text('');
-                }
-            },
-            editable: {
-                ini: false,
-                caption: ood.getResText("DataModel.editable") || "可编辑"
-            },
-            firstCellEditable: {
-                ini: false,
-                caption: ood.getResText("DataModel.firstCellEditable") || "首单元格可编辑"
-            },
-
-            $subMargin: {
-                ini: '1.375em',
-                caption: ood.getResText("DataModel.childIndent") || "子节点缩进"
-            },
-
-            iniFold: {
-                ini: true,
-                caption: ood.getResText("DataModel.initialCollapse") || "初始折叠"
-            },
-
-            animCollapse: {
-                ini: false,
-                caption: ood.getResText("DataModel.collapseAnimation") || "折叠动画"
-            },
-
-            position: {
-                ini: 'absolute',
-                caption: ood.getResText("DataModel.position") || "定位方式"
-            },
-            width: {
-                ini: '25em',
-                caption: ood.getResText("DataModel.width") || "宽度"
-            },
-            height: {
-                ini: '18em',
-                caption: ood.getResText("DataModel.height") || "高度"
-            },
-
-            _minColW: {
-                ini: '.5em',
-                caption: ood.getResText("DataModel.minColW") || "最小列宽"
-            },
-            _maxColW: {
-                ini: '25em',
-                caption: ood.getResText("DataModel.maxColW") || "最大列宽"
-            },
-            _minRowH: {
-                ini: '1.83333em',
-                caption: ood.getResText("DataModel.minRowH") || "最小行高"
-            },
-
-            gridHandlerCaption: {
-                ini: "",
-                caption: ood.getResText("DataModel.gridHandlerCaption") || "网格标题",
-                action: function (v) {
-                    v = (ood.isSet(v) ? v : "") + "";
-                    this.getSubNode('GRIDCAPTION').html(ood.adjustRes(v, true));
-                }
-            },
-
-            headerTail: {
-                ini: "",
-                caption: ood.getResText("DataModel.headerTail") || "头部尾部",
-                action: function (v) {
-                    v = (ood.isSet(v) ? v : "") + "";
-                    this.getSubNode('LHCELLINNER').html(ood.adjustRes(v, true));
-                }
-            },
-
-            rowHandlerWidth: {
-                $spaceunit: 1,
-                ini: '5em',
-                caption: ood.getResText("DataModel.rowHandlerWidth") || "行处理器宽度",
-                set: function (value) {
-                    var o = this;
-                    if (o.renderId)
-                        o.box._setRowHanderW(o, value);
-                    else
-                        o.properties.rowHandlerWidth = value;
-                }
-            },
-
-            showHeader: {
-                ini: true,
-                caption: ood.getResText("DataModel.showHeader") || "显示头部",
-                action: function (value) {
-                    this.getSubNodes(['HEADER1', 'HEADER2']).css('display', value ? '' : 'none');
-                }
-            },
-            headerHeight: {
-                $spaceunit: 1,
-                ini: '2em',
-                caption: ood.getResText("DataModel.headerHeight") || "头部高度",
-                action: function (v) {
-                    var profile = this,
-                        prop = profile.properties;
-                    profile.box._adjustColsHeight(profile);
-                    profile.adjustSize();
-                }
-            },
-            rowHeight: {
-                $spaceunit: 1,
-                ini: '2em',
-                caption: ood.getResText("DataModel.rowHeight") || "行高度",
-                action: function (v) {
-                    this.box._adjusteditorH(this, this.getSubNodes(['CELLS1', 'CELLS2'], true).height(v), v);
-                }
-            },
-            _colDfWidth: {
-                ini: '8em',
-                caption: ood.getResText("DataModel.colDfWidth") || "默认列宽"
-            },
-
-
-            rowHandler: {
-                ini: true,
-                caption: ood.getResText("DataModel.rowHandler") || "行处理器",
-                action: function (value) {
-                    this.getSubNode('FHCELL').css('display', value ? '' : 'none');
-                    this.getSubNode('FCELL', true).css('display', value ? '' : 'none');
-
-                    this.box._adjustColsWidth(this);
-                    this.box._adjustBody(this, 'rowhandler');
-                }
-            },
-            rowResizer: {
-                ini: false,
-                caption: ood.getResText("DataModel.rowResizer") || "行调整器",
-                action: function (value) {
-                    this.getSubNode('FHANDLER', true).css('display', value ? '' : 'none');
-                }
-            },
-
-            colHidable: {
-                ini: false,
-                caption: ood.getResText("DataModel.colHidable") || "列可隐藏"
-            },
-            colResizer: {
-                ini: true,
-                caption: ood.getResText("DataModel.colResizer") || "列调整器",
-                action: function (value) {
-                    this.getSubNode('HHANDLER', true).css('display', value ? '' : 'none');
-                }
-            },
-            colSortable: {
-                ini: true,
-                caption: ood.getResText("DataModel.colSortable") || "列可排序",
-                action: function (value) {
-                    if (!value)
-                        this.getSubNode('SORT', true).css('display', 'none');
-                }
-            },
-            colMovable: {
-                ini: false,
-                caption: ood.getResText("DataModel.colMovable") || "列可移动"
-            },
-
-            header: {
-                ini: {},
-                caption: ood.getResText("DataModel.header") || "头部",
-                set: function (value) {
-                    var o = this;
-                    if (o.renderId) {
-                        o.boxing()._refreshHeader(value);
-                    } else
-                        o.properties.header = ood.copy(value);
-                }
-            },
-            uidColumn: {
-                ini: '',
-                caption: ood.getResText("DataModel.uidColumn") || "UID列",
-            },
-            grpCols: {
-                //for default merge
-                ini: {},
-                caption: ood.getResText("DataModel.grpCols") || "分组列",
-                set: function (value) {
-                    var o = this;
-                    o.properties.grpCols = ood.copy(value);
-                    if (o.renderId) {
-                        o.boxing()._refreshHeader(ood.clone(o.properties.header, false, 2));
-                    }
-                }
-            },
-            rows: {
-                //for default merge
-                ini: {},
-                caption: ood.getResText("DataModel.rows") || "行数据",
-                set: function (value) {
-                    var o = this;
-                    if (o.renderId)
-                        o.boxing().removeAllRows(false).insertRows(value);
-                    //use copy to avoid outer memory link
-                    else
-                        o.properties.rows = ood.copy(value);
-                }
-            },
-            // can be se dynamic only
-            rawData: {
-                ini: [],
-                caption: ood.getResText("DataModel.rawData") || "原始数据",
-                set: function (value) {
-                    if (!value || !ood.isArr(value) || !value.length) return;
-                    var o = this, cols = {}, header = [], rows = [], i, j, l = value.length, hash;
-                    // collect data
-                    for (i = 0; i < l; i++) {
-                        if (!ood.isHash(hash = value[i])) {
-                            return;
-                        }
-                        for (var k in hash) {
-                            if (!(k in cols)) cols[k] = [];
-                            cols[k][i] = hash[k];
-                        }
-                    }
-                    //convert to header / rows
-                    j = 0;
-                    for (var k in cols) {
-                        header.push(k);
-                        for (i = 0; i < l; i++) {
-                            if (!rows[i]) rows[i] = [];
-                            rows[i][j] = cols[k][i];
-                        }
-                        j++;
-                    }
-
-                    var ins = o.boxing();
-                    if (ins.getHeader('min').join(';') != header.join(';')) {
-                        ins.setHeader(header)
-                    }
-                    ins.setRows(rows);
-                },
-                get: function (row, splitMixColumn) {
-                    var o = this, prop = o.properties, header = prop.header,
-                        tid = this.box._temprowid,
-                        one = row && row.cells && ood.isArr(row.cells),
-                        rows = one ? [row] : ood.isArr(row) && row[0] && row[0].cells && ood.isArr(row[0].cells) ? row : prop.rows,
-                        l = header.length, h = rows.length,
-                        columns = [], cell, key, keys,
-                        data = [];
-
-                    if (h) {
-                        for (var i = 0; i < l; i++) {
-                            columns.push(header[i].id);
-                        }
-                        for (var j = 0; j < h; j++) {
-                            //ignore temp row for all rows
-                            if (!one && rows[j].id == tid) continue;
-                            if (rows[j].group || !rows[j].cells) continue;
-
-                            var hash = {};
-                            for (var i = 0; i < l; i++) {
-                                key = columns[i];
-                                cell = rows[j].cells[i];
-                                if (splitMixColumn && key.indexOf(":") != -1) {
-                                    keys = key.split(':');
-                                    hash[keys[0]] = ('value' in cell) ? cell.value : cell;
-                                    hash[keys[1]] = ('caption' in cell) ? cell.caption : null;
-                                } else {
-                                    hash[key.split(':')[0]] = ('value' in cell) ? cell.value : cell;
-                                }
-                            }
-                            data.push(hash);
-                        }
-                    }
-                    return one ? data[0] : data;
-                }
-            },
-            dataset: {
-                ini: {},
-                caption: ood.getResText("DataModel.dataset") || "数据集",
-                get: function () {
-                    var prf = this, ins = prf.boxing(), prop = prf.properties;
-                    return {
-                        name: prop.gridHandlerCaption,
-                        dimensions: ins.getHeader('min'),
-                        source: ins.getRows('min')
-                    };
-                },
-                set: function (v) {
-                    var prf = this, ins = prf.boxing(), prop = prf.properties;
-                    var dataset = ood.isFun(v.getDataset) ? v.getDataset() : v;
-                    if ((v = prop.tagVar.datasetAdapter) && ood.isFun(v)) dataset = v.call(ins, dataset, prf);
-                    if ((v = ins.datasetAdapter) && ood.isFun(v)) dataset = v.call(ins, dataset, prf);
-                    if (ins.beforeApplyDataset && false === ins.beforeApplyDataset(prf, dataset)) {
-                    } else {
-                        if ('name' in dataset) ins.setTreeGridHandlerCaption(dataset.name);
-                        if ('dimensions' in dataset) ins.setHeader(dataset.dimensions);
-                        if ('source' in dataset) ins.setRows(dataset.source);
-                    }
-                }
-            },
-            tagCmds: {
-                ini: [],
-                caption: ood.getResText("DataModel.tagCmds") || "标签命令",
-                action: function () {
-                    this.boxing().refresh();
-                }
-            },
-            activeMode: {
-                ini: 'row',
-                caption: ood.getResText("DataModel.activeMode") || "激活模式",
-                listbox: ['row', 'cell', 'none'],
-                action: function (value) {
-                    var profile = this;
-                    if (value != 'cell' && profile.$activeCell) {
-                        ood(profile.$activeCell).tagClass('-active', false);
-                        delete profile.$activeCell;
-                    }
-                    if (value != 'row' && profile.$activeRow) {
-                        ood(profile.$activeRow).tagClass('-active', false);
-                        delete profile.$activeRow;
-                    }
-                }
-            },
-
-            rowOptions: {
-                ini: {},
-                caption: ood.getResText("DataModel.rowOptions") || "行选项",
-                action: function (value) {
-                    var ins = this.boxing(),
-                        rows = ins.getRows('data');
-                    ins.removeAllRows();
-                    ins.insertRows(rows);
-                }
-            },
-            colOptions: {
-                ini: {},
-                caption: ood.getResText("DataModel.colOptions") || "列选项",
-                action: function (value) {
-                    var ins = this.boxing(),
-                        rows = ins.getRows('data');
-                    ins.removeAllRows();
-                    ins.insertRows(rows);
-                }
-            },
-            treeMode: {
-                ini: 'inhandler',
-                caption: ood.getResText("DataModel.treeMode") || "树模式",
-                // compitable: false->'none'; true->inhanlder
-                listbox: ['none', 'inhandler', 'infirstcell'],
-                action: function (value, ovalue) {
-                    if ((ovalue == 'inhandler' && value == 'infirstcell') || (ovalue == 'infirstcell' && value == 'inhandler')) {
-                        this.boxing().refresh();
-                    } else {
-                        this.getSubNodes(['ROWLRULER', 'ROWTOGGLE'], true).css('display', value ? '' : 'none');
-                    }
-                }
-            },
-            freezedColumn: {
-                ini: 0,
-                caption: ood.getResText("DataModel.frozenCols") || "冻结列数",
-                action: function () {
-                    this.boxing().refresh();
-                    this.box._adjustColsWidth(this);
-                }
-            },
-            freezedRow: {
-                ini: 0,
-                caption: ood.getResText("DataModel.frozenRows") || "冻结行数",
-                action: function () {
-                    this.boxing().refresh();
-                }
-            },
-            hotRowMode: {
-                ini: 'none',
-                caption: ood.getResText("DataModel.hotRowMode") || "热行模式",
-                listbox: ['none', 'show', 'hide', 'auto'],
-                action: function (value) {
-                    if (this.renderId) {
-                        if (value == 'none')
-                            this.boxing().removeHotRow();
-                        else
-                            this.box.__ensurehotrow(this, null);
-                    }
-                }
-            },
-            excelCellId: {
-                ini: "",
-                caption: ood.getResText("DataModel.excelCellId") || "Excel单元格ID",
-                action: function () {
-                    this.boxing().notifyExcel(false);
-                }
-            },
-            gridValueFormula: {
-                ini: "",
-                caption: ood.getResText("DataModel.gridValueFormula") || "网格值公式"
-            },
-            hotRowNumber: {
-                ini: '[*]',
-                caption: ood.getResText("DataModel.hotRowNumber") || "热行编号"
-            },
-            hotRowCellCap: {
-                ini: '(*)',
-                caption: ood.getResText("DataModel.hotRowCellId") || "热行单元格标识"
-            },
-            hotRowRequired: {
-                ini: '',
-                caption: ood.getResText("DataModel.hotRowRequired") || "热行必填"
-            },
-            noCtrlKey: {
-                ini: true,
-                caption: ood.getResText("DataModel.noCtrlKey") || "无需Ctrl键"
-            }
-        },
-        EventHandlers: {
-            onBodyLayout: function (profile, trigger) {
-            },
-            beforeApplyDataset: function (profile, dataset) {
-            },
-
-            beforeCellKeydown: function (profile, cell, keys) {
-            },
-            afterCellFocused: function (profile, cell, row) {
-            },
-
-            beforeInitHotRow: function (profile) {
-            },
-            onInitHotRow: function (profile, row) {
-            },
-
-            beforeHotRowAdded: function (profile, cellMap, row, leaveTreeGrid) {
-            },
-            afterHotRowAdded: function (profile, row) {
-            },
-
-            onGetContent: function (profile, row, callback) {
-            },
-            onRowSelected: function (profile, row, e, src, type) {
-            },
-            onCmd: function (profile, row, cmdkey, e, src) {
-            },
-
-            beforeFold: function (profile, item) {
-            },
-            beforeExpand: function (profile, item) {
-            },
-            afterFold: function (profile, item) {
-            },
-            afterExpand: function (profile, item) {
-            },
-
-            beforeColDrag: function (profile, colId) {
-            },
-            beforeColMoved: function (profile, colId, toId) {
-            },
-            afterColMoved: function (profile, colId, toId) {
-            },
-            beforeColSorted: function (profile, col) {
-            },
-            afterColSorted: function (profile, col) {
-            },
-
-            beforeColShowHide: function (profile, colId, flag) {
-            },
-            afterColShowHide: function (profile, colId, flag) {
-            },
-            beforeColResized: function (profile, colId, width) {
-            },
-            afterColResized: function (profile, colId, width) {
-            },
-            beforeRowResized: function (profile, rowId, height) {
-            },
-            afterRowResized: function (profile, rowId, height) {
-            },
-
-
-            swiperight: function (profile, row, e, src) {
-            },
-            swipeup: function (profile, item, e, src) {
-            },
-            swipedown: function (profile, item, e, src) {
-            },
-
-            beforePrepareRow: function (profile, row, pid) {
-            },
-            beforePrepareCol: function (profile, col) {
-            },
-
-            beforeRowActive: function (profile, row) {
-            },
-            afterRowActive: function (profile, row) {
-            },
-            beforeCellActive: function (profile, cell) {
-            },
-            afterCellActive: function (profile, cell) {
-            },
-
-            beforeCellUpdated: function (profile, cell, options, isHotRow) {
-            },
-            afterCellUpdated: function (profile, cell, options, isHotRow) {
-            },
-            beforeRowUpdated: function (profile, obj, options, isHotRow) {
-            },
-            afterRowUpdated: function (profile, obj, options, isHotRow) {
-            },
-
-            onRowDirtied: function (profile, row) {
-            },
-
-            onRowHover: function (profile, row, hover, e, src) {
-            },
-            onClickHeader: function (profile, col, e, src) {
-            },
-            onClickRow: function (profile, row, e, src) {
-            },
-            onClickRowHandler: function (profile, row, e, src) {
-            },
-            onDblclickRow: function (profile, row, e, src) {
-            },
-            onClickCell: function (profile, cell, e, src) {
-            },
-            onDblclickCell: function (profile, cell, e, src) {
-            },
-            onClickTreeGridHandler: function (profile, e, src) {
-            },
-
-            beforeIniEditor: function (profile, cell, cellNode, pNode, type) {
-            },
-            onBeginEdit: function (profile, cell, editor, type) {
-            },
-            beforeEditApply: function (profile, cell, options, editor, tag, type) {
-            },
-            onEndEdit: function (profile, cell, editor, type) {
-            },
-
-            // Editors' default events
-            onFileDlgOpen: function (profile, cell, proEditor, src) {
-            },
-            beforeComboPop: function (profile, cell, proEditor, pos, e, src) {
-            },
-            beforePopShow: function (profile, cell, proEditor, popCtl, items) {
-            },
-            afterPopShow: function (profile, cell, proEditor, popCtl) {
-            },
-            onCommand: function (profile, cell, proEditor, src, type) {
-            },
-            onEditorClick: function (profile, cell, proEditor, type, src) {
-            },
-            beforeUnitUpdated: function (profile, cell, proEditor, type) {
-            },
-
-            // beforeApplyTreeGridExcelFormula
-            // afterApplyTreeGridExcelFormula
-            beforeApplyFormula: function (profile, cell, value, formula) {
-            },
-            afterApplyFormulas: function (profile, dataArrs) {
-            },
-            beforeTreeGridValueCalculated: function (profile) {
-            },
-            afterTreeGridValueCalculated: function (profile, value) {
-            },
-
-            onGetExcelCellValue: function (profile, excelCellId, dftValue) {
-            }
-        },
-        RenderTrigger: function () {
-            var ns = this,
-                box = ns.box,
-                prop = ns.properties,
-                ins = ns.boxing(),
-                getPro = box.getCellOption;
-
-            ns.destroyTrigger = function () {
-                var ns = this, prop = ns.properties;
-                ood.each(ns.cellMap, function (cell) {
-                    if (cell._editor) cell._editor.destroy();
-                });
-                ood.breakO([ns.colMap, ns.rowMap, ns.cellMap], 3);
-                prop.header.length = 0;
-                prop.rows.length = 0;
-                prop.grpCols.length = 0;
-            };
-            ns.$cache_editor = {};
-            if (!prop.iniFold)
-                ins._toggleRows(prop.rows, true);
-            // trigger render
-            ood.arr.each(prop.header, function (o) {
-                if (ood.isFun(o.colRenderer || prop.colOptions.colRenderer))
-                    (o.colRenderer || prop.colOptions.colRenderer).call(null, ns, o);
-            });
-            // move it manually
-            if (prop.treeMode == 'infirstcell') {
-                ns.getSubNode('HCELLA', prop.header[0]._serialId).prepend(
-                    ns.getSubNode('LTAGCMDS')
-                ).prepend(
-                    ns.getSubNode('HFMARK')
-                );
-            }
-            ood.arr.each(prop.rows, function (o) {
-                if (ood.isFun(o.rowRenderer || prop.rowOptions.rowRenderer))
-                    (o.rowRenderer || prop.rowOptions.rowRenderer).call(null, ns, o);
-                if (false === getPro(ns, o, "iniFold"))
-                    ins._toggleRows([o], true);
-            });
-
-            ns.box.__ensurehotrow(ns, null);
-
-            ood.each(ns.cellMap, function (o) {
-                if (getPro(ns, o, "editable") &&
-                    (getPro(ns, o, "editMode") == "inline" || getPro(ns, o, "type") == 'dropbutton'))
-                    box._editCell(ns, o);
-            });
-
-            if (prop.excelCellId)
-                ns.boxing().calculateTreeGridValue();
-        },
-        LayoutTrigger: function () {
-            var ns = this, box = ns.box, prop = ns.properties, ins = ns.boxing();
-            if (ood.isArr(prop.grpCols)) {
-                ood.arr.each(prop.grpCols, function (o) {
-                    if (ood.isFun(o.colRenderer || prop.colOptions.colRenderer))
-                        (o.colRenderer || prop.colOptions.colRenderer).call(null, ns, o);
-                });
-                box._adjustColsHeight(ns);
-            }
-            ns.box._asy(ns);
-            ns.box._adjustBody(ns, 'render');
-        },
+        DataModel: ood.UI.TreeGridParts.DataModel,
+        EventHandlers: ood.UI.TreeGridParts.EventHandlers,
         _tplMap: {'text': '.text', 'button': '.button', 'image': '.image'},
         _tplMap2: {'textarea': '.textarea', 'checkbox': '.checkbox', 'button': '.button', 'progress': '.progress'},
         _focusEvent: function (profile, e, src) {
@@ -5834,12 +3976,12 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     return !pos || pos != "row";
                 });
             }
-            data._columnfreezed = prop.freezedColumn ? 'ood-ui-shadow-r ood-uiborder-r ood-uiborder-dark' : '';
-            data._rowfreezed = prop.freezedRow ? 'ood-ui-shadow-b ood-uiborder-b ood-uiborder-dark' : '';
+            data._columnfreezed = prop.freezedColumn ? 'ood-ui-shadow-r ood-uiborder-r ood-tg-frozen-border' : '';
+            data._rowfreezed = prop.freezedRow ? 'ood-ui-shadow-b ood-uiborder-b ood-tg-frozen-border' : '';
 
             return data;
         },
-        _parepareCol: function (profile, col, cols, index) {
+        _prepareCol: function (profile, col, cols, index) {
             // build header
             var SubID = ood.UI.$tag_subId,
                 prop = profile.properties,
@@ -5901,7 +4043,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
 
             uicol.firstCellStyle = prop.colOptions.firstCellStyle || '';
             uicol.firstCellClass = prop.colOptions.firstCellClass || '';
-            uicol.enumClass=col.enumClass;
+            uicol.enumClass = col.enumClass;
 
             if (!col.type) col.type = prop.colOptions.type || 'input';
             if (!(('caption' in col) && ood.isDefined(col.caption))) col.caption = oid;
@@ -6022,7 +4164,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 if (profile.beforePrepareCol && false === profile.boxing().beforePrepareCol(profile, o)) {
                     return;
                 }
-                colResult = profile.box._parepareCol(profile, o, arr, i);
+                colResult = profile.box._prepareCol(profile, o, arr, i);
                 arr[i] = colResult[0];
                 header.push(colResult[1]);
             });
@@ -6204,8 +4346,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                             node.css('color', '');
                             node.parent().css('backgroundColor', '');
                         } else {
-                            //uicell.color='color:#000;';
-                            //uicell.bgcolor='background-color:#fff;';
+                            //uicell.color='color:var(--ood-text);';
+                            //uicell.bgcolor='background-color:var(--ood-bg);';
                         }
                     }
                     break;
@@ -6230,7 +4372,12 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     break;
                 case 'listbox':
                     cell.value = cell.hasOwnProperty("value") ? cell.value : "";
-                    caption = ood.adjustRes(unit(capOut || ren(profile, cell, uicell, f6), cell));
+                    try{
+                        caption = ood.adjustRes(unit(capOut || ren(profile, cell, uicell, f6), cell));
+                    }catch (e) {
+
+                    }
+
                     if (node) node.html((caption === null || caption === undefined) ? cell.value : caption, false);
                     break;
                 case 'dropbox':
@@ -6381,7 +4528,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     t.rowCls += ' ood-ui-readonly';
                 if (row.group) {
                     t.group = 1;
-                    t.rowCls += ' ' + profile.getClass('CELLS1', '-group') + " ood-uiborder-r ood-uiborder-light";
+                    t.rowCls += ' ' + profile.getClass('CELLS1', '-group') + " ood-uiborder-r ood-tg-cell-border";
                 }
                 // filter: hidden
                 if (itemFilter) row.hidden = !!itemFilter(row, 'prepareItem', profile);
@@ -6555,20 +4702,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                         return;
                     }
                     var onend = function (empty, t) {
-                            //markNode.css('background','');
-                            // compitable with IE<8
-                            if (ood.browser.ie && ood.browser.ver <= 8) {
-                                markNode.css({
-                                    backgroundImage: '',
-                                    backgroundRepeat: '',
-                                    backgroundPositionX: '',
-                                    backgroundPositionY: '',
-                                    backgroundColor: '',
-                                    backgroundAttachment: ''
-                                });
-                            } else {
-                                markNode.removeClass('ood-icon-loading');
-                            }
+                            markNode.removeClass('ood-icon-loading');
                             if (!empty) {
                                 item._checked = true;
                                 if (ins.afterExpand)
@@ -6600,11 +4734,11 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                                     if (typeof sub == 'string') {
                                         subNs2.html(item.sub = sub, false);
                                         // right-bottom border
-                                        subNs.addClass('ood-uiborder-r ood-uiborder-b ood-uiborder-light');
+                                        subNs.addClass('ood-uiborder-r ood-uiborder-b ood-tg-cell-border');
                                     } else if (sub['ood.Template'] || sub['ood.UI']) {
                                         subNs2.append(item.sub = sub.render(true));
                                         // right-bottom border
-                                        subNs.addClass('ood-uiborder-r ood-uiborder-b ood-uiborder-light');
+                                        subNs.addClass('ood-uiborder-r ood-uiborder-b ood-tg-cell-border');
                                     } else if (ood.isArr(sub)) {
                                         b.insertRows(sub, item.id);
                                         // for []
@@ -6653,11 +4787,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                     if ((t = typeof sub) == 'string' || t == 'object')
                         callback(sub);
                     else if (profile.onGetContent) {
-                        if (ood.browser.ie && ood.browser.ver <= 8) {
-                            markNode.css('background', 'url(' + ood.ini.img_busy + ') no-repeat');
-                        } else {
-                            markNode.addClass('ood-icon-loading');
-                        }
+                        markNode.addClass('ood-icon-loading');
                         var r = profile.boxing().onGetContent(profile, item, callback);
                         if (r || r === false) {
                             //return true: toggle icon will be checked
@@ -7077,7 +5207,7 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                                 left: -5,
                                 top: 0,
                                 cachePopWnd: true,
-                                width: profile.$px(cell._col._colWidth) + (cb ? 2 : 1)+5,
+                                width: profile.$px(cell._col._colWidth) + (cb ? 2 : 1) + 5,
                                 height: profile.$px(cell._row._rowHeight) + (cb ? 1 : 0),
                                 visibility: 'visible',
                                 zIndex: 100
@@ -7570,8 +5700,8 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 w2 = width - w1;
                 profile._leftregionw = w1;
 
-                //h1.width(adjustunit(w1));
-                //s21.width(adjustunit(w1));
+                h1.width(adjustunit(w1));
+                s21.width(adjustunit(w1));
                 h2.width(adjustunit(w2));
                 s22.width(adjustunit(w2));
 
@@ -7673,8 +5803,12 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 t = last = null;
 
                 //HI
-                if (hiw) header.parent().width(hiw);
-                if (bodyw) body.width(bodyw);
+                if (hiw) {
+                    header.parent().width(hiw);
+                    body.width(ww)
+                }
+
+               // if (bodyw) body.width(bodyw);
 
                 // must use 'auto' for Android
                 scroll.css('overflow', 'auto');
@@ -7942,8 +6076,6 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
             profile.getSubNode('FHCELL').css({height: h2});
             if (!_layers) {
                 profile.getSubNode('HCELL', true).css({height: h2});
-                // if(ood.browser.ie6) // ignore ie6 here
-                //    profile.getSubNode('HCELLA',true).css({'line-height':h2});
             } else {
                 th = h / (_layers + 1);
                 profile.getSubNode('HCELL', true).each(function (o) {
@@ -8277,10 +6409,10 @@ ood.Class("ood.UI.TreeGrid", ["ood.UI", "ood.absValue"], {
                 w2 = width - w1;
                 profile._leftregionw = w1;
 
-                //h1.width(adjustunit(w1));
+                h1.width(adjustunit(w1));
                 h2.width(adjustunit(w2));
-                //s21.width(adjustunit(w1));
-                //s22.width(adjustunit(w2));
+                s21.width(adjustunit(w1));
+                s22.width(adjustunit(w2));
             }
 
             // adjust height

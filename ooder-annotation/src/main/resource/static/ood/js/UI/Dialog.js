@@ -1,41 +1,49 @@
 ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
     Instance: {
+        iniProp: {caption: '弹出窗口'},
 
-        // 设置主题
         setTheme: function (theme) {
             return this.each(function (profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // 应用主题属性
-                root.attr('data-theme', theme);
-
-                // 保存主题设置
-                localStorage.setItem('dialog-theme', theme);
+                var root = profile.getSubNode('KEY', true);
+                if (root) {
+                    root.attr('data-theme', theme);
+                    profile.properties.theme = theme;
+                }
             });
         },
 
-        // Get current theme
         getTheme: function () {
             var profile = this.get(0);
-            // 从本地存储获取主题
-            var savedTheme = null;
-            try {
-                savedTheme = window.localStorage.getItem('dialog-theme');
-            } catch(e) {
-                console.log('Failed to read theme preference:', e);
-            }
-            return profile.properties.theme || savedTheme || 'dark';
+            if (!profile) return 'light';
+            var root = profile.getSubNode('KEY', true);
+            return root ? (root.attr('data-theme') || profile.properties.theme || 'light') : (profile.properties.theme || 'light');
         },
-        
-        // 循环切换主题
-        toggleTheme: function() {
-            const themes = ['light', 'dark', 'high-contrast'];
-            const currentTheme = this.getTheme();
-            const nextIndex = (themes.indexOf(currentTheme) + 1) % themes.length;
+
+        toggleTheme: function () {
+            var themes = ['light', 'dark', 'high-contrast'];
+            var currentTheme = this.getTheme();
+            var nextIndex = (themes.indexOf(currentTheme) + 1) % themes.length;
             this.setTheme(themes[nextIndex]);
             return this;
         },
+
+        setARIA: function () {
+            return this.each(function (profile) {
+                if (!profile.renderId) return;
+                var root = profile.getSubNode('KEY', true);
+                var caption = profile.getSubNode('CAPTION', true);
+                root.attr({
+                    'role': 'dialog',
+                    'aria-modal': 'true'
+                });
+                if (caption && !caption.isEmpty()) {
+                    var captionId = profile.serialId + '_caption';
+                    caption.attr('id', captionId);
+                    root.attr('aria-labelledby', captionId);
+                }
+            });
+        },
+
         setChildren: function (childrens, prf) {
             var host = this;
             this.removeChildren(true, true, true);
@@ -51,7 +59,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             return this.each(function (profile) {
                 if (profile.inShowing) return;
                 
-                // ARIA attributes
                 var root = profile.getRoot();
                 root.attr({
                     'role': 'dialog',
@@ -59,16 +66,13 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     'aria-labelledby': profile.getId('CAPTION')
                 });
                 
-                // Focus management
                 profile.getSubNode('CONTENT').attr('tabindex', '0');
                 var t,
                     p = profile.properties,
                     us = ood.$us(profile),
                     ins = profile.boxing();
-                // default to center dlg
                 switch (p.initPos) {
                     case 'auto':
-                        // all in px
                         if (ood.isHash(left)) {
                             top = left.top;
                             left = left.left;
@@ -84,7 +88,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                         } else {
                             var pr = parent.get(0) == ood('body').get(0) ? ood.win : (parent['ood.UI'] ? parent.getRoot() : parent),
                                 scale = pr == ood.win && ood.ini.$zoomScale || 1;
-                            // here, have to use global em
                             top = (top || top === 0) ? top : Math.max(0, (pr.height() / scale - profile.$px(p.height)) / 2 + pr.scrollTop() / scale);
                             left = (left || left === 0) ? left : Math.max(0, (pr.width() / scale - profile.$px(p.width)) / 2 + pr.scrollLeft() / scale);
                         }
@@ -118,7 +121,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                         delete profile.$inThread;
                         ood.tryF(callback);
 
-                        // attention animation
                         if (p && p.activeAnim) {
                             ood.asyRun(function () {
                                 if (profile && !profile.destroyed)
@@ -132,7 +134,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     else if (p.status == 'max')
                         box._max(profile, 'normal', fun, ignoreEffects);
                     else {
-                        // resize immidiately here, maybe max here
                         ood.UI.$doResize(profile, (tt && tt[1]) || p.width, (tt && tt[2]) || p.height);
                         root.show(left || left === 0 ? adjustunit(left) : null, top || top === 0 ? adjustunit(top) : null, fun, null, ignoreEffects);
                         box._refreshRegion(profile);
@@ -147,7 +148,10 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                         'width': t.width + 'px',
                         'height': t.height + 'px'
                     }).addClass('dialog-animate-open');
-                    setTimeout(f1, 300);
+                    setTimeout(function () {
+                        root.removeClass('dialog-animate-open');
+                        f1();
+                    }, 300);
                 }
                 else
                     f1();
@@ -165,7 +169,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     profile.inHiding = 1;
                     if (profile.$inModal)
                         box._unModal(profile);
-                    //max has dock prop
                     if (pro.status == 'max' || pro.status == 'min') {
                         var os = pro.status;
                         box._restore(profile);
@@ -178,8 +181,8 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     };
                     if (t)
                         profile.$inThread = ood.Dom.animate({
-                            border: 'solid 1px var(--border-color)',
-                            background: 'var(--bg-secondary)',
+                            border: 'solid 1px var(--ood-border)',
+                            background: 'var(--ood-bg-secondary)',
                             opacity: .1
                         }, {
                             left: [profile.$px(pro.left), t.left],
@@ -201,6 +204,8 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 if (profile.inClosing) return;
                 profile.inClosing = 1;
                 var pro = profile.properties, t = pro.fromRegion, fun = function () {
+                    if (profile.$inModal)
+                        profile.box._unModal(profile, true);
                     profile.boxing().destroy(ignoreEffects);
                     delete profile.inClosing;
                     delete profile.$inThread;
@@ -208,8 +213,8 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
 
                 if (t)
                     profile.$inThread = ood.Dom.animate({
-                        border: 'solid 1px var(--border-color)',
-                        background: 'var(--bg-secondary)',
+                        border: 'solid 1px var(--ood-border)',
+                        background: 'var(--ood-bg-secondary)',
                         opacity: .1
                     }, {
                         left: [pro.left, t.left],
@@ -250,26 +255,19 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             return !!ood.get(this.get(0), ['properties', 'pinned']);
         },
 
-
-        // Method to initialize theme
         initTheme: function () {
-            // Prefer theme saved in localStorage
             var savedTheme = null;
             try {
-                savedTheme = localStorage.getItem('dialog-theme');
+                savedTheme = localStorage.getItem('ood-theme');
             } catch (e) {
             }
 
-            // If no saved theme, detect system theme
             var theme = savedTheme || this.detectSystemTheme();
 
-            // Apply theme
             return this.setTheme(theme);
         },
 
-        // Add method to auto-detect system theme
         detectSystemTheme: function () {
-            // 检测系统主题偏好
             var darkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var hcMode = window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches;
             
@@ -277,189 +275,34 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             return darkMode ? 'dark' : 'light';
         },
 
-        // Modern initialization trigger
-        DialogTrigger: function () {
-            var profile = this.get(0);
-            var prop = profile.properties
-
-            // Initialize theme
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('dialog-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-                // Note: Window resize listeners need to be handled at application level
-                // OOD framework has its own event handling mechanism
-            }
-
-            // Initialize accessibility
-            this.enhanceAccessibility();
-        },
-
-        // Responsive layout adjustment
         adjustLayout: function () {
             return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    screenWidth = ood.win.width(),
-                    screenHeight = ood.win.height(),
-                    dialogWidth = profile.$px(profile.properties.width),
-                    dialogHeight = profile.$px(profile.properties.height),
-                    border = profile.getSubNode('BORDER'),
-                    tbar = profile.getSubNode('TBAR'),
-                    caption = profile.getSubNode('CAPTION'),
-                    barcmdl = profile.getSubNode('BARCMDL'),
-                    barcmdr = profile.getSubNode('BARCMDR');
+                if (!profile.renderId) return;
+                var root = profile.getRoot();
+                if (!root) return;
 
-                // Adjust dialog size and position for small screens
-                if (width < 768) {
-                    root.addClass('dialog-mobile');
+                var winWidth = ood.win.width();
+                var p = profile.properties;
 
-                    // Full screen or near full screen display on mobile
-                    var mobileWidth = Math.min(screenWidth - 20, dialogWidth);
-                    var mobileHeight = Math.min(screenHeight - 40, dialogHeight);
-
-                    profile.properties.width = mobileWidth + 'px';
-                    profile.properties.height = mobileHeight + 'px';
-                    profile.properties.left = 10;
-                    profile.properties.top = 20;
-
-                    // Title bar layout adjustment
-                    barcmdl.css({
-                        'flex-direction': 'column',
-                        'align-items': 'flex-start'
-                    });
-
-                    // Button group adjustment
-                    barcmdr.css({
-                        'flex-wrap': 'wrap',
-                        'gap': '4px'
-                    });
-
-                    // Font size adjustment
-                    caption.css('font-size', '0.9em');
-
-                    // Force reposition to screen center
-                    ood.asyRun(function () {
-                        if (profile.renderId) {
-                            root.css({
-                                'left': '10px',
-                                'top': '20px',
-                                'width': mobileWidth + 'px',
-                                'height': mobileHeight + 'px'
-                            });
-                        }
-                    });
+                if (winWidth <= 480 && p.responsive) {
+                    root.addClass('ood-dialog-mobile-full');
                 } else {
-                    root.removeClass('dialog-mobile');
-
-                    // Restore desktop layout
-                    barcmdl.css({
-                        'flex-direction': '',
-                        'align-items': ''
-                    });
-
-                    barcmdr.css({
-                        'flex-wrap': '',
-                        'gap': ''
-                    });
-
-                    caption.css('font-size', '');
+                    root.removeClass('ood-dialog-mobile-full');
                 }
-
-                // Mobile adaptation
-                if (width < 768) {
-                    root.addClass('dialog-mobile');
-
-                    // Hide some buttons
-                    var buttons = ['INFO', 'OPT', 'REFRESH', 'PIN'];
-                    ood.arr.each(buttons, function (btn) {
-                        profile.getSubNode(btn).css('display', 'none');
-                    });
-                } else {
-                    root.removeClass('dialog-tiny');
-
-                    // Restore button display
-                    var prop = profile.properties;
-                    profile.getSubNode('INFO').css('display', prop.infoBtn ? '' : 'none');
-                    profile.getSubNode('OPT').css('display', prop.optBtn ? '' : 'none');
-                    profile.getSubNode('REFRESH').css('display', prop.refreshBtn ? '' : 'none');
-                    profile.getSubNode('PIN').css('display', prop.pinBtn ? '' : 'none');
-                }
-            });
-        },
-
-        // Enhance accessibility support
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var border = profile.getSubNode('BORDER'),
-                    caption = profile.getSubNode('CAPTION'),
-                    panel = profile.getSubNode('PANEL'),
-                    buttons = ['MIN', 'MAX', 'CLOSE', 'INFO', 'OPT', 'REFRESH', 'PIN', 'LAND'];
-
-                // Add ARIA attributes to dialog
-                border.attr({
-                    'role': 'dialog',
-                    'aria-modal': 'true',
-                    'aria-labelledby': caption.id()
-                });
-
-                caption.attr({
-                    'role': 'heading',
-                    'aria-level': '1',
-                    'tabindex': '0'
-                });
-
-                panel.attr({
-                    'role': 'document',
-                    'aria-labelledby': caption.id()
-                });
-
-                // Add ARIA labels and keyboard support for buttons
-                ood.arr.each(buttons, function (btnName) {
-                    var btn = profile.getSubNode(btnName);
-                    if (btn && !btn.isEmpty()) {
-                        var label = btnName.toLowerCase();
-                        var ariaLabel = {
-                            'min': ood.getRes('UI.dialog.minimize'),
-                            'max': ood.getRes('UI.dialog.maximize'),
-                            'close': ood.getRes('UI.dialog.close'),
-                            'info': ood.getRes('UI.dialog.showInfo'),
-                            'opt': ood.getRes('UI.dialog.showOptions'),
-                            'refresh': ood.getRes('UI.dialog.refresh'),
-                            'pin': ood.getRes('UI.dialog.pin'),
-                            'land': ood.getRes('UI.dialog.move')
-                        }[label] || label + ' button';
-
-                        btn.attr({
-                            'role': 'button',
-                            'aria-label': ariaLabel,
-                            'tabindex': '0'
-                        });
-
-                    }
-                });
-
             });
         }
     },
     Initialize: function () {
         var ns = this, t = ns.getTemplate();
-        // 检查模板是否存在，如果不存在则创建一个默认的模板对象
         if (!t) {
             t = {};
         }
-        // 确保FRAME和BORDER属性存在
         if (!t.FRAME) t.FRAME = {};
         if (!t.FRAME.BORDER) t.FRAME.BORDER = {};
+
+        ood.merge(t.FRAME, {
+            className: 'ood-dialog ood-dialog-active'
+        });
 
         ood.merge(t.FRAME.BORDER, {
             tabindex: '{tabindex}',
@@ -530,49 +373,54 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     INFO: {
                         className: 'oodcon dialog-btn dialog-btn-info',
                         $fonticon: 'ood-uicmd-info',
-                        $order: 2
+                        $order: 2,
+                        style: '{infoDisplay}'
                     },
                     OPT: {
                         className: 'oodcon dialog-btn dialog-btn-opt',
                         $fonticon: 'ood-uicmd-opt',
-                        $order: 3
+                        $order: 3,
+                        style: '{optDisplay}'
                     },
                     PIN: {
                         $order: 4,
                         className: 'oodcon dialog-btn dialog-btn-pin',
-                        $fonticon: 'ood-uicmd-pin'
+                        $fonticon: 'ood-uicmd-pin',
+                        style: '{pinDisplay}'
                     },
                     LAND: {
                         $order: 5,
                         className: 'oodcon dialog-btn dialog-btn-land',
-                        $fonticon: 'ood-uicmd-land'
+                        $fonticon: 'ood-uicmd-land',
+                        style: '{landDisplay}'
                     },
                     REFRESH: {
                         className: 'oodcon dialog-btn dialog-btn-refresh',
                         $fonticon: 'ood-uicmd-refresh',
-                        $order: 6
+                        $order: 6,
+                        style: '{refreshDisplay}'
                     },
                     MIN: {
                         $order: 7,
-                        className: 'oodcon',
+                        className: 'oodcon dialog-btn dialog-btn-min',
                         $fonticon: 'ood-uicmd-min',
                         style: '{minDisplay}'
                     },
                     RESTORE: {
                         $order: 8,
-                        className: 'oodcon',
+                        className: 'oodcon dialog-btn dialog-btn-restore',
                         $fonticon: 'ood-uicmd-restore',
                         style: 'display:none;'
                     },
                     MAX: {
                         $order: 9,
-                        className: 'oodcon',
+                        className: 'oodcon dialog-btn dialog-btn-max',
                         $fonticon: 'ood-uicmd-max',
                         style: '{maxDisplay}'
                     },
                     CLOSE: {
                         $order: 10,
-                        className: 'oodcon',
+                        className: 'oodcon dialog-btn dialog-btn-close',
                         $fonticon: 'ood-uicmd-close',
                         style: '{closeDisplay}'
                     }
@@ -633,59 +481,55 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 transition: 'all 0.3s ease'
             },
             'BORDER': {
-                'box-shadow': '0 8px 32px rgba(0,0,0,0.3)',
-                'border-radius': '12px',
+                'box-shadow': 'var(--ood-dialog-shadow)',
+                'border-radius': 'var(--ood-dialog-radius)',
                 'backdrop-filter': 'blur(10px)',
-                transition: 'box-shadow 0.3s ease, transform 0.3s ease',
+                transition: 'box-shadow var(--ood-dialog-transition) ease, transform 0.3s ease',
                 outline: 0
             },
-            'BORDER:hover': {
-                'box-shadow': '0 12px 48px rgba(0,0,0,0.4)'
-                //  'transform': 'translateY(-2px)'
-            },
             'TBAR': {
-                //   'background': 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
-                'border-radius': '12px 12px 0 0',
+                height: 'var(--ood-dialog-tbar-height)',
+                'border-radius': 'var(--ood-dialog-radius) var(--ood-dialog-radius) 0 0',
                 'padding': '8px 8px',
                 'display': 'flex',
                 'align-items': 'center',
                 'justify-content': 'space-between',
-                'border-bottom': '1px solid rgba(0,0,0,0.1)'
+                'border-bottom': '1px solid var(--ood-dialog-border-light)'
             },
             'PANEL': {
                 position: 'relative',
                 overflow: 'auto',
-                'border-radius': '0 0 12px 12px',
-                'background-color': 'var(--light-bg)',
+                'border-radius': '0 0 var(--ood-dialog-radius) var(--ood-dialog-radius)',
+                'background-color': 'var(--ood-dialog-bg)',
                 transition: 'background-color 0.3s ease'
             },
             'CAPTION': {
                 display: 'inline',
                 'font-weight': '600',
                 'font-size': '1.1em',
-                'color': 'var(--light-text)',
-                'vertical-align': ood.browser.ie6 ? 'baseline' : 'middle'
+                color: 'var(--ood-dialog-caption-text)',
+                'vertical-align': 'middle'
             },
             'BARCMDL, BARCMDR': {
                 'display': 'flex',
                 'align-items': 'center',
                 'gap': '8px'
             },
-            // Button style enhancements
-            'MIN, MAX, CLOSE, INFO, OPT, REFRESH, PIN, LAND': {
-                'border-radius': '6px',
-                'padding': '6px 8px',
+            'MIN, MAX, CLOSE, RESTORE, INFO, OPT, REFRESH, PIN, LAND': {
+                'border-radius': 'var(--ood-radius-md)',
                 'transition': 'all 0.2s ease',
                 'cursor': 'pointer',
                 'font-size': '1.1em'
             },
-            'MIN:hover, MAX:hover, CLOSE:hover, INFO:hover, OPT:hover, REFRESH:hover, PIN:hover, LAND:hover': {
-                'background-color': 'rgba(0,0,0,0.1)',
-                'transform': 'scale(1.1)'
+            'MIN:hover, MAX:hover, RESTORE:hover, INFO:hover, OPT:hover, REFRESH:hover, PIN:hover, LAND:hover': {
+                'background-color': 'var(--ood-bg-hover)',
+                'color': 'var(--ood-dialog-primary)',
+                'transform': 'scale(1.08)'
             },
             'CLOSE:hover': {
-                'background-color': 'var(--light-error)',
-                'color': 'var(--light-text-inverse)'
+                'background-color': 'var(--ood-error)',
+                'color': 'var(--ood-text-inverse)',
+                'transform': 'scale(1.08)'
             },
             'LTAGCMDS, RTAGCMDS': {
                 padding: 0,
@@ -704,25 +548,7 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             },
             MAINI: {
                 'padding-top': '.16667em'
-            },
-            // Responsive design styles
-            '.dialog-mobile TBAR': {
-                'flex-direction': 'column',
-                'align-items': 'flex-start',
-                'gap': '8px',
-                'padding': '8px 12px'
-            },
-            '.dialog-mobile BARCMDR': {
-                'flex-wrap': 'wrap'
-            },
-            '.dialog-mobile BORDER': {
-                'border-radius': '8px',
-                'margin': '10px'
-            },
-            '.dialog-tiny CAPTION': {
-                'font-size': '0.9em'
             }
-          
         },
         Behaviors: {
             DroppableKeys: ['PANEL'],
@@ -762,13 +588,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             afterKeydown: function (profile, e) {
                 var keys = ood.Event.getKey(e);
                 if ((e.$key || e.keyCode || e.charCode) == 9) {
-                    // hack for ie tab event
-                    if (ood.browser.ie) {
-                        var id = "ood::_specialforietab";
-                        if (!ood.Dom.byId(id))
-                            ood('body').append("<div style='display:none;position:absolute;' id=" + id + "></div>");
-                        ood.Dom.byId(id).innerHTML = ood.stamp() + "";
-                    }
                     var n1 = profile.getSubNode("TABSTOP1").get(0),
                         n2 = profile.getSubNode("TABSTOP2").get(0),
                         m = ood.Event.getSrc(e), t;
@@ -807,7 +626,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     var children = profile.getRoot().get(0).getElementsByTagName('*'), t, n;
                     for (var i = 0, l = children.length, o; o = children[i]; i++) {
                         if (o.nodeType == 1) {
-                            //cant set tabIndex to zero
                             if (o.tabIndex && o.tabIndex <= tabindex) {
                                 if (!t) t = (n = o).tabIndex;
                                 if (o.tabIndex > t) t = (n = o).tabIndex;
@@ -833,7 +651,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     var children = profile.getRoot().get(0).getElementsByTagName('*'), t, n;
                     for (var i = 0, l = children.length, o; o = children[i]; i++) {
                         if (o.nodeType == 1) {
-                            //cant set tabIndex to zero
                             if (o.tabIndex && o.tabIndex >= tabindex) {
                                 if (!t) t = (n = o).tabIndex;
                                 if (o.tabIndex < t) t = (n = o).tabIndex;
@@ -895,21 +712,15 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     if (profile.beforePin && false === profile.boxing().beforePin(profile, t.pinned))
                         return;
 
-                    //set pinned status
                     t.pinned = !t.pinned;
-                    //set appea
                     profile.getSubNode('PIN').tagClass('-checked', t.pinned);
-                    //set lock flag for not movable
                     profile._locked = t.pinned;
 
-                    // add/remove resize
                     if (t.resizer) {
                         if (!t.pinned) {
-                            // if not in min mode
                             if (t.status != 'min')
                                 ins._resizer();
                         } else if (profile.$resizer)
-                        //profile.boxing().setResizer(false);
                             ins._unResizer();
                     }
                 }
@@ -982,35 +793,28 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             }
         },
         DataModel: {
-            // Theme properties
             theme: {
                 ini: 'light',
                 listbox: ['light', 'dark', 'system'],
                 action: function (v) {
-                    // If system theme selected, detect system preference
                     if (v === 'system') {
                         v = this.boxing().detectSystemTheme();
                     }
                     this.boxing().setTheme(v);
                 }
             },
-            // Responsive design properties
             responsive: {
                 ini: true,
                 action: function (v) {
                     if (v) {
                         this.boxing().adjustLayout();
-                        // Add resize listener
                         ood.Event.on(window, 'resize.' + this.get(0).serialId, this.boxing().adjustLayout.bind(this.boxing()));
                     } else {
-                        // Remove resize listener
                         ood.Event.off(window, 'resize.' + this.get(0).serialId);
                     }
                 }
             },
-            rotate: null,
-            selectable: true,
-            tips: null,
+            rotate: null,tips: null,
             border: null,
             disabled: null,
             dock: 'none',
@@ -1039,10 +843,8 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 }
             },
 
-            // setCaption and getCaption
             caption: {
                 ini: undefined,
-                // ui update function when setCaption
                 action: function (v) {
                     v = (ood.isSet(v) ? v : "") + "";
                     this.getSubNode('CAPTION').html(ood.adjustRes(v, true));
@@ -1075,7 +877,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     ood.UI.$iconAction(this);
                 }
             },
-            // setCaption and getCaption
             shadow: true,
             resizer: true,
             movable: true,
@@ -1217,7 +1018,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     this.boxing().refresh();
                 }
             },
-            //hide props( with px)
             $hborder: 1,
             $vborder: 1
         },
@@ -1250,49 +1050,8 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             onCmd: function (profile, cmdkey, e, src) {
             }
         },
-        RenderTrigger: function () {
-            var ns = this;
-            ns.destroyTrigger = function () {
-                var s = this;
-                if (s.$inModal) s.box._unModal(s);
-            };
-        },
 
 
-        LayoutTrigger: function () {
-            var self = this, t = self.properties;
-            // ensure modal
-            if (t.modal) {
-                var p = self.$modalDiv && self.$modalDiv.parent(), b = self.box;
-                if (p && p.get(0) && p.get(0) !== self.getRootNode()) {
-                    b._unModal(self);
-                }
-                b._modal(self);
-
-                // Enhance modal background styles
-                if (self.$modalDiv) {
-                    self.$modalDiv.addClass('dialog-modal-backdrop');
-                }
-            }
-
-            // Modern feature initialization
-            self.boxing().DialogTrigger();
-
-            // Remove calls to non-existent methods
-            self.boxing().initTheme();
-
-            // Set responsive layout
-            self.boxing().adjustLayout();
-
-            // Add system theme change listener
-            if (window.matchMedia) {
-                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
-                    if (self.properties.theme === 'system' || !self.properties.theme) {
-                        self.boxing().setTheme(e.matches ? 'dark' : 'light');
-                    }
-                });
-            }
-        },
         _prepareData: function (profile) {
             var data = arguments.callee.upper.call(this, profile),
                 nodisplay = 'display:none';
@@ -1320,7 +1079,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             return data;
         },
 
-        //ov from design mode
         _min: function (profile, status, effectcallback, ignoreEffects) {
             var o = profile.getRoot(),
                 box = profile.box,
@@ -1333,39 +1091,30 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             if (profile.beforeStatusChanged && false === profile.boxing().beforeStatusChanged(profile, 'min', status))
                 return;
 
-            // unMax
             if (status == 'max')
                 box._unMax(profile);
-            // keep restore values
             else
                 box._refreshRegion(profile);
 
-            // hide those
             profile.getSubNodes(['PANEL', 'BBAR']).css('display', 'none');
 
             if (t.minBtn) {
-                // show restore button
                 if (t.restoreBtn)
                     profile.getSubNode('RESTORE').setInlineBlock();
-                // hide min button
                 profile.getSubNode('MIN').css('display', 'none');
             }
 
-            // lockResize function
             if (t.resizer && profile.$resizer)
                 ins._unResizer();
 
-            //set it before resize
             t.status = 'min';
 
             var h1 = o.height(),
                 h2 = profile.getSubNode('BORDER').height(),
                 h = profile.getSubNode('TBAR').height();
-            // resize
             o.cssSize({width: t.minWidth, height: h + h1 - h2}, true);
             if (profile.afterStatusChanged) profile.boxing().afterStatusChanged(profile, 'min', status);
 
-            if (a && ood.browser.ie678)
                 ood.filter(a.params, function (o, i) {
                     return !!ood.Dom._cssfake[i];
                 });
@@ -1384,20 +1133,15 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             if (profile.beforeStatusChanged && false === profile.boxing().beforeStatusChanged(profile, 'max', status))
                 return;
 
-            // if from normal status
             if (status == 'min')
-            //unset min
                 box._unMin(profile);
             else
                 box._refreshRegion(profile);
 
-            // hide pin button
             if (t.pinBtn)
                 profile.getSubNode('PIN').css('display', 'none');
             if (t.maxBtn) {
-                // hide max button
                 profile.getSubNode('MAX').css('display', 'none');
-                // show restore button
                 if (t.restoreBtn)
                     profile.getSubNode('RESTORE').setInlineBlock();
             }
@@ -1409,7 +1153,7 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
 
             ins.setDock('cover', true);
             if (profile.afterStatusChanged) profile.boxing().afterStatusChanged(profile, 'max', status);
-            if (a && ood.browser.ie678)
+            
                 ood.filter(a.params, function (o, i) {
                     return !!ood.Dom._cssfake[i];
                 });
@@ -1425,13 +1169,11 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             if (profile.beforeStatusChanged && false === profile.boxing().beforeStatusChanged(profile, 'normal', status))
                 return;
 
-            // if from max
             if (status == 'max') box._unMax(profile);
             if (status == 'min') box._unMin(profile);
 
             profile.getSubNode('BORDER').ieRemedy();
 
-            // hide restore button
             profile.getSubNode('RESTORE').css('display', 'none');
         },
         _unMax: function (profile) {
@@ -1447,7 +1189,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
 
             ins.setDock('none');
 
-            // resize
             profile.adjustSize(true);
             if (profile.afterStatusChanged) profile.boxing().afterStatusChanged(profile, 'normal', status);
         },
@@ -1462,7 +1203,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             }
 
             profile.getRoot().cssSize({width: t.width, height: t.height});
-            // resize
             profile.adjustSize(true);
         },
         _active: function (profile, flag) {
@@ -1474,19 +1214,21 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             self._deActive();
             if (flag !== false) {
                 var o = ood(profile.domId),
-                    //in ie, .children can't get the same thread added node(modal div,  here)
                     t1 = o.topZindex(),
                     t2 = parseInt(o.css('zIndex'), 0);
                 o.css('zIndex', t1 > t2 ? t1 : t2);
 
                 profile.getSubNode('TBAR').tagClass('-focus');
+                o.addClass('ood-dialog-active');
                 ood.$cache.unique.activeWndId = profile.$xid;
             }
         },
         _deActive: function () {
             var profile;
-            if (profile = ood.UI._cache['$' + ood.$cache.unique.activeWndId])
+            if (profile = ood.UI._cache['$' + ood.$cache.unique.activeWndId]) {
                 profile.getSubNode('TBAR').tagClass('-focus', false);
+                ood(profile.domId).removeClass('ood-dialog-active');
+            }
             delete ood.$cache.unique.activeWndId;
         },
         _modal: function (profile) {
@@ -1495,12 +1237,11 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 if (!profile.$inModal) {
                     cover = profile.$modalDiv;
                     if (!cover || !cover.get(0) || !cover.get(0).parentNode) {
-                        cover = profile.$modalDiv = ood.create("<div class='ood-cover ood-custom ood-cover-modal' style='left:0;top:0;position:absolute;overflow:hidden;display:block;z-index:0;'></div>");
+                        cover = profile.$modalDiv = ood.create("<div class='ood-cover ood-custom ood-cover-modal ood-cover-fade-in' style='left:0;top:0;position:absolute;overflow:hidden;display:block;z-index:0;'></div>");
                         cover.setSelectable(false);
                     }
                     p.append(cover);
 
-                    // attach onresize event
                     if (p.get(0) === document.body || p.get(0) === document || p.get(0) === window) p = ood.win;
 
                     cover.css({
@@ -1520,9 +1261,7 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     p.onSize(function (node) {
                         node = ood(node);
 
-
                         var w = node.width() + "px", h = node.height() + "px";
-                        // set widht/height first
                         cover.css({width: w, height: h});
                         ood.asyRun(function () {
                             var w = Math.max(node.width(), node.scrollWidth()) + "px",
@@ -1537,16 +1276,13 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                     if (i >= ood.Dom.TOP_ZINDEX)
                         ood.Dom.TOP_ZINDEX = i + 1;
 
-
                     profile.$inModal = true;
-                    // avoid triggering the previously set trigger
                     p.setBlurTrigger(profile.$xid + "_anti", true, ood([cover.get(0), profile.getRootNode()]));
                 }
             }
         },
-        _unModal: function (profile) {
+        _unModal: function (profile, immediate) {
             if (profile.$inModal) {
-                // detach onresize event
                 var p = profile.$modalDiv.parent();
                 if (p.get(0) === document.body || p.get(0) === document || p.get(0) === window)
                     p = ood.win;
@@ -1555,10 +1291,23 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
 
                 profile.getRoot().css('zIndex', 0);
 
-                profile.$modalDiv.css('display', 'none');
-                var node = profile.getSubNode('BORDER');
-                if (!node.isEmpty())
-                    node.append(profile.$modalDiv);
+                var cover = profile.$modalDiv;
+                if (immediate) {
+                    cover.css('display', 'none');
+                    cover.removeClass('ood-cover-fade-in ood-cover-fade-out');
+                    var node = profile.getSubNode('BORDER');
+                    if (!node.isEmpty())
+                        node.append(cover);
+                } else {
+                    cover.removeClass('ood-cover-fade-in').addClass('ood-cover-fade-out');
+                    setTimeout(function () {
+                        cover.css('display', 'none');
+                        cover.removeClass('ood-cover-fade-out');
+                        var node = profile.getSubNode('BORDER');
+                        if (!node.isEmpty())
+                            node.append(cover);
+                    }, 200);
+                }
 
                 profile.$inModal = false;
                 p.setBlurTrigger(profile.$xid + "_anti");
@@ -1662,7 +1411,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 });
 
                 var cmd = dialog.$cmd = new ood.UI.Div({
-                        //  height:'2.5em',
                         dock: 'bottom',
                         zIndex: 10
                     }, null, null, null, {KEY: "text-align:center;padding-top:.5em"}),
@@ -1932,7 +1680,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
             });
             return dialog;
         },
-        //
         _onresize: function (profile, width, height, force) {
             if (width && profile.properties.status == 'min')
                 width = profile.properties.minWidth;
@@ -1953,7 +1700,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 cb1 = v0.contentBox(),
                 cb2 = v2.contentBox(),
                 h1, h4, t;
-            // caculate with px
             if (width) width = profile.$px(width);
             if (height) height = profile.$px(height);
             if (size.left) size.left = profile.$px(size.left);
@@ -1965,7 +1711,6 @@ ood.Class("ood.UI.Dialog", "ood.UI.Widget", {
                 if (height == 'auto') {
                     isize.height = height;
                 } else {
-                    //force to get height
                     h1 = v1.offsetHeight(true);
                     h4 = v4.offsetHeight(true);
                     if ((t = size.height - h1 - h4) > 0)

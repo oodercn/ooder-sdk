@@ -11,5 +11,5 @@ public @interface PopTreeAnnotation {
 
     String caption() default "";
 
-    ComponentType[] bindTypes() default {ComponentType.TREEBAR, ComponentType.MTREEVIEW,ComponentType.TREEVIEW};
+    ComponentType[] bindTypes() default {ComponentType.TREEBAR, ComponentType.TREEVIEW};
 }

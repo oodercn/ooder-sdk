@@ -1,6 +1,6 @@
 package net.ooder.annotation.ui.css.enums;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 /**
  * CSS justify-content属性枚举

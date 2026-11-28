@@ -20,15 +20,12 @@ import java.util.List;
 import net.ooder.common.md5.MD5InputStream;
 import net.ooder.common.md5.MD5OutputStream;
 import net.ooder.common.util.StringUtility;
-import net.ooder.org.conf.OrgConfig;
 
 public abstract class AbstractFileAdapter implements FileAdapter {
 
     protected static final Integer textBufSize = 1 * 1024 * 1024;
 
     protected static final String charsetName = "utf-8";
-
-    protected OrgConfig config;
 
     public String rootPath;
 
@@ -38,17 +35,10 @@ public abstract class AbstractFileAdapter implements FileAdapter {
     }
 
     public String getRootPath() {
-	String path = null;
 	if (rootPath != null) {
-	    path = rootPath;
-	    
-	} else if (config != null) {
-	    
-	    path = (String) config.getFileAdapterMap().get("serverURL");
+	    return rootPath;
 	}
-
-	
-	return path;
+	return null;
     };
 
     public abstract void mkdirs(String vfsPath);

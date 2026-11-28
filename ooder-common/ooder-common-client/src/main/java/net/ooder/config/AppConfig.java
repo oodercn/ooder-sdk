@@ -55,7 +55,6 @@ import java.util.*;
  * @version 1.0
  */
 public class AppConfig implements Serializable {
-
     private CApplication application;
     public static final String FLOWTYPENAME = "FlowType";
 

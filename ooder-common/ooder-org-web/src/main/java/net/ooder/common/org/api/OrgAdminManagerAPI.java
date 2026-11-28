@@ -114,7 +114,9 @@ public class OrgAdminManagerAPI implements OrgAdminService {
     @ResponseBody
     public ResultModel<Boolean> removePerson2Role(String roleId, String personId) {
 
-        return this.getOrgAdminService().removePerson2Role(roleId, personId);
+        // ★ 2026-10-27：修复参数顺序 —— 服务端签名是 removePerson2Role(personId, roleId)，
+        //   原实现按位置直传导致两者被交换（会删错关系）。REST 参数名保持不变以兼容既有调用方。
+        return this.getOrgAdminService().removePerson2Role(personId, roleId);
     }
 
 
@@ -133,7 +135,8 @@ public class OrgAdminManagerAPI implements OrgAdminService {
     @ResponseBody
     public ResultModel<Boolean> removeOrg2Role(String roleId, String orgId) {
 
-        return this.getOrgAdminService().removeOrg2Role(roleId, orgId);
+        // ★ 2026-10-27：同上，服务端签名是 removeOrg2Role(orgId, roleId)，原实现按位置直传会交换两者。
+        return this.getOrgAdminService().removeOrg2Role(orgId, roleId);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package net.ooder.annotation.event;
 
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.action.CustomMsgAction;
 import net.ooder.annotation.action.CustomPageAction;
@@ -46,6 +46,7 @@ public enum CustomOnExecueError implements APIEvent {
         this.event = event.event();
         this.actions = event.actions();
         this.desc = event.desc();
+        this.eventReturn = event.eventReturn();
     }
     @Override
     public String eventName() {

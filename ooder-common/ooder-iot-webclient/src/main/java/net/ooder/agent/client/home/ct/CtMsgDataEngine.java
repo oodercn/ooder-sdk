@@ -1,36 +1,38 @@
 package net.ooder.agent.client.home.ct;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.DelaySendCommand;
+import net.ooder.agent.client.home.client.CommandClient;
+import net.ooder.agent.client.home.engine.IOTDataEngine;
 import net.ooder.agent.client.iot.*;
 import net.ooder.agent.client.iot.ct.CtIotCacheManager;
 import net.ooder.agent.client.iot.enums.DeviceDataTypeKey;
 import net.ooder.agent.client.iot.enums.DeviceStatus;
 import net.ooder.agent.client.iot.json.SensorDataInfo;
-import  net.ooder.annotation.Operator;
-import  net.ooder.common.*;
-import  net.ooder.common.logging.Log;
-import  net.ooder.common.logging.LogFactory;
-import  net.ooder.common.util.DateUtility;
-import  net.ooder.context.JDSActionContext;
-import  net.ooder.engine.ConnectInfo;
-import  net.ooder.engine.JDSSessionHandle;
-import  net.ooder.agent.client.home.client.CommandClient;
-import  net.ooder.agent.client.home.engine.IOTDataEngine;
-import  net.ooder.msg.Msg;
-import  net.ooder.msg.MsgFactroy;
-import  net.ooder.msg.MsgType;
-import  net.ooder.msg.SensorMsg;
-import  net.ooder.org.Person;
-import  net.ooder.org.PersonNotFoundException;
-import  net.ooder.org.query.MsgConditionKey;
-import  net.ooder.server.JDSClientService;
-import  net.ooder.server.JDSServer;
-import  net.ooder.server.OrgManagerFactory;
-import  net.ooder.server.SubSystem;
+import net.ooder.annotation.Operator;
+import net.ooder.common.*;
+import net.ooder.common.logging.Log;
+import net.ooder.common.logging.LogFactory;
+import net.ooder.common.util.DateUtility;
+import net.ooder.context.JDSActionContext;
+import net.ooder.engine.ConnectInfo;
+import net.ooder.engine.JDSSessionHandle;
+import net.ooder.msg.Msg;
+import net.ooder.msg.MsgFactroy;
+import net.ooder.msg.MsgType;
+import net.ooder.msg.SensorMsg;
+import net.ooder.org.Person;
+import net.ooder.org.PersonNotFoundException;
+import net.ooder.org.query.MsgConditionKey;
+import net.ooder.server.JDSClientService;
+import net.ooder.server.JDSServer;
+import net.ooder.server.OrgManagerFactory;
+import net.ooder.server.SubSystem;
 
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -39,6 +41,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class CtMsgDataEngine implements IOTDataEngine {
+
+    private static final ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private static final JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
 
     public ConfigCode configCode;
 
@@ -50,11 +55,6 @@ public class CtMsgDataEngine implements IOTDataEngine {
     private static Map<ConfigCode, CtMsgDataEngine> engineMap = new HashMap<ConfigCode, CtMsgDataEngine>();
 
     public static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, CtMsgDataEngine.class);
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
 
     public static CtMsgDataEngine getEngine(ConfigCode configCode) {
         CtMsgDataEngine engine = (CtMsgDataEngine) engineMap.get(configCode);
@@ -89,7 +89,7 @@ public class CtMsgDataEngine implements IOTDataEngine {
     }
 
     public JDSClientService getClient() {
-        JDSClientService client = JDSActionContext.getActionContext().Par("$JDSC", JDSClientService.class);
+        JDSClientService client = JDSActionContext.getActionContext().Par( JDSClientService.class);
         return client;
     }
 
@@ -225,8 +225,8 @@ public class CtMsgDataEngine implements IOTDataEngine {
         datainfo.setIconTemp(iconTemp);
         datainfo.setSensorId(znode.getZnodeid());
         datainfo.setHtmlValue(htmlValue);
-        datainfo.setValue(JSONObject.toJSON(value,config).toString());
-        String info = JSONObject.toJSON(datainfo,config).toString();
+        datainfo.setValue(JSON.toJSONString(value, snakeCaseContext));
+        String info = JSON.toJSONString(datainfo, snakeCaseContext);
 
 
 //        if (value.containsKey("passId")) {

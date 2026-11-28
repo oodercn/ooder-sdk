@@ -1,7 +1,9 @@
 package net.ooder.server.httpproxy.handler;
 
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
@@ -70,7 +72,7 @@ public class SpringMVCHandler extends AbstractHandler {
                 InputStream inputStream = resultModel.get();
                 if (inputStream != null) {
                     String mdrStr = MD5.getHashString(inputStream);
-                    File file = new File(JDSUtil.getJdsRealPath() + "temp" + File.separator + mdrStr + ".temp");
+                    File file = new File(JDSUtil.getJdsRealPath() + File.separator + "temp" + File.separator + mdrStr + ".temp");
                     response.addHeader("Content-disposition", "filename=" + new String(file.getName().getBytes("utf-8"), "ISO8859-1"));
                     response.addHeader("Content-Length", String.valueOf(file.length()));
                     response.sendResponse(inputStream, Integer.valueOf(Long.toString(file.length())));
@@ -83,7 +85,7 @@ public class SpringMVCHandler extends AbstractHandler {
             e.printStackTrace();
             ErrorResultModel resultModel = new ErrorResultModel();
             resultModel.setErrdes(e.getMessage());
-            return sendJSON(methodBean, response, JSONObject.toJSONString(resultModel, false));
+            return sendJSON(methodBean, response, JSON.toJSONString(resultModel, JSONWriter.Feature.PrettyFormat));
         }
         return true;
     }

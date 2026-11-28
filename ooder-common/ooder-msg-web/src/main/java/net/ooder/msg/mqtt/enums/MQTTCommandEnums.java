@@ -14,7 +14,7 @@
  */
 package net.ooder.msg.mqtt.enums;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.Enumstype;
 import net.ooder.msg.mqtt.command.MQTTCommand;
 import net.ooder.msg.mqtt.command.cmd.*;

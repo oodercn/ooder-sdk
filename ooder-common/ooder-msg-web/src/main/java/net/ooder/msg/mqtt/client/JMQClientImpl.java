@@ -14,7 +14,8 @@
  */
 package net.ooder.msg.mqtt.client;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.ServerNode;
 import net.ooder.cluster.ServerNodeList;
 import net.ooder.common.ConfigCode;
@@ -215,7 +216,7 @@ public class JMQClientImpl implements JMQClient {
                     valueMap.put(key, value);
                 }
             }
-            msg.setBody(JSONObject.toJSON(valueMap).toString());
+            msg.setBody(JSON.toJSON(valueMap).toString());
             MsgFactroy.getInstance().getClient(connectInfo.getUserID(), CommandMsg.class).updateMsg(msg);
         } catch (PersonNotFoundException e) {
             e.printStackTrace();

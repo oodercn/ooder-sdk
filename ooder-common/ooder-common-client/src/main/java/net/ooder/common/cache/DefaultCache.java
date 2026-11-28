@@ -255,8 +255,12 @@ public class DefaultCache<K, V> implements Cache<K, V> {
         isFull = false;
 
         // remove from the cache order list
-        cacheObject.lastAccessedListNode.remove();
-        cacheObject.ageListNode.remove();
+        if (cacheObject.lastAccessedListNode != null) {
+            cacheObject.lastAccessedListNode.remove();
+        }
+        if (cacheObject.ageListNode != null) {
+            cacheObject.ageListNode.remove();
+        }
         // remove references to linked list nodes
         cacheObject.ageListNode = null;
         cacheObject.lastAccessedListNode = null;

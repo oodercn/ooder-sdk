@@ -19,6 +19,8 @@ public @interface UIAnnotation {
     @NotNull
     public VisibilityType visibility() default VisibilityType.visible;
 
+    public String visibilityExpression() default "";
+
     public String display() default "";
 
     public boolean selectable() default true;

@@ -1,10 +1,14 @@
 package net.ooder.annotation.view;
 
+import net.ooder.annotation.ui.*;
+import net.ooder.annotation.CustomClass;
+
 import java.lang.annotation.*;
 
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD})
+@CustomClass(viewType = CustomViewType.COMPONENT, moduleType = ModuleViewType.MFORMCONFIG, componentType = ComponentType.FORMLAYOUT)
 public @interface MFormViewAnnotation {
 
     String expression() default "";
@@ -20,6 +24,7 @@ public @interface MFormViewAnnotation {
     String caption() default "";
 
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
 
     ;

@@ -14,7 +14,7 @@
  */
 package net.ooder.common.database.dao;
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.common.cache.CacheManagerFactory;
 import net.ooder.common.database.metadata.ColInfo;
 import net.ooder.common.database.metadata.TableInfo;
@@ -79,7 +79,7 @@ public class DAOInvocationHandler implements MethodInterceptor, java.io.Serializ
                         } else if (method.getReturnType().equals(InputStream.class) && !valueObj.getClass().equals(InputStream.class)) {
                             valueObj = new ByteArrayInputStream(IOUtility.toByteArray(valueObj.toString()));
                         } else {
-                            valueObj = TypeUtils.castToJavaBean(valueObj, method.getReturnType());
+                            valueObj = TypeUtils.cast(valueObj, method.getReturnType());
                         }
                     }
                     // OgnlUtil.setProperty(this.getFieldName(method.getName()), valueObj, obj, new HashMap());
@@ -98,7 +98,7 @@ public class DAOInvocationHandler implements MethodInterceptor, java.io.Serializ
                         InputStream valueObj = new ByteArrayInputStream(IOUtility.toByteArray(args[0].toString()));
                         valueMap.put(getFieldName(method.getName()), args[0]);
                     } else {
-                        valueMap.put(getFieldName(method.getName()), TypeUtils.castToJavaBean(args[0], objClass));
+                        valueMap.put(getFieldName(method.getName()), TypeUtils.cast(args[0], objClass));
                     }
                 } else if (method.getName().equals("clone")) {
                     CaselessStringKeyHashMap newMap = new CaselessStringKeyHashMap();

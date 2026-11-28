@@ -14,7 +14,7 @@
  */
 package net.ooder.msg.mqtt.command.filter;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.engine.JDSSessionHandle;
 import net.ooder.common.CommandEventEnums;
 import net.ooder.msg.CommandMsg;

@@ -15,7 +15,7 @@
 package net.ooder.cluster;
 
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
@@ -67,7 +67,7 @@ public class ServerBeanManager {
                         String value = config.getValue(esbbeanIds[i] + "." + esbkey);
 
                         if (value != null) {
-                            beanmap.put(esbkey, TypeUtils.castToJavaBean(value, beanmap.getPropertyType(esbkey)));
+                            beanmap.put(esbkey, TypeUtils.cast(value, beanmap.getPropertyType(esbkey)));
                         }
                     }
                     esbBeanMap.put(esbbeanIds[i], eabBean);

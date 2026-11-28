@@ -1,6 +1,6 @@
 package net.ooder.vfs.ct;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.md5.MD5InputStream;
 import  net.ooder.vfs.*;
@@ -29,12 +29,24 @@ public class CtFile implements FileInfo {
     private Set<String> roleIds;
     public Long updateTime;
     boolean isModified = false;
+    
+    private FileInfo originalFileInfo;
+
+    /**
+     * 获取原始 FileInfo 对象（被 CtFile 包装的对象）。
+     * 当需要将 FileInfo 强转为 LocalFile 等具体类型时，应使用此方法获取原始对象。
+     * @return 原始 FileInfo 对象
+     */
+    public FileInfo getOriginalFileInfo() {
+        return originalFileInfo;
+    }
 
     /**
      * 构造函数，从 FileInfo 对象创建 CtFile。
      * @param file 原始文件信息对象
      */
     public CtFile(FileInfo file) {
+        this.originalFileInfo = file;
         this.ID = file.getID();
         this.createTime = file.getCreateTime();
         this.name = file.getName();
@@ -59,6 +71,55 @@ public class CtFile implements FileInfo {
 
     public void setUpdateTime(Long updateTime) {
         this.updateTime = updateTime;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setDescrition(String descrition) {
+        this.description = descrition;
+    }
+
+    public void setID(String ID) {
+        this.ID = ID;
+    }
+
+    public void setPath(String path) {
+        this.path = path;
+    }
+
+    public void setFileType(Integer fileType) {
+        this.fileType = fileType;
+    }
+
+    public void setPersonId(String personId) {
+        this.personId = personId;
+    }
+
+    public void setCreateTime(Long createTime) {
+        this.createTime = createTime;
+    }
+
+    public void setFolderId(String folderId) {
+        this.folderId = folderId;
+    }
+
+    public void setRight(String right) {
+        this.right = right;
+    }
+
+    public void setCurrentVersonId(String currentVersonId) {
+        this.currentVersonId = currentVersonId;
+    }
+
+    public void setCurrentVersonFileHash(String currentVersonFileHash) {
+        this.currentVersonFileHash = currentVersonFileHash;
+    }
+
+    public FileVersion createFileVersion() {
+        // VFS远程模式下不支持本地创建文件版本，返回null
+        return null;
     }
 
     @Override
@@ -128,15 +189,20 @@ public class CtFile implements FileInfo {
     @Override
     @JSONField(serialize = false)
     public FileVersion getCurrentVersion() {
-
         try {
-            return CtVfsFactory.getCtVfsService().getFileVersionById(this.getCurrentVersonId());
+            FileVersion version = CtVfsFactory.getCtVfsService().getFileVersionById(this.getCurrentVersonId());
+            if (version != null) {
+                return version;
+            }
         } catch (JDSException e) {
-
-            e.printStackTrace();
+        }
+        if (originalFileInfo != null) {
+            try {
+                return originalFileInfo.getCurrentVersion();
+            } catch (Exception e) {
+            }
         }
         return null;
-
     }
 
     @Override
@@ -203,11 +269,18 @@ public class CtFile implements FileInfo {
 
     @JSONField(serialize = false)
     public Folder getFolder() {
-
         try {
-            return CtVfsFactory.getCtVfsService().getFolderById(this.getFolderId());
+            Folder folder = CtVfsFactory.getCtVfsService().getFolderById(this.getFolderId());
+            if (folder != null) {
+                return folder;
+            }
         } catch (JDSException e) {
-            e.printStackTrace();
+        }
+        if (originalFileInfo != null) {
+            try {
+                return originalFileInfo.getFolder();
+            } catch (Exception e) {
+            }
         }
         return null;
     }

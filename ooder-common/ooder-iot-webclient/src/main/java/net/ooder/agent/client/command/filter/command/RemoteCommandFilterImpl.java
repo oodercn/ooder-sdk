@@ -1,7 +1,7 @@
 package net.ooder.agent.client.command.filter.command;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.filter.CommandFilter;
 import net.ooder.agent.client.iot.HomeConstants;
 import  net.ooder.cluster.ServerNode;
@@ -80,7 +80,7 @@ public class RemoteCommandFilterImpl implements CommandFilter {
                                         clusterCommand.setSessionHandle(handle);
                                         clusterCommand.setTimeout(500);
                                         clusterCommand.setSystemCode(subsystemCode);
-                                        String commandStr = JSONObject.toJSON(clusterCommand).toString();
+                                        String commandStr = JSON.toJSON(clusterCommand).toString();
                                         isSend = JDSServer.getClusterClient().getUDPClient().send(commandStr);
 
                                     } catch (Throwable e) {

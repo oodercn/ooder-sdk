@@ -14,16 +14,14 @@
  */
 package net.ooder.cluster;
 
-import com.alibaba.fastjson.annotation.JSONField;
-import net.ooder.common.ConfigCode;
-import net.ooder.common.ContextType;
-import net.ooder.common.SystemNodeType;
-import net.ooder.common.SystemStatus;
+import com.alibaba.fastjson2.annotation.JSONField;
+import net.ooder.common.*;
 import net.ooder.config.JDSConfig;
 import net.ooder.config.UserBean;
 import net.ooder.context.JDSActionContext;
 import net.ooder.esb.config.manager.EsbBeanFactory;
 import net.ooder.esb.config.manager.ServiceBean;
+import net.ooder.server.JDSServer;
 import net.ooder.server.SubSystem;
 
 import java.util.ArrayList;
@@ -32,6 +30,14 @@ import java.util.List;
 import java.util.Set;
 
 public class ServerNode {
+
+    /** ★ 2026-09-01 防递归: 构造器中解析 adminPersonId 的线程标记(避免 getAdminUser→getCurrServerBean→new ServerNode 回环栈溢出)。 */
+    private static final ThreadLocal<Boolean> RESOLVING_ADMIN = new ThreadLocal<Boolean>() {
+        @Override
+        protected Boolean initialValue() {
+            return Boolean.FALSE;
+        }
+    };
 
     String maxconnection = "2000";
     String minconnection = "200";
@@ -70,15 +76,33 @@ public class ServerNode {
         this.name = JDSConfig.getConfigName().getName();
         this.adminPersonIds = new HashSet<>();
         String adminPersonId = userBean.getUsername();
-        if (adminPersonId.indexOf(";") > -1) {
-            String[] personIds = adminPersonId.split(";");
-            for (String personId : personIds) {
-                adminPersonIds.add(personId);
+        if (adminPersonId == null && !RESOLVING_ADMIN.get()) {
+            // ★ 2026-09-01 防递归: UserBean.username 为 null 且节点未登录(UDPClient.getUser()==null)时,
+            //   getAdminUser() 内部走 getSystem → getCurrServerBean → new ServerNode → 本构造器 → 无限递归
+            //   → StackOverflowError(远程 vfs-namenode mkDir2 创建 form/myspace/BPM/{instId} 时触发)。
+            //   ThreadLocal 标记同一线程仅解析一次, 避免回环。
+            RESOLVING_ADMIN.set(true);
+            try {
+                net.ooder.jds.core.User adminUser = JDSServer.getInstance().getAdminUser();
+                if (adminUser != null) {
+                    adminPersonId = adminUser.getId();
+                }
+            } catch (JDSException e) {
+                e.printStackTrace();
+            } finally {
+                RESOLVING_ADMIN.set(false);
             }
-        } else {
-            adminPersonIds.add(adminPersonId);
         }
-
+        if (adminPersonId != null) {
+            if (adminPersonId != null && adminPersonId.indexOf(";") > -1) {
+                String[] personIds = adminPersonId.split(";");
+                for (String personId : personIds) {
+                    adminPersonIds.add(personId);
+                }
+            } else {
+                adminPersonIds.add(adminPersonId);
+            }
+        }
         this.configCode = JDSConfig.getConfigName();
     }
 
@@ -121,7 +145,7 @@ public class ServerNode {
                 if (serviceBean.getDataType().equals(ContextType.Server)
                         && serviceBean.getServerUrl() != null
                         && serviceBean.getServerUrl().equals(this.getUrl())
-                        ) {
+                ) {
                     services.add(serviceBean);
                 }
             }

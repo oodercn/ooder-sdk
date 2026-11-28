@@ -9,7 +9,7 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                         {
                             "id": "new",
                             "caption": "$RAD.widgets.esd.buttonnew",
-                            "imageClass": "ri-calendar-add-line"
+                            "imageClass": "ri-calendar-event-line"
                         },
                         {
                             "id": "delete",
@@ -34,118 +34,42 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
         },
 
         // Modern feature: Set theme
-
         setTheme: function (theme) {
             return this.each(function (profile) {
-                var root = profile.getRoot();
-
-                // Save theme to properties
-                profile.properties.theme = theme;
-
-                // Remove all theme classes first
-                root.removeClass('toolbar-dark toolbar-hc');
-
-                // Apply theme class
-                if (theme === 'dark') {
-                    root.addClass('toolbar-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('toolbar-hc');
+                var root = profile.getSubNode('KEY', true);
+                if (root) {
+                    root.attr('data-theme', theme);
+                    profile.properties.theme = theme;
                 }
-
-                // Save theme setting
-                localStorage.setItem('toolbar-theme', theme);
             });
         },
 
         // Get current theme
         getTheme: function () {
             var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('toolbar-theme') || 'light';
+            if (!profile) return 'light';
+            var root = profile.getSubNode('KEY', true);
+            return root ? (root.attr('data-theme') || profile.properties.theme || 'light') : (profile.properties.theme || 'light');
         },
 
         // Toggle between all three themes
         toggleTheme: function () {
-            var current = this.getTheme();
-            var next = current === 'light' ? 'dark' :
-                current === 'dark' ? 'high-contrast' : 'light';
-            this.setTheme(next);
-        },
-
-        // Get current theme
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('toolbar-theme') || 'light';
+            var currentTheme = this.getTheme();
+            this.setTheme(currentTheme === 'light' ? 'dark' : (currentTheme === 'dark' ? 'high-contrast' : 'light'));
+            return this;
         },
 
         // Modern initialization trigger
-        ToolBarTrigger: function () {
-            var profile = this.get(0);
-            var prop = profile.properties
-            // Initialize theme
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('toolbar-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-                // Note: Window resize listeners need to be handled at application level
-                // OOD framework has its own event handling mechanism
-            }
-
-            // Initialize accessibility
-            this.enhanceAccessibility();
-        },
 
         // Toggle dark mode
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-        },
 
         // Responsive layout adjustment
-        adjustLayout: function () {
+
+        setARIA: function () {
             return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
-
-                // 根据屏幕宽度添加或移除响应式类名
-                // 所有样式都通过CSS类控制，不再使用内联样式
-                if (width < 768) {
-                    root.addClass('toolbar-mobile');
-                } else {
-                    root.removeClass('toolbar-mobile');
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('toolbar-tiny');
-                } else {
-                    root.removeClass('toolbar-tiny');
-                }
-            });
-        },
-
-        // 增强可访问性支持
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEMS'),
-                    buttons = profile.getSubNode('BTN', true),
+                var items = profile.getSubNode('KEY', true),
+                    buttons = profile.getSubNode('ITEM', true),
                     groups = profile.getSubNode('GROUP', true);
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'application',
-                    'aria-label': '工具栏容器'
-                });
 
                 items.attr({
                     'role': 'toolbar',
@@ -336,13 +260,15 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 });
             });
         }
+
+        // setCS 已上移至 UI.js 基类，所有 ood.UI.* 组件统一继承
     },
     Static: {
         _focusNodeKey: 'BTN',
         _ITEMKEY: 'GROUP',
         Templates: {
             tagName: 'div',
-            className: '{_className}',
+            className: 'ood-ui-toolbar {_className}',
             style: '{_style}',
             ITEMS: {
                 className: 'ood-uibar ood-uiborder-outset ood-uiborder-radius',
@@ -354,7 +280,8 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 items: {
                     GROUP: {
                         className: '{groupClass}',
-                        style: '{grpDisplay} {_groupStyle}',
+                        // ★ v6.4 四分离-Styles层: 合并 _groupAlignStyle（组级对齐）到style
+                        style: '{grpDisplay} {_groupStyle} {_groupAlignStyle}',
                         HANDLER: {
                             className: 'oodfont',
                             $fonticon: 'ood-icon-placeholder',
@@ -432,12 +359,12 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             ICON: {
                 margin: 0,
                 'font-size': '1.25em',
-                'color': 'var(--icon-color)',
+                'color': 'var(--ood-toolbar-icon-color)',
                 'transition': 'all 0.2s ease',
                 'vertical-align': 'middle'
             },
             'BTN:hover ICON': {
-                'color': 'var(--icon-hover)'
+                'color': 'var(--ood-toolbar-item-checked-text)'
             },
 
             ITEMS: {
@@ -446,9 +373,9 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 // 'padding': '0.5em',
                 'background-color': 'var(--ood-toolbar-bg)',
                 'border': 'var(--ood-toolbar-border)',
-                'border-radius': '0.25rem',
+                'border-radius': 'var(--ood-radius-sm)',
                 'gap': '0.25em',
-                'box-shadow': '0 1px 3px rgba(0,0,0,0.1)'
+                'box-shadow': 'var(--ood-shadow)'
             },
             HANDLER: {
                 height: '100%',
@@ -461,7 +388,11 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 // crack for: The IE 'non-disappearing content' bug
                 position: 'static',
                 padding: '.125em .25em 0 .125em',
-                'vertical-align': 'middle'
+                'vertical-align': 'middle',
+                // ★ v6.4 四分离-Styles层: 支持组级flex对齐（由_groupAlignStyle内联控制）
+                'display': 'flex',
+                'align-items': 'center',
+                'flex-wrap': 'wrap'
             },
             ITEM: {
                 'vertical-align': 'middle',
@@ -476,7 +407,7 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             },
             BTN: {
                 'cursor': 'pointer',
-                'border-radius': '0.25rem',
+                'border-radius': 'var(--ood-radius-sm)',
                 'background-color': 'var(--ood-toolbar-bg)',
                 'color': 'var(--ood-toolbar-text)',
                 'border': '1px solid transparent',
@@ -491,7 +422,7 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             },
             'BTN:hover': {
                 'background-color': 'var(--ood-toolbar-item-hover)',
-                'box-shadow': '0 2px 5px rgba(0,0,0,0.1)'
+                'box-shadow': 'var(--ood-shadow)'
             },
             'BTN:active': {
                 'background-color': 'var(--ood-toolbar-item-active)'
@@ -515,28 +446,6 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             },
             DROP: {
                 'vertical-align': 'middle'
-            },
-
-
-            // 移动端样式
-            'toolbar-mobile BTN': {
-                'min-width': '2em',
-                'padding': '0.2em 0.4em'
-            },
-            'toolbar-mobile CAPTION': {
-                'font-size': '0.9em'
-            },
-            'toolbar-mobile GROUP': {
-                'margin': '0 0.2em'
-            },
-
-            // 小屏幕样式
-            'toolbar-tiny CAPTION': {
-                'display': 'none'
-            },
-            'toolbar-tiny BTN': {
-                'min-width': '1.8em',
-                'padding': '0.2em'
             }
         },
         Behaviors: {
@@ -565,20 +474,11 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             }
         },
         DataModel: {
-            // 现代化属性
             theme: {
                 ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+                listbox: ['light', 'dark', 'high-contrast'],
+                action: function (v) {
+                    this.boxing().setTheme(v);
                 }
             },
 
@@ -647,6 +547,15 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 action: function (v) {
                     this.getSubNode('ITEMS', true).css('textAlign', v);
                 }
+            },
+            // ★ v6.4 四分离-Properties层: 组级对齐（per-group align）
+            // 声明式: items定义中 { id:'mode', groupAlign:'right', sub:[...] }
+            // 编程式: setGroupAlign(groupId, align) / getGroupAlign(groupId)
+            // 行为: left=默认, right=margin-left:auto, center=flex:1+justify-content:center
+            groupAlignEnabled: {
+                ini: true,
+                hidden: true,
+                caption: 'Group Align Enabled'
             },
             dock: {
                 ini: 'top',
@@ -809,6 +718,27 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
                 oitem.mode2 = ('handler' in sitem) ? (sitem.handler ? '' : dn) : (profile.properties.handler ? '' : dn);
                 oitem.grpDisplay = sitem.hidden ? dn : '';
                 oitem._groupStyle = sitem.groupStyle ? sitem.groupStyle : "";
+                // ★ v6.4 四分离-Styles层: 组级扩展属性harvest
+                //   groupAlign:   'left'|'center'|'right' → 生成_groupAlignStyle
+                //   groupStyleExt: 额外CSS字符串 → 追加到_groupStyle
+                //   groupClass:   额外CSS类名 → 追加到groupClass
+                var gAlign = sitem.groupAlign;
+                if (gAlign === 'right') {
+                    oitem._groupAlignStyle = 'margin-left:auto;flex:0 0 auto;';
+                } else if (gAlign === 'center') {
+                    oitem._groupAlignStyle = 'flex:1 1 auto;justify-content:center;';
+                } else {
+                    oitem._groupAlignStyle = ''; // left/default
+                }
+                // 合并 groupStyleExt 到 _groupStyle
+                if (sitem.groupStyleExt) {
+                    oitem._groupStyle = (oitem._groupStyle ? oitem._groupStyle + ';' : '') + sitem.groupStyleExt;
+                }
+                // 合并 groupClass 到 groupClass（声明式groupClass追加到模板groupClass）
+                if (sitem.groupClass) {
+                    var gcStr = ood.isArr(sitem.groupClass) ? sitem.groupClass.join(' ') : ('' + sitem.groupClass);
+                    oitem.groupClass = (oitem.groupClass ? oitem.groupClass + ' ' : '') + gcStr;
+                }
                 oitem.sub = arr;
 
                 ood.arr.each(a, function (item) {
@@ -819,19 +749,101 @@ ood.Class("ood.UI.ToolBar", ["ood.UI", "ood.absList"], {
             }
         },
 
-        RenderTrigger: function () {
-            var self = this, p = self.properties;
-            if (p.value)
-                self.boxing().setValue(p.value, null, null, 'render');
-
-            // 现代化功能初始化
-            ood.asyRun(function () {
-                if (self.boxing() && self.boxing().ToolBarTrigger){
-                    self.boxing().ToolBarTrigger();
+        // ══════════════════════════════════════════════════════════
+        // ★ v6.4 四分离-Behaviors层: 组级对齐/样式/类 编程式API
+        // ══════════════════════════════════════════════════════════
+        /**
+         * 设置组级对齐
+         * @param {string} groupId 组ID
+         * @param {string} align 'left'|'center'|'right'
+         */
+        setGroupAlign: function (groupId, align) {
+            return this.each(function (profile) {
+                if (['left', 'center', 'right'].indexOf(align) < 0) return;
+                var gNode = profile.getSubNodeByItemId('GROUP', groupId);
+                if (!gNode || !gNode.get) return;
+                var el = gNode.get(0);
+                if (!el) return;
+                if (align === 'right') {
+                    el.style.marginLeft = 'auto';
+                    el.style.flex = '0 0 auto';
+                } else if (align === 'center') {
+                    el.style.flex = '1 1 auto';
+                    el.style.justifyContent = 'center';
+                    el.style.marginLeft = '';
+                } else {
+                    el.style.marginLeft = '';
+                    el.style.flex = '';
+                    el.style.justifyContent = '';
                 }
-0
+                // 同步到数据模型
+                ood.arr.each(profile.properties.items, function (g) {
+                    if (g && g.id === groupId) g.groupAlign = align;
+                });
             });
-        }
+        },
+
+        /**
+         * 获取组级对齐
+         */
+        getGroupAlign: function (groupId) {
+            var result = 'left';
+            this.each(function (profile) {
+                ood.arr.each(profile.properties.items || [], function (g) {
+                    if (g && g.id === groupId) result = g.groupAlign || 'left';
+                });
+            });
+            return result;
+        },
+
+        /**
+         * 设置组级样式（CSS对象或字符串）
+         */
+        setGroupStyle: function (groupId, styles) {
+            return this.each(function (profile) {
+                var gNode = profile.getSubNodeByItemId('GROUP', groupId);
+                if (!gNode || !gNode.get) return;
+                var el = gNode.get(0);
+                if (!el) return;
+                if (typeof styles === 'string') {
+                    styles.split(';').forEach(function (pair) {
+                        var idx = pair.indexOf(':');
+                        if (idx > 0) {
+                            var k = pair.substring(0, idx).trim();
+                            var v = pair.substring(idx + 1).trim();
+                            if (k) el.style[k.replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); })] = v;
+                        }
+                    });
+                } else if (styles && typeof styles === 'object') {
+                    Object.keys(styles).forEach(function (k) { el.style[k] = styles[k]; });
+                }
+            });
+        },
+
+        /**
+         * 设置组级CSS类
+         */
+        setGroupClass: function (groupId, classes) {
+            return this.each(function (profile) {
+                var gNode = profile.getSubNodeByItemId('GROUP', groupId);
+                if (!gNode || !gNode.get) return;
+                var el = gNode.get(0);
+                if (!el) return;
+                var arr = ood.isArr(classes) ? classes : [classes];
+                arr.forEach(function (c) { if (c) el.classList.add(c); });
+            });
+        },
+
+        /**
+         * 批量应用所有声明式组级扩展（render后调用）
+         */
+        applyAllGroupExtensions: function () {
+            return this.each(function (profile) {
+                // 声明式扩展已在_prepareItem中处理，此处无需额外操作
+                // 保留此方法用于编程式批量应用场景的扩展点
+            });
+        },
+
 
 
     }

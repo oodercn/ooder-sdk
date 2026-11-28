@@ -33,89 +33,6 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
         },
 
         /**
-         * 设置主题样式
-         * @param {string} theme - 主题名称: 'light', 'dark', 'high-contrast'
-         * @returns {Object} this - 支持链式调用
-         */
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // 应用主题类
-                root.addClass('foldingtabs-themed')
-                    .removeClass('foldingtabs-dark foldingtabs-hc');
-
-                if (theme === 'dark') {
-                    root.addClass('foldingtabs-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('foldingtabs-hc');
-                }
-
-                // 保存主题设置到本地存储
-                localStorage.setItem('foldingtabs-theme', theme);
-            });
-        },
-
-
-        /**
-         * 增强可访问性支持
-         * @returns {Object} this - 支持链式调用
-         */
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNodes('ITEM');
-
-                // 为容器添加ARIA属性
-                this._setContainerAccessibility(root);
-
-                // 为每个项目添加ARIA属性
-                items.forEach(function (item, index) {
-                    this._setItemAccessibility(profile, item);
-                }, this);
-            });
-        },
-
-
-        /**
-         * 响应式布局调整
-         * @returns {Object} this - 支持链式调用
-         */
-        adjustLayout: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    viewportWidth = ood(document.body).cssSize().width;
-
-                // 应用响应式布局类
-                this._applyResponsiveClasses(root, viewportWidth);
-            });
-        },
-
-
-        /**
-         * 获取当前主题
-         * @returns {string} 当前主题名称
-         */
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('foldingtabs-theme') || 'light';
-        },
-
-        /**
-         * 切换主题
-         * @returns {Object} this - 支持链式调用
-         */
-        toggleTheme: function () {
-            var currentTheme = this.getTheme();
-            var nextTheme = currentTheme === 'light' ? 'dark' :
-                (currentTheme === 'dark' ? 'high-contrast' : 'light');
-            this.setTheme(nextTheme);
-            return this;
-        },
-
-
-        /**
          * 更新UI值
          * @param {Object} box - 盒子对象
          * @param {string} value - 值
@@ -274,42 +191,12 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
         },
 
         /**
-         * 初始化主题
-         * @param {Object} properties - 组件属性
-         * @private
-         */
-        _initTheme: function (properties) {
-            if (properties.theme) {
-                this.setTheme(properties.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('foldingtabs-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-        },
-
-        /**
          * 应用响应式布局类
          * @param {Object} root - 根元素
          * @param {number} viewportWidth - 视口宽度
          * @private
          */
         _applyResponsiveClasses: function (root, viewportWidth) {
-            // 移动设备布局 (< 768px)
-            if (viewportWidth < 768) {
-                root.addClass('foldingtabs-mobile');
-            } else {
-                root.removeClass('foldingtabs-mobile');
-            }
-
-            // 超小屏幕布局 (< 480px)
-            if (viewportWidth < 480) {
-                root.addClass('foldingtabs-tiny');
-            } else {
-                root.removeClass('foldingtabs-tiny');
-            }
         },
 
 
@@ -895,23 +782,6 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
             },
 
             /**
-             * 主题设置
-             * @type {string}
-             */
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'high-contrast']
-            },
-
-            /**
-             * 响应式布局
-             * @type {boolean}
-             */
-            responsive: {
-                ini: true
-            },
-
-            /**
              * 过渡动画持续时间
              * @type {string}
              */
@@ -947,17 +817,6 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
 
             // 添加动画样式
             self.boxing()._initAnimationStyles();
-
-            // 初始化主题
-            self.boxing()._initTheme(pro);
-
-            // 初始化响应式设计
-            if (pro.responsive !== false) {
-                self.boxing().adjustLayout();
-            }
-
-            // 初始化可访问性
-            self.boxing().enhanceAccessibility();
         },
 
 
@@ -1114,17 +973,13 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
                 profile._w = profile._h = null;
             }
 
+
             // 调整面板高度
             this._adjustPanelHeight(profile, height);
 
             // 调整面板宽度
             if (width && profile._w !== width) {
                 this._adjustPanelWidth(profile, width);
-            }
-
-            // 响应式布局调整
-            if (profile.properties.responsive !== false) {
-                profile.boxing().adjustLayout();
             }
         },
 
@@ -1135,16 +990,14 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
          * @private
          */
         _adjustPanelHeight: function (profile, height) {
-
             var panelCount = profile.getSubNode("PANEL", true).size();
-
             if (!ood.isNumb(height)) {
                 height = profile.$em2px(height);
             }
 
             profile.getSubNode("PANEL", true).each(function (panel) {
                 // 计算标题栏占用的高度
-                var headerHeight = (35 * panelCount)+20;
+                var headerHeight = (35 * panelCount) + 20;
                 // 计算内容区域高度
                 var contentHeight = profile.$addpx(height, 0 - headerHeight);
                 // 设置面板高度
@@ -1180,114 +1033,14 @@ ood.Class("ood.UI.FoldingTabs", "ood.UI.Tabs", {
 
                     // 调整内容宽度
                     ood.UI._adjustConW(profile, panel, panelWidth);
+                } else {
+                    var pxwidth = profile.$em2px(width);
+                    ood(panel).width((pxwidth + 1) + "px");
                 }
             });
         },
 
-        /**
-         * 增强可访问性支持
-         * @returns {Object} this - 支持链式调用
-         */
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNodes('ITEM');
-
-                // 为容器添加ARIA属性
-                this._setContainerAccessibility(root);
-
-                // 为每个项目添加ARIA属性
-                items.forEach(function (item, index) {
-                    this._setItemAccessibility(profile, item);
-                }, this);
-            });
-        },
-
-        /**
-         * 设置容器可访问性属性
-         * @param {Object} root - 根元素
-         * @private
-         */
-        _setContainerAccessibility: function (root) {
-            root.attr({
-                'role': 'tablist',
-                'aria-label': '可折叠标签页'
-            });
-        },
-
-        /**
-         * 设置项目可访问性属性
-         * @param {Object} profile - 组件配置
-         * @param {Object} item - 项目元素
-         * @private
-         */
-        _setItemAccessibility: function (profile, item) {
-            var itemId = profile.getItemIdByDom(item),
-                isExpanded = profile.getItemByItemId(itemId)._show || false;
-
-            // 设置标签属性
-            item.attr({
-                'role': 'tab',
-                'aria-selected': isExpanded,
-                'aria-controls': 'foldingtabs-panel-' + itemId,
-                'aria-expanded': isExpanded
-            });
-
-            // 设置内容区域属性
-            var body = profile.getSubNode('BODY', profile.getSubIdByItemId(itemId));
-            if (body) {
-                body.attr({
-                    'id': 'foldingtabs-panel-' + itemId,
-                    'role': 'tabpanel',
-                    'aria-labelledby': 'foldingtabs-tab-' + itemId
-                });
-            }
-
-            // 设置标题属性
-            var title = profile.getSubNode('TITLE', profile.getSubIdByItemId(itemId));
-            if (title) {
-                title.attr({
-                    'id': 'foldingtabs-tab-' + itemId,
-                    'role': 'button',
-                    'tabindex': '0'
-                });
-            }
-        },
-
-        /**
-         * 响应式布局调整
-         * @returns {Object} this - 支持链式调用
-         */
-        adjustLayout: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    viewportWidth = ood(document.body).cssSize().width;
-
-                // 应用响应式布局类
-                this._applyResponsiveClasses(root, viewportWidth);
-            });
-        },
-
-        /**
-         * 应用响应式布局类
-         * @param {Object} root - 根元素
-         * @param {number} viewportWidth - 视口宽度
-         * @private
-         */
         _applyResponsiveClasses: function (root, viewportWidth) {
-            // 移动设备布局 (< 768px)
-            if (viewportWidth < 768) {
-                root.addClass('foldingtabs-mobile');
-            } else {
-                root.removeClass('foldingtabs-mobile');
-            }
-
-            // 超小屏幕布局 (< 480px)
-            if (viewportWidth < 480) {
-                root.addClass('foldingtabs-tiny');
-            } else {
-                root.removeClass('foldingtabs-tiny');
-            }
         },
         _adjustScroll:
             null

@@ -1,6 +1,6 @@
 package net.ooder.config;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import java.util.Collection;
 import java.util.List;
@@ -9,7 +9,7 @@ public class TreeListResultModel<T extends Collection> extends ListResultModel<T
 
 
     @JSONField(serialize = false)
-    public String euClassName;
+    public String uiClassName;
 
     public List<String> ids;
 
@@ -22,11 +22,11 @@ public class TreeListResultModel<T extends Collection> extends ListResultModel<T
     }
 
     public String getUiClassName() {
-        return euClassName;
+        return uiClassName;
     }
 
-    public void setUiClassName(String euClassName) {
-        this.euClassName = euClassName;
+    public void setUiClassName(String uiClassName) {
+        this.uiClassName = uiClassName;
     }
 
     @Override

@@ -1,6 +1,6 @@
 package net.ooder.vfs.ct;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.md5.MD5InputStream;
 import  net.ooder.common.md5.MD5OutputStream;
@@ -40,14 +40,14 @@ public class CtFileVersion implements FileVersion {
         fileId = version.getFileId();
         versionID = version.getVersionID();
         versionName = version.getVersionName();
-        index = version.getIndex();
+        index = version.getIndex() != null ? version.getIndex() : 0;
         fileName = version.getFileName();
         personId = version.getPersonId();
         length = version.getLength();
         path = version.getPath();
         fileObjectId = version.getFileObjectId();
         sourceId = version.getSourceId();
-        createTime = version.getCreateTime();
+        createTime = version.getCreateTime() != null ? version.getCreateTime() : 0L;
         fileIdViewList = version.getViewIds();
 
     }

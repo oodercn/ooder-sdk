@@ -6,9 +6,9 @@ scene:
   org:
     sceneId: dev-org
     configName: org
-    dbDriver: org.hsqldb.jdbcDriver
-    dbUrl: jdbc:hsqldb:mem:devdb
-    dbUser: sa
+    dbDriver: org.sqlite.JDBC
+    dbUrl: jdbc:sqlite:./data/scene-dev.db
+    dbUser: ""
     dbPassword: ""
     cacheEnabled: true
     cacheExpireTime: 3600000

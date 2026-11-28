@@ -14,13 +14,14 @@
  */
 package net.ooder.cluster.udp;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import net.ooder.common.ConfigCode;
+
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.org.Org;
 import net.ooder.org.Person;
 import net.ooder.org.Role;
-import net.ooder.org.conf.OrgConstants;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -28,7 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 public class LocalPerson implements Person {
-    protected static Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), LocalPerson.class);
+    protected static Log log = LogFactory.getLog(ConfigCode.org.getType(), LocalPerson.class);
 
     private String iD;
 

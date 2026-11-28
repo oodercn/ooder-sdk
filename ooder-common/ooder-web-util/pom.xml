@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>ooder-web-util</artifactId>
+    <groupId>net.ooder</groupId>
+    <name>ooder-web-util</name>
+    <description>Spring/Servlet 工具类（从 ooder-server 的 net.ooder.web.util 拆出）</description>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-common-all</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <!--
+      ★ 2026-10-17（B1-12a）：从 ooder-server 拆出 net.ooder.web.util（7 类）。
+      依据：该包被全仓 import 767 次，是 25 个 ooder-server 消费方的主要用途；
+            拆出后只想用工具类的模块可直接依赖本模块，不再被 httpproxy/udp/freemarker 拖累。
+      兼容性：ooder-server 声明依赖本模块，故既有消费方**零改动**、类路径不变。
+    -->
+    <dependencies>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-common-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <version>6.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

@@ -28,43 +28,6 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
             autoFontColor: false
         },
 
-        // 现代化功能：设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                var root = profile.getRoot();
-                
-                // 保存主题到属性
-                profile.properties.theme = theme;
-                
-                // 移除所有主题类
-                root.removeClass('menubar-dark menubar-moonify menubar-lightblue menubar-darkblue menubar-hc');
-                
-                // 应用当前主题类
-                if (theme === 'dark') {
-                    root.addClass('menubar-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('menubar-hc');
-                } else if (theme === 'moonify') {
-                    root.addClass('menubar-moonify');
-                } else if (theme === 'lightblue') {
-                    root.addClass('menubar-lightblue');
-                } else if (theme === 'darkblue') {
-                    root.addClass('menubar-darkblue');
-                } else {
-                    // 默认浅色主题
-                    root.removeClass('menubar-dark menubar-moonify menubar-lightblue menubar-darkblue menubar-hc');
-                }
-                
-                // 保存主题设置
-                localStorage.setItem('menubar-theme', theme);
-            });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('menubar-theme') || 'light';
-        },
         
         // 切换主题
         toggleTheme: function(nextTheme) {
@@ -81,72 +44,6 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
             }
         },
         
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEM', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    icons = profile.getSubNode('ICON', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('menubar-mobile');
-                    
-                    // 平板模式调整
-                    items.css({
-                        'margin': '0 0.125em',
-                        'padding': '0.3em 0.6em'
-                    });
-                    captions.css({
-                        'font-size': '0.9em'
-                    });
-                } else {
-                    root.removeClass('menubar-mobile');
-                    
-                    // 恢复桌面布局
-                    items.css({
-                        'margin': '',
-                        'padding': ''
-                    });
-                    captions.css({
-                        'font-size': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('menubar-tiny');
-                    // 隐藏图标，只显示文字
-                    icons.css('display', 'none');
-                    captions.css({
-                        'font-size': '0.8em'
-                    });
-                } else {
-                    root.removeClass('menubar-tiny');
-                    
-                    // 恢复图标显示
-                    icons.css('display', '');
-                    if (width >= 768) {
-                        captions.css('font-size', '');
-                    }
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    border = profile.getSubNode('BORDER'),
-                    items = profile.getSubNode('ITEM', true);
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'application'
-                });
                 
                 border.attr({
                     'role': 'menubar',
@@ -416,7 +313,7 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
                 'min-height': '1.5em'        /* 确保最小高度 */
             },
             ITEMA: {
-                display: ood.$inlineBlock
+                display: 'inline-block'
             },
             CAPTION: {
                 'vertical-align': 'middle',
@@ -431,30 +328,6 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
             ICON: {
                 'transition': 'all 0.2s ease',
                 'margin-right': '0.25em'
-            },
-
-
-
-            
-
-            
-
-            
-            // 移动端样式
-            'menubar-mobile ITEM': {
-                'margin': '0 0.125em',
-                'padding': '0.3em 0.6em'
-            },
-            'menubar-mobile CAPTION': {
-                'font-size': '0.9em'
-            },
-            
-            // 小屏幕样式
-            'menubar-tiny ICON': {
-                'display': 'none'
-            },
-            'menubar-tiny CAPTION': {
-                'font-size': '0.8em'
             }
         },
         Behaviors: {
@@ -584,20 +457,7 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'moonify', 'lightblue', 'darkblue'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -635,11 +495,14 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
                 action: function () {
                 }
             },
-            //can't change height
+            // 允许设置高度
             height: {
                 $spaceunit: 1,
                 ini: 'auto',
-                readonly: true
+                action: function(value) {
+                    this.getSubNode('BORDER').css('height', value);
+                    this.getSubNode('LIST').css('height', value);
+                }
             },
 
             width: {
@@ -690,36 +553,7 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
                 listbox: ['top', 'bottom', 'left', 'right']
             }
             // 移除了 items 属性定义，因为现在在 Instance 部分的 iniProp 对象中定义了默认值
-        },
-        LayoutTrigger: function () {
-            var v = this.properties, nd = this.getSubNode("BORDER");
-            v.$hborder = v.$vborder = nd._borderW('left');
-            
-            // 现代化功能初始化
-            var boxing = this.boxing();
-            
-            // 初始化主题
-            if (v.theme) {
-                boxing.setTheme(v.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('menubar-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (v.responsive !== false) {
-                boxing.adjustLayout();
-                // 注意：窗口大小变化的监听需要在应用层面处理
-                // OOD框架有自己的事件处理机制
-            }
-            
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-        EventHandlers: {
+        }EventHandlers: {
             onGetPopMenu: function (profile, item, callback) {
             },
             onMenuBtnClick: function (profile, item, src) {
@@ -730,9 +564,6 @@ ood.Class("ood.UI.MenuBar", ["ood.UI", "ood.absList"], {
             },
             onMenuSelected: function (profile, popProfile, item, src) {
             }
-        },
-        RenderTrigger: function () {
-            if (this.properties.disabled) this.boxing().setDisabled(true, true);
         },
         _prepareData: function (profile) {
             var none = 'display:none;';

@@ -21,6 +21,8 @@ import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.Constants;
 import redis.clients.jedis.Jedis;
+import redis.clients.jedis.params.ScanParams;
+import redis.clients.jedis.resps.ScanResult;
 
 import java.io.*;
 import java.util.*;
@@ -63,7 +65,6 @@ public class RedisCache<K, V> implements Cache<K, V> {
 
     protected boolean isStopPutWhenFull;
 
-    private final String serverURL = "192.168.80.64";
 
     public RedisCache(String configKey, final String name, final int maxSize, final Long maxLifetime) {
         this.name = name;
@@ -158,10 +159,19 @@ public class RedisCache<K, V> implements Cache<K, V> {
 
     @Override
     public boolean containsKey(final Object key) {
+        if (key == null) {
+            return false;
+        }
+        // ★ B′1(2026-09-13): 修复裸 key 缺陷 —— put/get/remove 均按 "name[key]" 前缀读写，
+        //   containsKey 原实现用裸 key 直查（永远 miss，语义恒错）。
+        String realkey = key.toString();
+        if (!realkey.startsWith(name + "[")) {
+            realkey = name + "[" + key.toString() + "]";
+        }
         final Jedis jedis = getClient();
         try {
-            final Object object = jedis.get(key.toString());
-            return object == null ? false : true;
+            final byte[] byt = jedis.get(realkey.getBytes());
+            return byt != null;
         } catch (final Exception e) {
             e.printStackTrace();
             return false;
@@ -187,25 +197,33 @@ public class RedisCache<K, V> implements Cache<K, V> {
 
     @Override
     public V get(final Object key) {
+        // ★ 2026-10-07(4-B-7 最终定位修复)：**补 null 判空**。
+        //   原实现把 `synchronized (key)` 写在判空之前 —— Java 对 synchronized(null) 直接抛
+        //   NullPointerException（而紧随其后的第 203 行 `if (key != null)` 说明作者本就知道 key 可为 null）。
+        //   实测影响：JDSSessionFactory#getSessionHandle() 用 sessionId（非请求线程/无会话时为 null）
+        //   调 sessionHandleCache.get(sessionId) ⇒ RedisCache.get(null) NPE ⇒ JDSClient 取不到
+        //   ⇒ 系统级 WorkflowClientService 建不出来 ⇒ 该财务流程无法启动。
+        //   本类其它方法（put/remove/containsKey）均有 null 判空，本次与之一致。
+        if (key == null) {
+            return null;
+        }
         synchronized (key) {
             Object obj = null;
-            if (key != null) {
-                String realkey = key.toString();
-                if (!realkey.startsWith(name + "[")) {
-                    realkey = name + "[" + key.toString() + "]";
+            String realkey = key.toString();
+            if (!realkey.startsWith(name + "[")) {
+                realkey = name + "[" + key.toString() + "]";
+            }
+            final Jedis jedis = getClient();
+            try {
+                final byte[] byt = jedis.get(realkey.getBytes());
+                if (byt != null) {
+                    obj = unserizlize(byt);
                 }
-                final Jedis jedis = getClient();
-                try {
-                    final byte[] byt = jedis.get(realkey.getBytes());
-                    if (byt != null) {
-                        obj = unserizlize(byt);
-                    }
-                } catch (final Exception e) {
-                    e.printStackTrace();
-                    logger.error("get key faild,key is " + key);
-                } finally {
-                    RedisPoolUtil.getInstance(configKey).closeConn(jedis);
-                }
+            } catch (final Exception e) {
+                e.printStackTrace();
+                logger.error("get key faild,key is " + key);
+            } finally {
+                RedisPoolUtil.getInstance(configKey).closeConn(jedis);
             }
             return (V) obj;
         }
@@ -214,18 +232,14 @@ public class RedisCache<K, V> implements Cache<K, V> {
 
     @Override
     public boolean isEmpty() {
-        boolean empty = true;
-        final Jedis jedis = getClient();
+        // ★ B′1(2026-09-13): 原实现 jedis.keys("*") 全库扫描且跨命名空间误判，
+        //   改用本缓存前缀模式（与 keySet()/getKeys() 同源）。
         try {
-            // judge by keyset
-            final Set<String> keySet = jedis.keys("*");
-            empty = keySet.isEmpty();
+            return getKeys().isEmpty();
         } catch (final Exception e) {
             e.printStackTrace();
-        } finally {
-            RedisPoolUtil.getInstance(configKey).closeConn(jedis);
+            return true;
         }
-        return empty;
     }
 
     @Override
@@ -278,42 +292,36 @@ public class RedisCache<K, V> implements Cache<K, V> {
 
     @Override
     public V remove(final Object key) {
-        Object obj = null;
         if (key != null) {
             final Jedis jedis = getClient();
             try {
-                 String realkey = key.toString();
+                String realkey = key.toString();
                 if (!realkey.startsWith(name + "[")) {
                     realkey = name + "[" + key.toString() + "]";
                 }
-
-                obj = jedis.get(realkey);
-                if (obj != null) {
-                    obj = jedis.del(realkey);
-                }
+                // ★ P3(2026-09-13): 单命令原子删除 —— 原实现 get+del 两次往返，且回传的是
+                //   DEL 计数（Long）而非被删对象（类型错误：调用方按 V 接收会 ClassCastException）。
+                //   DEL 本身不返回旧值，故不再回传。
+                jedis.del(realkey);
             } catch (final Exception e) {
                 e.printStackTrace();
             } finally {
                 RedisPoolUtil.getInstance(configKey).closeConn(jedis);
             }
         }
-        return (V) obj;
+        return null;
     }
 
     @Override
     public int size() {
-        int size = 0;
-        final Jedis jedis = getClient();
+        // ★ B′1(2026-09-13): 原实现 jedis.keys("*") 全库扫描且跨命名空间误计数，
+        //   改用本缓存前缀模式（与 keySet()/getKeys() 同源）。
         try {
-            final Set<String> keys = jedis.keys("*");
-            size = keys.size();
+            return getKeys().size();
         } catch (final Exception e) {
             e.printStackTrace();
-        } finally {
-            RedisPoolUtil.getInstance(configKey).closeConn(jedis);
+            return 0;
         }
-        return size;
-
     }
 
     @Override
@@ -353,17 +361,24 @@ public class RedisCache<K, V> implements Cache<K, V> {
     }
 
     public Set<String> getKeys() {
-        Set<String> stringKeys = null;
+        // ★ P2-a(2026-09-13): 弃用 jedis.keys()（O(N) 单线程阻塞 Redis，集群内会话量大时
+        //   会卡住所有节点的全部命令）改用 SCAN 游标增量遍历；异常时返回空集而非 null
+        //   （原实现返回 null 会让 keySet()/isEmpty() 抛 NPE）。
+        final Set<String> stringKeys = new HashSet<String>();
         final Jedis jedis = getClient();
         try {
-            // System.out.println("name is " + name);
-            final Set<String> keys = jedis.keys(name + "\\[*");
-            stringKeys = new HashSet<String>();
-            if (!keys.isEmpty()) {
-                for (final String k : keys) {
-                    stringKeys.add(k);
+            final ScanParams params = new ScanParams().match(name + "\\[*").count(500);
+            String cursor = ScanParams.SCAN_POINTER_START;
+            do {
+                final ScanResult<String> result = jedis.scan(cursor, params);
+                if (result == null) {
+                    break;
                 }
-            }
+                if (result.getResult() != null) {
+                    stringKeys.addAll(result.getResult());
+                }
+                cursor = result.getCursor();
+            } while (!ScanParams.SCAN_POINTER_START.equals(cursor));
         } catch (final Exception e) {
             e.printStackTrace();
         } finally {

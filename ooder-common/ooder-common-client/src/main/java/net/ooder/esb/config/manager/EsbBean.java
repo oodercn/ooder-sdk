@@ -23,8 +23,8 @@ import net.ooder.common.util.ClassUtility;
 import net.ooder.esb.config.annotation.ExpressionTempAnnotationProxy;
 import net.ooder.esb.config.xml.ExpressionTempXmlProxy;
 import net.ooder.esb.util.ESBConstants;
-import net.ooder.org.Person;
-import net.ooder.org.PersonNotFoundException;
+import net.ooder.core.spi.PersonView;
+import net.ooder.core.spi.PersonLookupException;
 import net.ooder.server.OrgManagerFactory;
 import net.ooder.server.SubSystem;
 
@@ -80,9 +80,9 @@ public class EsbBean {
         this.path = system.getUrl();
         this.vfsPath = system.getVfsPath();
         try {
-            Person person = OrgManagerFactory.getOrgManager(system.getConfigname()).getPersonByID(system.getAdminId());
+            PersonView person = OrgManagerFactory.getOrgManager(system.getConfigname()).getPersonByID(system.getAdminId());
             this.username = person.getName();
-        } catch (PersonNotFoundException e) {
+        } catch (PersonLookupException e) {
             e.printStackTrace();
         }
 

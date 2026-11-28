@@ -73,5 +73,8 @@ public @interface DialogAnnotation {
     @NotNull
     String height() default "36em";
 
+    String theme() default "light";
+
+    boolean responsive() default true;
 
 }

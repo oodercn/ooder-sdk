@@ -26,6 +26,8 @@ package net.ooder.common.logging.impl;
 
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogConfigurationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -75,6 +77,8 @@ import java.util.Properties;
  * @version 1.0
  */
 public class SimpleLog implements Log {
+
+    private static final Logger slfLog = LoggerFactory.getLogger(SimpleLog.class);
 
 
     // ------------------------------------------------------- Class Attributes
@@ -316,8 +320,8 @@ public class SimpleLog implements Log {
             buf.append(sw.toString());
         }
 
-        // print to System.err
-        System.err.println(buf.toString());
+        // print to SLF4J
+        slfLog.error(buf.toString());
     }
 
 

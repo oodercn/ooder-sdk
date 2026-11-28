@@ -30,7 +30,7 @@ public @interface ToolBarEvent {
 
     String eventReturn() default "{true}";
 
-    String className() default "{args[1].euClassName}";
+    String className() default "{args[1].uiClassName}";
 
     String targetFrame() default "{args[1].targetFrame}";
 

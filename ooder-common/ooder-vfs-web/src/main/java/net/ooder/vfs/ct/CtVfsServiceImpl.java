@@ -12,14 +12,21 @@ import  net.ooder.server.JDSServer;
 import  net.ooder.vfs.*;
 import  net.ooder.vfs.bigfile.BigFileUtil;
 import  net.ooder.vfs.sync.SyncFactory;
+import  net.ooder.vfs.service.VFSClientService;
+import  net.ooder.config.ListResultModel;
+import  com.alibaba.fastjson2.JSON;
+import  com.alibaba.fastjson2.JSONObject;
 import org.apache.http.concurrent.FutureCallback;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class CtVfsServiceImpl implements CtVfsService {
@@ -220,6 +227,73 @@ public class CtVfsServiceImpl implements CtVfsService {
     @Override
     public StringBuffer readFileAsString(String path, String encoding) throws JDSException {
         return CtCacheManager.getInstance().readFileAsString(path, encoding);
+    }
+
+    // ================================================================
+    // VFS 归一扩展：回收站 / 属性索引（保持 aiserver 架构风格，
+    // 权限类操作在本端口（持有 JDS 上下文的进程）内执行，不丢语义）
+    // ================================================================
+
+    @Override
+    public String restore(String path) throws JDSException {
+        try {
+            CtCacheManager cm = CtCacheManager.getInstance();
+            FileVersion version = cm.getFileVersionByPath(path);
+            if (version == null) {
+                return "false";
+            }
+            MD5InputStream is = this.downLoadVersion(version.getVersionID());
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) {
+                baos.write(buf, 0, n);
+            }
+            is.close();
+            String content = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+            this.saveFileAsContent(path, content, "UTF-8");
+            return "true";
+        } catch (IOException e) {
+            throw new JDSException(e.getMessage());
+        }
+    }
+
+    @Override
+    public String writeAttributeIndex(String path, Map<String, String> attributes) throws JDSException {
+        if (attributes == null || attributes.isEmpty()) {
+            return "false";
+        }
+        this.saveFileAsContent(path + "/_attr_index", JSON.toJSONString(attributes), "UTF-8");
+        return "true";
+    }
+
+    @Override
+    public String readAttributeIndex(String path, String attr) throws JDSException {
+        try {
+            StringBuffer sb = this.readFileAsString(path + "/_attr_index", "UTF-8");
+            if (sb == null || sb.length() == 0) {
+                return null;
+            }
+            JSONObject json = JSON.parseObject(sb.toString());
+            return json != null ? json.getString(attr) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public String listTrash() throws JDSException {
+        String userId = jdsClient != null && jdsClient.getConnectInfo() != null
+                ? jdsClient.getConnectInfo().getUserID() : null;
+        VFSClientService svc = CtCacheManager.getInstance().getVfsService();
+        ListResultModel<List<FileInfo>> deletedFiles = svc.getPersonDeletedFile(userId);
+        ListResultModel<List<Folder>> deletedFolders = svc.getPersonDeletedFolder(userId);
+        JSONObject result = new JSONObject();
+        result.put("files", deletedFiles != null && deletedFiles.getData() != null
+                ? deletedFiles.getData() : java.util.Collections.emptyList());
+        result.put("folders", deletedFolders != null && deletedFolders.getData() != null
+                ? deletedFolders.getData() : java.util.Collections.emptyList());
+        return result.toJSONString();
     }
 
     @Override

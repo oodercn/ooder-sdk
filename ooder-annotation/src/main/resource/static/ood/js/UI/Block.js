@@ -1,25 +1,38 @@
-
 ood.Class("ood.UI.Block", "ood.UI.Widget", {
 
     Instance: {
+
+        iniProp: {
+            dock: 'width',
+            position: 'relative',
+            left: 'auto',
+            top: 'auto',
+            width: 'auto',
+            height: '18em',
+            toggleBtn: true,
+            closeBtn: true,
+            refreshBtn: true
+
+        },
+
         /**
          * 切换主题
          * @param {string} [theme] 可选，指定要切换的主题('light'或'dark')
          */
-        toggleTheme: function(theme) {
+        toggleTheme: function (theme) {
             var root = this.getRoot();
             var oldTheme = root.attr('data-theme') || 'light';
             var newTheme;
-            
+
             if (theme) {
                 newTheme = theme;
                 root.attr('data-theme', newTheme);
             } else {
-                newTheme = oldTheme === 'dark' ? 'high-contrast' : 
-                          oldTheme === 'high-contrast' ? 'light' : 'dark';
+                newTheme = oldTheme === 'dark' ? 'high-contrast' :
+                    oldTheme === 'high-contrast' ? 'light' : 'dark';
                 root.attr('data-theme', newTheme);
             }
-            
+
             // 触发主题变更事件
             this.emit('themechange', {
                 oldTheme: oldTheme,
@@ -29,22 +42,16 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
         },
 
         /**
-         * 设置主题
-         * @param {string} theme 要设置的主题('light'或'dark')
          */
-        setTheme: function(theme) {
-            return this.toggleTheme(theme);
-        },
 
         /**
          * 设置高对比度主题颜色
          * @param {string} color 高对比度颜色值
          */
-        setHighContrastColor: function(color) {
+        setHighContrastColor: function (color) {
             this.getRoot().css('--ood-hc-color', color);
             return this;
         },
-
 
 
         setChildren: function (childrens, prf) {
@@ -52,7 +59,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
             this.removeChildren(true, true, true);
             ood.each(childrens, function (o) {
                 if (o && o.alias) {
-                    if (o.alias == 'pagectx') {
+                    if (o.alias == 'PAGECTX') {
                         ctx.boxing().removeChildren(true, true, true);
                         host.getModule().addCtxComponents(o.children);
                     } else {
@@ -72,7 +79,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 if (oo.Class['ood.UI.Tabs']) {
                     // formValue[name] = oo.getAllFormValues();
                     ood.merge(formValue, oo.getAllFormValues(isAll), 'all')
-                } else if (oo.Class['ood.UI.Block'] || oo.Class["ood.UI.Panel"]  ||oo.Class["ood.UI.Layout"]) {
+                } else if (oo.Class['ood.UI.Block'] || oo.Class["ood.UI.Panel"] || oo.Class["ood.UI.Layout"]) {
                     ood.merge(formValue, oo.getAllFormValues(isAll), 'all')
                 } else if (oo.getFormValues) {
                     ood.merge(formValue, oo.getFormValues(), 'all')
@@ -92,14 +99,14 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
         var self = this,
             t = self.getTemplate();
         // 检查模板是否存在，如果不存在则创建一个默认的模板对象
-        if(!t){
+        if (!t) {
             t = {};
         }
         // 确保className、FRAME和BORDER属性存在
-        if(!t.className) t.className = '';
-        if(!t.FRAME) t.FRAME = {};
-        if(!t.FRAME.BORDER) t.FRAME.BORDER = {};
-        
+        if (!t.className) t.className = '';
+        if (!t.FRAME) t.FRAME = {};
+        if (!t.FRAME.BORDER) t.FRAME.BORDER = {};
+
         //modify
         t.className += ' {_sidebarStatus}';
         ood.merge(t.FRAME.BORDER, {
@@ -138,8 +145,8 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 overflow: 'auto',
                 'background-color': 'var(--ood-bg-primary)',
                 'border-radius': 'var(--ood-border-radius-lg)',
-                'box-shadow': '0 1px 3px rgba(0,0,0,0.1)',
-                'padding': '1em'
+                'box-shadow': '0 1px 3px rgba(0,0,0,0.1)'
+              //  'padding': '1em'
             },
             SBCAP: {
                 'text-overflow': 'ellipsis',
@@ -311,7 +318,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
             disabled: null,
             tips: null,
 
-            comboType:{
+            comboType: {
                 ini: "Block",
             },
             rotate: null,
@@ -326,9 +333,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 action: function () {
                     ood.UI.Div._applyAutoLoad(this);
                 }
-            },
-            selectable: true,
-            html: {
+            },html: {
                 html: 1,
                 action: function (v, ov, force) {
                     this.getSubNode('PANEL').html(ood.adjustRes(v, 0, 1), null, null, force);
@@ -417,13 +422,6 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 'background-color': 'var(--ood-bg-disabled)'
             }
         },
-        RenderTrigger: function () {
-            // only div
-            var ns = this;
-            if (ns.box.KEY == "ood.UI.Block")
-                if (ns.properties.iframeAutoLoad || ns.properties.ajaxAutoLoad)
-                    ood.UI.Div._applyAutoLoad(this);
-        },
         _sbicon: function (profile, sideBarStatus, type, ui) {
             var target = sideBarStatus == 'fold'
                 ? type == 'left' ? 'left' : type == 'right' ? 'right' : type == 'top' ? 'up' : 'down'
@@ -505,13 +503,6 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 p.$hborder = p.$vborder = p.$iborder = w;
             }
         },
-        LayoutTrigger: function () {
-            var prop = this.properties,
-                m = prop.sideBarStatus,
-                v = prop.borderType;
-            if (v != 'none') this.boxing().setBorderType(v, true);
-            if (m == 'fold') this.boxing().setSideBarStatus('fold', true);
-        },
         _prepareData: function (profile) {
             var data = arguments.callee.upper.call(this, profile),
                 a = data.sideBarType.split('-'),
@@ -526,6 +517,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
 
             return data;
         },
+
         _onresize: function (profile, width, height) {
             var size = arguments.callee.upper.apply(this, arguments),
                 root = profile.getRoot(),
@@ -541,7 +533,7 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 bh = (prop.$hborder || 0) * 2,
 
                 cb2 = panel.contentBox(),
-                b2 = (prop.$iborder || 0) * 1,
+                b2 = (prop.$iborder || 0) * 2,
                 us = ood.$us(profile),
                 adjustunit = function (v, emRate) {
                     return profile.$forceu(v, us > 0 ? 'em' : 'px', emRate)
@@ -610,10 +602,101 @@ ood.Class("ood.UI.Block", "ood.UI.Widget", {
                 size.height = adjustunit(hh - (cb1 ? 0 : bv) - (!cb2 ? 0 : b2), panelfz);
             panel.cssRegion(size, true);
 
-            if (size.width) {
-                ood.UI._adjustConW(profile, panel, size.width);
-            }
+            // if (size.width) {
+            //     ood.UI._adjustConW(profile, panel, size.width);
+            // }
         },
+
+
+        // _onresize: function (profile, width, height) {
+        //     var size = arguments.callee.upper.apply(this, arguments),
+        //         root = profile.getRoot(),
+        //         border = profile.getSubNode('BORDER'),
+        //         panel = profile.getSubNode('PANEL'),
+        //         sidebar = profile.getSubNode('SIDEBAR'),
+        //         sbcap = profile.getSubNode('SBCAP'),
+        //         prop = profile.properties,
+        //         sbs = prop.sideBarStatus,
+        //         sbtype = prop.sideBarType.split('-'),
+        //         cb1 = border.contentBox(),
+        //         bv = (prop.$vborder || 0) * 2,
+        //         bh = (prop.$hborder || 0) * 2,
+        //
+        //         cb2 = panel.contentBox(),
+        //         b2 = (prop.$iborder || 0) * 1,
+        //         us = ood.$us(profile),
+        //         adjustunit = function (v, emRate) {
+        //             return profile.$forceu(v, us > 0 ? 'em' : 'px', emRate)
+        //         },
+        //
+        //         fzrate = profile.getEmSize() / root._getEmSize(),
+        //         panelfz = panel._getEmSize(fzrate),
+        //
+        //         // caculate by px
+        //         ww = width ? profile.$px(size.width) : size.width,
+        //         hh = height ? profile.$px(size.height) : size.height,
+        //         sbsize = profile.$px(prop.sideBarSize),
+        //         sbsize2 = adjustunit(sbsize);
+        //
+        //     sbtype = sbs == 'expand' ? sbtype[0] : (sbtype[1] || sbtype[0]);
+        //
+        //     size.left = size.top = 0;
+        //     if (sbtype && sbtype != 'none') {
+        //         sbcap.css('line-height', adjustunit(sbsize - (!cb1 ? 0 : bh)));
+        //         if (sbtype == 'left' || sbtype == 'right') {
+        //             sidebar.width(sbsize2);
+        //             if (height && 'auto' !== height)
+        //                 sidebar.height(adjustunit(hh - (cb1 ? 0 : bv)));
+        //         } else {
+        //             sidebar.height(sbsize2);
+        //             sidebar.width(adjustunit(ww - (cb1 ? 0 : bh)));
+        //         }
+        //
+        //         if (sbs == 'fold') {
+        //             if (sbtype == 'left' || sbtype == 'right') {
+        //                 root.width(adjustunit(sbsize + bh));
+        //                 border.width(adjustunit(sbsize + (cb1 ? 0 : bh)));
+        //             } else {
+        //                 root.height(adjustunit(sbsize + bv));
+        //                 border.height(adjustunit(sbsize + (cb1 ? 0 : bv)));
+        //             }
+        //             return;
+        //         } else {
+        //             if (sbtype == 'left' || sbtype == 'right') {
+        //                 root.width(adjustunit(width));
+        //                 border.width(adjustunit(ww));
+        //             } else {
+        //                 root.height(adjustunit(height));
+        //                 border.height(adjustunit(hh));
+        //             }
+        //             switch (sbtype) {
+        //                 case 'left':
+        //                     ww -= sbsize;
+        //                     size.left = sbsize;
+        //                     break;
+        //                 case 'right':
+        //                     ww -= sbsize;
+        //                     break;
+        //                 case 'top':
+        //                     hh -= sbsize;
+        //                     size.top = sbsize;
+        //                     break;
+        //                 case 'bottom':
+        //                     hh -= sbsize;
+        //                     break;
+        //             }
+        //         }
+        //     }
+        //
+        //     if (size.width && 'auto' !=size.width) size.width = adjustunit(ww - (cb1 ? 0 : bh) - (!cb2 ? 0 : b2), panelfz);
+        //     if (size.height && 'auto' !== size.height)
+        //         size.height = adjustunit(hh - (cb1 ? 0 : bv) - (!cb2 ? 0 : b2), panelfz);
+        //     panel.cssRegion(size, true);
+        //
+        //     if (size.width) {
+        //         ood.UI._adjustConW(profile, panel, size.width);
+        //     }
+        // },
         _showTips: function (profile, node, pos) {
             var p = profile.properties;
             if (p.disableTips) return;

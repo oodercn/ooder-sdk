@@ -1,7 +1,8 @@
 package net.ooder.agent.client.home.ct;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.HAAttribute;
 import net.ooder.agent.client.command.SensorCommand;
@@ -10,7 +11,7 @@ import net.ooder.agent.client.iot.ct.CtIotCacheManager;
 import net.ooder.agent.client.iot.enums.*;
 import net.ooder.agent.client.iot.json.NetworkInfo;
 import net.ooder.agent.client.iot.json.device.EndPoint;
-import  net.ooder.common.*;
+import net.ooder.common.*;
 import  net.ooder.common.logging.Log;
 import  net.ooder.common.logging.LogFactory;
 import  net.ooder.common.util.DateUtility;
@@ -34,7 +35,6 @@ import  net.ooder.org.PersonNotFoundException;
 import  net.ooder.server.JDSClientService;
 import  net.ooder.server.JDSServer;
 import  net.ooder.server.OrgManagerFactory;
-import  net.ooder.common.ConfigCode;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
@@ -501,7 +501,7 @@ public class CtGWClientImpl implements GWClient {
         final List<ZNode> gatewayznodes = this.getDeviceById(deviceId).getAllZNodes();
         fireDeviceEvent(getDeviceById(deviceId), DeviceEventEnums.onLine);
         for (final ZNode gateway : gatewayznodes) {
-            logger.info(JSONObject.toJSON(gateway));
+            logger.info(JSON.toJSON(gateway));
             if (gateway.getSensortype().equals(0)) {
                 fireGatewayEvent(gateway, GatewayEventEnums.GATEWAYONLINE);
                 gateway.setStatus(DeviceStatus.ONLINE);
@@ -802,7 +802,7 @@ public class CtGWClientImpl implements GWClient {
         final Device device = getDeviceById(deviceId);
         final List<DeviceEndPoint> endPoints = device.getDeviceEndPoints();
         final DeviceEndPoint ep = (DeviceEndPoint) endPoints.get(0);
-        ep.updateCurrvalue(DeviceDataTypeKey.NetworkInfo, JSONArray.toJSON(networkInfo).toString());
+        ep.updateCurrvalue(DeviceDataTypeKey.NetworkInfo, JSON.toJSON(networkInfo).toString());
         final CommandClient commandClient = msgEngine.getCommandClientByieee(device.getSerialno());
         commandClient.sendChannelNegotiateCommand(networkInfo);
         updateDevice(device);

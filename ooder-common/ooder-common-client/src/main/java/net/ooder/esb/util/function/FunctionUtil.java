@@ -14,7 +14,7 @@
  */
 package net.ooder.esb.util.function;
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 
 import java.util.List;
 
@@ -22,7 +22,10 @@ public class FunctionUtil {
     public static Long sum(List<Object> numbers) {
         long sumk = 0;
         for (Object number : numbers) {
-            sumk = sumk + TypeUtils.castToLong(number);
+            Long val = TypeUtils.cast(number, Long.class);
+            if (val != null) {
+                sumk = sumk + val;
+            }
         }
         return sumk;
     }

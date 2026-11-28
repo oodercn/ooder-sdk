@@ -1,8 +1,10 @@
 package net.ooder.web.invocation;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.cluster.ClusterMananerFactory;
 import net.ooder.common.ConfigCode;
 import net.ooder.common.JDSConstants;
@@ -55,11 +57,8 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
     private String serverKey;
     private CtClass ctClass;
 
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
+    private final static ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private final static JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
 
 
     public HttpAdminInvocationHandler(CtClass ctClass, String serverKey) throws JDSException {
@@ -71,16 +70,128 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
 
         Request request = null;
         JDSContext jdcontext = JDSActionContext.getActionContext();
-        Map context = jdcontext.getContext();
+        Map context = jdcontext != null ? jdcontext.getContext() : new java.util.HashMap();
         String requestJson = "";
         String serverUrl = serverKey;
-        String sessionId = JDSServer.getClusterClient().getUDPClient().getUser().getSessionId();
-        String userId = JDSServer.getClusterClient().getUDPClient().getUser().getId();
-        String syscode = JDSServer.getInstance().getCurrServerBean().getId();
+        String sessionId = "";
+        String userId = "";
+        String syscode = "";
+
+        try {
+            if (JDSServer.getInstance() != null && JDSServer.getClusterClient() != null
+                    && JDSServer.getClusterClient().getUDPClient() != null
+                    && JDSServer.getClusterClient().getUDPClient().getUser() != null) {
+                String clusterSessionId = JDSServer.getClusterClient().getUDPClient().getUser().getSessionId();
+                String clusterUserId = JDSServer.getClusterClient().getUDPClient().getUser().getId();
+                if (clusterSessionId != null && !clusterSessionId.isEmpty()) {
+                    sessionId = clusterSessionId;
+                }
+                if (clusterUserId != null && !clusterUserId.isEmpty()) {
+                    userId = clusterUserId;
+                }
+            }
+        } catch (Exception e) {
+            logger.debug("get session/user from cluster failed: " + e.getMessage());
+        }
+
+        if (sessionId.isEmpty() || userId.isEmpty()) {
+            try {
+                JDSContext actx = JDSActionContext.getActionContext();
+                if (actx != null) {
+                    if (sessionId.isEmpty()) {
+                        String ctxSessionId = actx.getSessionId();
+                        if (ctxSessionId != null && !ctxSessionId.isEmpty()) {
+                            sessionId = ctxSessionId;
+                        }
+                    }
+                    if (userId.isEmpty()) {
+                        Object ctxUserId = actx.getSession() != null ? actx.getSession().get(JDSContext.JDSUSERID) : null;
+                        if (ctxUserId != null && !ctxUserId.toString().isEmpty()) {
+                            userId = ctxUserId.toString();
+                        }
+                        if (userId.isEmpty()) {
+                            Object paramUserId = actx.getParams(JDSContext.JDSUSERID);
+                            if (paramUserId != null && !paramUserId.toString().isEmpty()) {
+                                userId = paramUserId.toString();
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                logger.debug("get session/user from action context failed: " + e.getMessage());
+            }
+        }
+
+        if (sessionId.isEmpty()) {
+            try {
+                String beanUsername = net.ooder.config.UserBean.getInstance().getUsername();
+                if (beanUsername != null && !beanUsername.isEmpty()) {
+                    sessionId = beanUsername;
+                }
+            } catch (Exception e) {
+                logger.debug("get sessionId from UserBean failed: " + e.getMessage());
+            }
+        }
+
+        if (userId.isEmpty()) {
+            try {
+                String beanUsername = net.ooder.config.UserBean.getInstance().getUsername();
+                if (beanUsername != null && !beanUsername.isEmpty()) {
+                    userId = beanUsername;
+                }
+            } catch (Exception e) {
+                logger.debug("get userId from UserBean failed: " + e.getMessage());
+            }
+        }
+
+        try {
+            if (JDSServer.getInstance() != null && JDSServer.getInstance().getCurrServerBean() != null) {
+                String serverSyscode = JDSServer.getInstance().getCurrServerBean().getId();
+                if (serverSyscode != null && !serverSyscode.isEmpty()) {
+                    syscode = serverSyscode;
+                }
+            }
+        } catch (Exception e) {
+            logger.debug("get syscode from server bean failed: " + e.getMessage());
+        }
+
+        if (syscode.isEmpty()) {
+            try {
+                JDSContext actx = JDSActionContext.getActionContext();
+                if (actx != null) {
+                    String ctxSyscode = actx.getSystemCode();
+                    if (ctxSyscode != null && !ctxSyscode.isEmpty()) {
+                        syscode = ctxSyscode;
+                    }
+                }
+            } catch (Exception e) {
+                logger.debug("get syscode from action context failed: " + e.getMessage());
+            }
+        }
+
+        if (syscode.isEmpty()) {
+            try {
+                String beanSyscode = net.ooder.config.UserBean.getInstance().getSystemCode();
+                if (beanSyscode != null && !beanSyscode.isEmpty()) {
+                    syscode = beanSyscode;
+                }
+            } catch (Exception e) {
+                logger.debug("get syscode from UserBean failed: " + e.getMessage());
+            }
+        }
+
+        logger.debug("[ESB-Auth] sessionId=" + sessionId + ", userId=" + userId + ", syscode=" + syscode);
 
 
-        if (!serverKey.startsWith("http://") && JDSServer.getInstance().getClusterClient().getServerNodeById(serverKey) != null) {
-            serverUrl = ClusterMananerFactory.getClusterManager(ConfigCode.fromType(serverKey)).getSubServer(sessionId, ConfigCode.fromType(serverKey)).getUrl();
+        if (!serverKey.startsWith("http://")) {
+            try {
+                if (JDSServer.getInstance() != null && JDSServer.getInstance().getClusterClient() != null
+                        && JDSServer.getInstance().getClusterClient().getServerNodeById(serverKey) != null) {
+                    serverUrl = ClusterMananerFactory.getClusterManager(ConfigCode.fromType(serverKey)).getSubServer(sessionId, ConfigCode.fromType(serverKey)).getUrl();
+                }
+            } catch (Exception e) {
+                logger.debug("cluster URL resolution failed: " + e.getMessage());
+            }
         }
         // 更新用户权限信息
 
@@ -88,7 +199,13 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
             serverUrl = (String) context.get(serverUrlKey);
         }
 
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        // ★ 2026-09-15 修复(Connection pool shut down): 显式绑定自有连接池的 Executor ——
+        //   fluent-hc 的 Executor 共享 static final CONNMGR，一旦被 close 便永久 shutdown 且
+        //   无法反射替换，导致后续所有 ESB 远程调用持续失败（newProcess/routeTo/...）。
+        //   改用 EsbHttpClients 的独立池（支持关闭自愈）后，不再受全局池状态影响。
+        Async async = Async.newInstance()
+                .use(org.apache.http.client.fluent.Executor.newInstance(EsbHttpClients.get()))
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         RequestMappingBean mapping = APIConfigFactory.getInstance().getMapping(method, ctClass);
         String url = serverUrl + mapping.getFristUrl();
 
@@ -141,7 +258,7 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
             Object obj = args[0];
             for (Object annotation : annotationa) {
                 if (RequestBody.class.isAssignableFrom(annotation.getClass())) {
-                    String userData = JSONObject.toJSON(obj, config).toString();
+                    String userData = JSON.toJSONString(obj, snakeCaseContext);
                     requestJson = userData;
                     logger.debug(url + " {args 1 body}");
                     logger.debug(userData);
@@ -167,8 +284,8 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
                 MultipartEntityBuilder reqEntitybuild = MultipartEntityBuilder.create().setMode(HttpMultipartMode.BROWSER_COMPATIBLE).setCharset(CharsetUtils.get("UTF-8"));
                 for (int i = 0; i < paramNames.length; i++) {
                     String paramName = paramNames[i];
-                    if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long) {
-                        reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                    if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long || args[i].getClass().isEnum()) {
+                        reqEntitybuild.addTextBody(paramName, args[i].toString());
                     } else if (args[i] instanceof MultipartFile) {
                         LocalMultipartFile part = (LocalMultipartFile) args[i];
                         InputStreamBody fileStream = new InputStreamBody(part.getInputStream(), paramName);
@@ -181,10 +298,10 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
                             ) {
                         Object[] array = (Object[]) args[i];
                         for (Object obj : array) {
-                            reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                            reqEntitybuild.addTextBody(paramName, JSON.toJSONString(args[i], snakeCaseContext));
                         }
                     } else {
-                        reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                        reqEntitybuild.addTextBody(paramName, JSON.toJSONString(args[i], snakeCaseContext));
                     }
 
                 }
@@ -196,7 +313,7 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
                     String paramName = paramNames[i];
                     String userData = "";
                     if (args[i] != null) {
-                        if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long) {
+                        if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long || args[i].getClass().isEnum()) {
                             userData = args[i].toString();
                             form.add(paramName, userData);
                         } else if (args[i].getClass().isAssignableFrom(String[].class)
@@ -208,7 +325,7 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
                                 form.add(paramName, obj.toString());
                             }
                         } else {
-                            userData = JSONObject.toJSON(args[i], config).toString();
+                            userData = JSON.toJSONString(args[i], snakeCaseContext);
                             form.add(paramName, userData);
                         }
 
@@ -237,8 +354,16 @@ public class HttpAdminInvocationHandler implements InvocationHandler {
             resultModel = new RemoteResultModel(url, token, request, iClass, async);
         }
 
-        // // 报送客户端IP
-        request.setHeader("Proxy-Client-IP", JDSActionContext.getActionContext().getIpAddr());
+        try {
+            JDSContext ctx = JDSActionContext.getActionContext();
+            if (ctx != null && ctx.getIpAddr() != null) {
+                request.setHeader("Proxy-Client-IP", ctx.getIpAddr());
+            }
+        } catch (Exception e) {
+            logger.debug("set Proxy-Client-IP failed: " + e.getMessage());
+        }
+
+        logger.debug("[ESB-Remote] " + mapping.getFristUrl() + " -> " + url);
 
         return resultModel;
 

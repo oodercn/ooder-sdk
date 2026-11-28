@@ -24,33 +24,7 @@ ood.Class('ood.UI.TimePicker', ['ood.UI',"ood.absValue"], {
                 profile.getSubNode('MINUTE').html(arr2[1],false);
                 profile.getSubNode('CAPTION').html(profile.box._showV(profile,profile.box._v2a(arr2)),false);
             });
-        },
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    border = profile.getSubNode('BORDER'),
-                    bart = profile.getSubNode('BART'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    btns = root.query('.oodfont'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    hours = profile.getSubNode('HI', true),
-                    minutes = profile.getSubNode('MI', true),
-                    setBtn = profile.getSubNode('SET');
-
-                if (theme === 'dark') {
-                    // 暗黑模式样式
-                    root.addClass('timepicker-dark');
-                    
-                    // 边框和背景
-                    border.css({
-                        'background-color': 'var(--ood-dark-bg)',
-                        'border-color': 'var(--ood-dark-border)',
-                        'color': 'var(--ood-dark-text)'
-                    });
+        });
                     
                     // 顶部工具栏
                     bart.css({
@@ -167,135 +141,9 @@ ood.Class('ood.UI.TimePicker', ['ood.UI',"ood.absValue"], {
                 // 保存主题设置
                 localStorage.setItem('timepicker-theme', theme);
             });
-        },
+        }
         
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('timepicker-theme') || 'light';
-        },
         
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    bart = profile.getSubNode('BART'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    btns = root.query('.oodfont'),
-                    hours = profile.getSubNode('HI', true),
-                    minutes = profile.getSubNode('MI', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('timepicker-mobile');
-                    
-                    // 移动端调整按钮大小
-                    btns.css({
-                        'min-width': '2.2em',
-                        'min-height': '2.2em',
-                        'font-size': '1.1em'
-                    });
-                    
-                    // 移动端调整输入框
-                    inputs.css({
-                        'min-height': '2em',
-                        'font-size': '0.9em',
-                        'padding': '0.3em'
-                    });
-                    
-                    // 移动端调整时间选择器
-                    hours.css({
-                        'font-size': '0.9em',
-                        'padding': '0.2em'
-                    });
-                    
-                    minutes.css({
-                        'font-size': '0.9em',
-                        'padding': '0.2em'
-                    });
-                } else {
-                    root.removeClass('timepicker-mobile');
-                    
-                    // 恢复桌面样式
-                    btns.css({
-                        'min-width': '',
-                        'min-height': '',
-                        'font-size': ''
-                    });
-                    
-                    inputs.css({
-                        'min-height': '',
-                        'font-size': '',
-                        'padding': ''
-                    });
-                    
-                    hours.css({
-                        'font-size': '',
-                        'padding': ''
-                    });
-                    
-                    minutes.css({
-                        'font-size': '',
-                        'padding': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('timepicker-tiny');
-                    
-                    // 调整时间选择器显示
-                    main.css({
-                        'font-size': '0.8em'
-                    });
-                    
-                    tail.css({
-                        'font-size': '0.8em'
-                    });
-                } else {
-                    root.removeClass('timepicker-tiny');
-                    
-                    main.css({
-                        'font-size': ''
-                    });
-                    
-                    tail.css({
-                        'font-size': ''
-                    });
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    bart = profile.getSubNode('BART'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    btns = root.query('.oodfont'),
-                    hours = profile.getSubNode('HI', true),
-                    minutes = profile.getSubNode('MI', true),
-                    setBtn = profile.getSubNode('SET'),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'application',
-                    'aria-label': ood.getRes('UI.timepicker.label')
-                });
                 
                 // 为工具栏添加ARIA属性
                 if (bart && !bart.isEmpty()) {
@@ -826,20 +674,7 @@ ood.Class('ood.UI.TimePicker', ['ood.UI',"ood.absValue"], {
             }
         },
         DataModel:{
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -884,41 +719,7 @@ ood.Class('ood.UI.TimePicker', ['ood.UI',"ood.absValue"], {
             data.closeDisplay = data.closeBtn?'':nodisplay;
             data._set = ood.wrapRes('inline.set');
             return data;
-        },
-        
-        RenderTrigger: function() {
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.TimePickerTrigger();
-            });
-        },
-        
-        TimePickerTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('timepicker-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-        _ensureValue:function(profile, value){
+        }_ensureValue:function(profile, value){
             var a,b=[];
             if(value&& typeof value == 'string')
                 a=value.split(':')

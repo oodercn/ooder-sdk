@@ -1,6 +1,6 @@
 package net.ooder.agent.client.command;
 
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSON;
 import  net.ooder.common.ContextType;
 import  net.ooder.common.md5.MD5;
 import  net.ooder.agent.client.enums.CommandEnums;

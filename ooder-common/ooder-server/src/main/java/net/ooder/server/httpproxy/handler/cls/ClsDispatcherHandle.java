@@ -56,9 +56,9 @@ public class ClsDispatcherHandle extends AbstractHandler implements Handler {
 
 
         List<Map> cssList = new ArrayList<Map>();
-        File file = new File(JDSUtil.getJdsRealPath() + File.separator + "webapp/" + projectName + "/css");
+        File file = new File(JDSUtil.getJdsRealPath() + File.separator + "webapp" + File.separator + projectName + File.separator + "css");
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + "export/" + projectName + "/css");
+            file = new File(JDSUtil.getJdsRealPath() + File.separator + "export" + File.separator + projectName + File.separator + "css");
         }
 
         if (file.exists() && file.isDirectory()) {

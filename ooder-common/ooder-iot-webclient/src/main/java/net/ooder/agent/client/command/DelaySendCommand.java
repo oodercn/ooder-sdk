@@ -1,6 +1,7 @@
 package net.ooder.agent.client.command;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.iot.ct.CtIotCacheManager;
 import  net.ooder.common.JDSConstants;
 import  net.ooder.common.JDSException;
@@ -106,7 +107,7 @@ public class DelaySendCommand<T extends Command> implements Callable<T> {
                     valueMap.put(key, value);
                 }
             }
-            msg.setBody(JSONObject.toJSON(valueMap).toString());
+            msg.setBody(JSON.toJSON(valueMap).toString());
 
             if (command instanceof SensorCommand) {
                 SensorCommand gatewayCommand = (SensorCommand) command;

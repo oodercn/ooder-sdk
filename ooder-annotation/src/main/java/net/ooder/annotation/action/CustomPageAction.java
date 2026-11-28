@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.CustomCondition;
@@ -172,11 +172,10 @@ public enum CustomPageAction implements ActionType, CustomAction, Enumstype {
     @Override
     public String getRedirection() {
         if (method != null) {
-            this.redirection = "page:" + target + ":" + method.getType();
+            return "page:" + target + ":" + method.getType();
         } else {
-            this.redirection = "page::";
+            return "page::";
         }
-        return redirection;
     }
 
 
@@ -202,7 +201,7 @@ public enum CustomPageAction implements ActionType, CustomAction, Enumstype {
 
     @Override
     public String method() {
-        return method.getType();
+        return method != null ? method.getType() : null;
     }
 
     @Override

@@ -1,6 +1,6 @@
 package net.ooder.config.scene;
 
-import net.ooder.config.scene.enums.CapabilityType;
+import net.ooder.config.scene.enums.ServiceCapabilityType;
 import net.ooder.config.scene.enums.SceneEnvironment;
 import net.ooder.config.scene.enums.ServiceType;
 import net.ooder.config.scene.extension.*;
@@ -120,7 +120,7 @@ public class SceneFactory {
         }
     }
     
-    public CapabilityConfig getCapability(CapabilityType capabilityType) {
+    public CapabilityConfig getCapability(ServiceCapabilityType capabilityType) {
         if (capabilityType == null) {
             return null;
         }

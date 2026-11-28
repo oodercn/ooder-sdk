@@ -14,9 +14,10 @@
  */
 package net.ooder.hsql;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
-import net.ooder.org.conf.OrgConstants;
 import org.hsqldb.Server;
 
 import java.sql.Connection;
@@ -24,7 +25,7 @@ import java.sql.DriverManager;
 
 public class HsqlDbServer {
 
-    private static final Log logger = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), HsqlDbServer.class);
+    private static final Log logger = LogFactory.getLog(ConfigCode.org.getType(), HsqlDbServer.class);
 
     static {
         try {

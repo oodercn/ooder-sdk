@@ -3,7 +3,7 @@ package net.ooder.agent.client.iot.json;
 import java.io.Serializable;
 import java.util.Map;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 import net.ooder.agent.client.iot.*;
 import net.ooder.agent.client.iot.ct.CtIotFactory;

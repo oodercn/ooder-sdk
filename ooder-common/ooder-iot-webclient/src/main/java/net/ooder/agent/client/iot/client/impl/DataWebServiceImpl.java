@@ -1,6 +1,6 @@
 package net.ooder.agent.client.iot.client.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.iot.Device;
 import net.ooder.agent.client.iot.DeviceEndPoint;
 import net.ooder.agent.client.iot.HomeException;

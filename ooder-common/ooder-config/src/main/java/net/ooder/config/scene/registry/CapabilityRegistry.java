@@ -1,7 +1,7 @@
 package net.ooder.config.scene.registry;
 
 import net.ooder.config.scene.CapabilityConfig;
-import net.ooder.config.scene.enums.CapabilityType;
+import net.ooder.config.scene.enums.ServiceCapabilityType;
 import net.ooder.config.scene.enums.ServiceType;
 
 import java.util.*;
@@ -23,13 +23,13 @@ public class CapabilityRegistry {
     }
     
     private void initDefaultCapabilities() {
-        for (CapabilityType type : CapabilityType.values()) {
+        for (ServiceCapabilityType type : ServiceCapabilityType.values()) {
             CapabilityConfig config = createDefaultConfig(type);
             register(type.getCode(), config);
         }
     }
     
-    private CapabilityConfig createDefaultConfig(CapabilityType type) {
+    private CapabilityConfig createDefaultConfig(ServiceCapabilityType type) {
         CapabilityConfig config = new CapabilityConfig();
         config.setCapabilityName(type.getDisplayName());
         config.setInterfaceId(type.getDefaultInterfaceId());
@@ -47,7 +47,7 @@ public class CapabilityRegistry {
         
         capabilities.put(code, config);
         
-        CapabilityType type = CapabilityType.fromCode(code);
+        ServiceCapabilityType type = ServiceCapabilityType.fromCode(code);
         if (type != null && type.getServiceType() != null) {
             String serviceCode = type.getServiceType().getCode();
             List<String> caps = serviceCapabilities.computeIfAbsent(serviceCode, k -> new ArrayList<String>());
@@ -192,7 +192,7 @@ public class CapabilityRegistry {
             
             List<Map<String, Object>> caps = new ArrayList<Map<String, Object>>();
             for (String capCode : getCapabilitiesByService(service)) {
-                CapabilityType type = CapabilityType.fromCode(capCode);
+                ServiceCapabilityType type = ServiceCapabilityType.fromCode(capCode);
                 if (type != null) {
                     Map<String, Object> capDoc = new LinkedHashMap<String, Object>();
                     capDoc.put("code", type.getCode());

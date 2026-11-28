@@ -14,7 +14,7 @@
  */
 package net.ooder.common.database.dao;
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.annotation.JoinOperator;
 import net.ooder.annotation.Operator;
 import net.ooder.annotation.Order;
@@ -165,7 +165,7 @@ public class DAO<T> implements Serializable {
         for (String key : keySet) {
             Object value = searchMap.get(key);
             if (value != null) {
-                String strValue = TypeUtils.castToJavaBean(value, String.class);
+                String strValue = TypeUtils.cast(value, String.class);
                 if (!strValue.equals("")) {
                     DAOCondition childCondition = mainCondition.createChildCondition(key, Operator.LIKE, "%" + strValue + "%");
                     mainCondition.addCondition(childCondition, JoinOperator.JOIN_AND);

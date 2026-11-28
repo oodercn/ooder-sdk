@@ -1,53 +1,76 @@
-/* Dialog Button Styles */
-.dialog-btn {
-  transition: all 0.2s ease;
+.ood-dialog .dialog-btn {
+  color: var(--ood-dialog-text);
   background-color: transparent;
   border: none;
   cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: var(--ood-radius-md);
+  line-height: 1;
 }
 
-.dialog-btn-info {
-  color: var(--dialog-primary);
+.ood-dialog .dialog-btn:hover {
+  background-color: var(--ood-bg-hover);
+  color: var(--ood-dialog-primary);
 }
 
-.dialog-btn-opt {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn:active {
+  transform: scale(0.92);
+  opacity: 0.85;
 }
 
-.dialog-btn-pin {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn:focus-visible {
+  outline: 2px solid var(--ood-dialog-primary);
+  outline-offset: -2px;
 }
 
-.dialog-btn-land {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn-info,
+.ood-dialog .dialog-btn-refresh {
+  color: var(--ood-dialog-primary);
 }
 
-.dialog-btn-refresh {
-  color: var(--dialog-primary);
+.ood-dialog .dialog-btn-info:hover,
+.ood-dialog .dialog-btn-refresh:hover {
+  background-color: var(--ood-bg-hover);
+  color: var(--ood-dialog-primary);
+  transform: scale(1.08);
 }
 
-.dialog-btn-min {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn-close:hover {
+  background-color: var(--ood-error);
+  color: var(--ood-text-inverse);
+  transform: scale(1.08);
 }
 
-.dialog-btn-max {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn-close:active {
+  background-color: var(--ood-error);
+  color: var(--ood-text-inverse);
+  transform: scale(0.95);
 }
 
-.dialog-btn-close {
-  color: var(--dialog-text);
+.ood-dialog .dialog-btn-pin-checked {
+  color: var(--ood-dialog-primary);
 }
 
-/* Button Hover States */
-.dialog-btn:hover {
-  opacity: 0.8;
+.ood-dialog:not(.ood-dialog-active) .dialog-btn {
+  color: var(--ood-dialog-text-secondary);
 }
 
-/* Dark Theme Button Styles */
-.dialog-dark .dialog-btn {
-  color: var(--dialog-text);
+.ood-dialog:not(.ood-dialog-active) .dialog-btn-info,
+.ood-dialog:not(.ood-dialog-active) .dialog-btn-refresh {
+  color: var(--ood-dialog-primary);
+  opacity: 0.7;
 }
 
-.dialog-dark .dialog-btn:hover {
-  color: var(--dialog-primary);
+[data-theme="high-contrast"] .ood-dialog .dialog-btn {
+  border: 1px solid var(--ood-dialog-border);
+}
+
+[data-theme="high-contrast"] .ood-dialog .dialog-btn:hover {
+  border-color: var(--ood-dialog-primary);
+  outline: 2px solid var(--ood-dialog-primary);
+}
+
+[data-theme="high-contrast"] .ood-dialog .dialog-btn-close:hover {
+  border-color: var(--ood-error);
+  outline-color: var(--ood-error);
 }

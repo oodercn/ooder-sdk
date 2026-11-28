@@ -15,6 +15,8 @@
  */
 package net.ooder.hsql;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.cache.Cache;
 import net.ooder.common.cache.CacheManager;
 import net.ooder.common.cache.CacheManagerFactory;
@@ -22,7 +24,6 @@ import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.StringUtility;
 import net.ooder.config.JDSConfig;
-import net.ooder.org.conf.OrgConstants;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,7 +51,7 @@ import java.util.Map;
  * @version 5.0
  */
 public class HsqlDbCacheManager {
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), HsqlDbCacheManager.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), HsqlDbCacheManager.class);
     public static String TABLE_NAME = "CACHE";
     public static final String CREATE_CACHETABLE_SQL = "CREATE TABLE " + TABLE_NAME + " (CACHE_NAME VARCHAR(50), CACHE_KEY VARCHAR(100), CACHE_VALUE OBJECT, UPDATE_TIME BIGINT)";
     public static final String CREATE_INDEX_SQL = "CREATE INDEX IDX_" + TABLE_NAME + "_NAME_KEY ON " + TABLE_NAME + " (CACHE_NAME, CACHE_KEY)";
@@ -108,6 +109,12 @@ public class HsqlDbCacheManager {
         String path = JDSConfig.getValue("hsql.dataPath");
         if (path == null || path.equals("")) {
             path = JDSConfig.Config.dataPath() + File.separator + "ClientCache";
+        }
+
+        File dataDir = new File(path);
+        if (!dataDir.exists()) {
+            dataDir.mkdirs();
+            log.info("Created HSQLDB data directory: " + path);
         }
 
 

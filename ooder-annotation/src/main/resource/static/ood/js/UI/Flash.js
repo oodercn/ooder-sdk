@@ -50,9 +50,7 @@ ood.Class("ood.UI.Flash", "ood.UI",{
                 style:"background-image:url("+ood.ini.img_bg+");"
             }
         },
-        DataModel:{
-            selectable:true,
-            width:{
+        DataModel:{width:{
                 $spaceunit:1,
                 ini:'30em'
             },
@@ -80,14 +78,6 @@ ood.Class("ood.UI.Flash", "ood.UI",{
                     this.boxing().refreshFlash();
                 }
             }
-        },
-        RenderTrigger:function(){
-            (this.$beforeDestroy=(this.$beforeDestroy||{}))["flashClearMem"]=function(){
-                if(this.box)
-                    this.box._clearMemory(this);
-            };
-            // add swf
-            this.boxing().refreshFlash();
         },
         getFlashVersion:function(){
           if(ood.browser.ie){

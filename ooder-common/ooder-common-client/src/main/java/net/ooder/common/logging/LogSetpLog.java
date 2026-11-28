@@ -30,7 +30,7 @@ public class LogSetpLog implements ChromeProxy {
 
     @Override
     public void printLog(String msg, boolean ismsg) {
-        logger.info(msg);
+        logger.debug(msg);
     }
 
     @Override
@@ -45,12 +45,12 @@ public class LogSetpLog implements ChromeProxy {
 
     @Override
     public void sendMsg(String msg) {
-        logger.info(msg);
+        logger.debug(msg);
     }
 
     @Override
     public void execScript(String script) {
-        logger.info(script);
+        logger.debug(script);
     }
 
     @Override

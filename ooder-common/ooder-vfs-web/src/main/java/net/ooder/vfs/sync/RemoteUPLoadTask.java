@@ -1,5 +1,6 @@
 package net.ooder.vfs.sync;
 
+import  net.ooder.web.EsbHttpClients;
 import  net.ooder.web.RemoteConnectionManager;
 import org.apache.http.HttpEntity;
 import org.apache.http.client.fluent.Async;
@@ -29,7 +30,13 @@ public class RemoteUPLoadTask implements Runnable {
     }
 
     public void run() {
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(url));
+        // ★ 2026-10-04：绑定 ESB **长操作**池（connect=30s / socket=10min）。
+        //   此前只绑线程池 ⇒ fluent 用**全局默认 client（无任何超时）**，连接被静默回收/丢包时
+        //   socketRead0 无上界阻塞（2026-10-03 实测该池线程 RUNNABLE 卡 114.43s）。
+        //   用长操作池而非普通 60s：上传大文件耗时天然可超 60s，压成 60s 会用超时制造新故障。
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.longExecutor())
+                .use(RemoteConnectionManager.getConntctionService(url));
         Request request = Request.Post(url);
         HttpEntity reqEntity = null;
         try {

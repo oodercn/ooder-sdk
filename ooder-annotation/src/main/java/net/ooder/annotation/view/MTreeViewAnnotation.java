@@ -12,6 +12,7 @@ import java.lang.annotation.*;
 public @interface MTreeViewAnnotation {
     @NotNull
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
     String expression() default "";
 

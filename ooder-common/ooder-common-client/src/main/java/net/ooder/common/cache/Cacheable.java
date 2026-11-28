@@ -24,7 +24,7 @@
  */
 package net.ooder.common.cache;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 /**
  * <p>Title: 常用代码打包</p>

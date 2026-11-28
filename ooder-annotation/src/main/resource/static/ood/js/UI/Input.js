@@ -1,28 +1,6 @@
 ood.Class("ood.UI.Input", ["ood.UI.Widget", "ood.absValue"], {
     Instance: {
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    frame = profile.getSubNode('FRAME'),
-                    border = profile.getSubNode('BORDER'),
-                    box = profile.getSubNode('BOX'),
-                    wrap = profile.getSubNode('WRAP'),
-                    input = profile.getSubNode('INPUT'),
-                    label = profile.getSubNode('LABEL'),
-                    error = profile.getSubNode('ERROR');
-
-                // 应用主题变量
-                root.addClass('input-themed');
-                if (theme === 'dark') {
-                    root.addClass('input-dark');
-                    
-                    // 使用CSS变量定义暗黑模式样式
-                    frame && !frame.isEmpty() && frame.css({
-                        'background-color': 'var(--input-dark-bg)',
-                        'border-color': 'var(--input-dark-border)'
-                    });
+        iniProp: {width: '18em', labelSize: '6em', caption: "输入框"});
                     border && !border.isEmpty() && border.css({
                         'background-color': 'var(--input-dark-bg)',
                         'border-color': 'var(--input-dark-border)'
@@ -145,20 +123,8 @@ ood.Class("ood.UI.Input", ["ood.UI.Widget", "ood.absValue"], {
                 // 保存主题设置
                 localStorage.setItem('input-theme', theme);
             });
-        },
+        }
         
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('input-theme') || 'light';
-        },
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         _setTB: function (type) {
             var profile = this.get(0), p = profile.properties, o, t;
             if (!profile.host || !p.tipsBinder) return;
@@ -689,10 +655,6 @@ ood.Class("ood.UI.Input", ["ood.UI.Widget", "ood.absValue"], {
             }
         },
         DataModel: {
-            selectable: {
-                ini: true,
-                caption: ood.getResText("DataModel.selectable") || "可选"
-            },
             expression: {
                 ini: '',
                 action: function () {
@@ -842,7 +804,7 @@ ood.Class("ood.UI.Input", ["ood.UI.Widget", "ood.absValue"], {
             },
             height: {
                 $spaceunit: 1,
-                ini: 'auto',
+                ini: '1.5em',
                 caption: ood.getResText("DataModel.height") || "高度"
             },
             hAlign: {
@@ -1081,63 +1043,6 @@ ood.Class("ood.UI.Input", ["ood.UI.Widget", "ood.absValue"], {
         _ensureValue: function (profile, value) {
             // ensure return string
             return "" + (ood.isSet(value) ? value : "");
-        },
-        RenderTrigger: function () {
-            var ns = this, p = ns.properties;
-            ood.asyRun(function () {
-                if (ns.box)
-                    ns.boxing()._setTB(1);
-            });
-            ns.getSubNode('WRAP').$firfox2();
-            if (p.readonly)
-                ns.boxing().setReadonly(true, true);
-            if (p.tipsBinder)
-                ns.boxing().setTipsBinder(p.tipsBinder, true);
-            if (p.excelCellId)
-                ns.boxing().notifyExcel();
-            //add event for cut/paste text
-            var ie = ood.browser.ie,
-                src = ns.getSubNode('INPUT').get(0),
-                b = ns.box,
-                f = function (o) {
-                    if (ie && ('propertyName' in o) && o.propertyName != 'value') return;
-                    b._asyCheck(ns, false);
-                };
-            if (ie && src.attachEvent) {
-                src.attachEvent("onpropertychange", f);
-                src.attachEvent("ondrop", f);
-                ns.$ondestory = function () {
-                    var src = this.getSubNode('INPUT').get(0);
-                    if (src) {
-                        src.detachEvent("onpropertychange", f);
-                        src.detachEvent("ondrop", f);
-                    }
-                    src = f = null;
-                }
-            } else {
-                src.addEventListener("input", f, false);
-                src.addEventListener("drop", f, false);
-                //Firefox earlier than version 3.5
-                if (ood.browser.gek)
-                    src.addEventListener("dragdrop", f, false);
-
-                ns.$ondestory = function () {
-                    var src = this.getSubNode('INPUT').get(0);
-                    if (src) {
-                        src.removeEventListener("input", f, false);
-                        src.removeEventListener("drop", f, false);
-                        if (ood.browser.gek)
-                            src.removeEventListener("dragdrop", f, false);
-                    }
-                    src = f = null;
-                }
-            }
-            src = null;
-
-        },
-        LayoutTrigger: function () {
-            var p = this.properties;
-            if (p.mask) this.boxing().setMask(p.mask, true);
         },
         //v=value.substr(0,caret);
         //i=v.lastIndexOf(ms);

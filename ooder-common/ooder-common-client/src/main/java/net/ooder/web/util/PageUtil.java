@@ -14,7 +14,7 @@
  */
 package net.ooder.web.util;
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.config.ErrorListResultModel;
 import net.ooder.config.ListResultModel;
 import net.ooder.context.JDSActionContext;
@@ -73,12 +73,12 @@ public class PageUtil {
                                 if (obj.getClass().equals(fristParam.getParamClass()) || fristParam.getParamClass().isAssignableFrom(obj.getClass())) {
                                     objectSet.add(obj);
                                 } else {
-                                    Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
+                                    Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
                                     objectSet.add(value);
                                 }
                                 for (RequestParamBean paramBean : requestParamBeans) {
                                     if (!fristParam.equals(paramBean)) {
-                                        Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
+                                        Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
                                         objectSet.add(value);
                                     }
                                 }
@@ -124,12 +124,12 @@ public class PageUtil {
                                     if (obj.getClass().equals(fristParam.getParamClass()) || fristParam.getParamClass().isAssignableFrom(obj.getClass())) {
                                         objectSet.add(obj);
                                     } else {
-                                        Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
+                                        Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
                                         objectSet.add(value);
                                     }
                                     for (RequestParamBean paramBean : requestParamBeans) {
                                         if (!fristParam.equals(paramBean)) {
-                                            Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
+                                            Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
                                             objectSet.add(value);
                                         }
                                     }

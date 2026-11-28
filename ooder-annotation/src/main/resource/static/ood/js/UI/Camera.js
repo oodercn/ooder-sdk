@@ -49,12 +49,5 @@ ood.Class("ood.UI.Camera", "ood.UI.Audio",{
                 }
             }
         },
-        RenderTrigger:function(){
-            var prf=this,
-                H5 = prf.getSubNode('H5'),
-                prop = prf.properties,
-                t;
-            if(t=prop.poster)H5.attr("poster",t);
-        }
     }
 });

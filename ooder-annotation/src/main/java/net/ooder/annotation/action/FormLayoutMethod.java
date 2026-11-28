@@ -52,7 +52,44 @@ public enum FormLayoutMethod implements Enumstype {
     adjustLayout("adjustLayout", "响应式布局调整"),
     adjustResponsive("adjustResponsive", "响应式调整"),
     setScreenReaderLabel("setScreenReaderLabel", "设置屏幕阅读器标签", "label"),
-    enableKeyboardNavigation("enableKeyboardNavigation", "启用键盘导航");
+    enableKeyboardNavigation("enableKeyboardNavigation", "启用键盘导航"),
+
+    // FormLayout 特有方法 - 单元格操作
+    getCellData("getCellData", "获取单元格数据", "cellId"),
+    setCellData("setCellData", "设置单元格数据", "cellId", "data"),
+    getCellComponent("getCellComponent", "获取单元格内子组件", "cellId"),
+
+    // FormLayout 特有方法 - 行列操作
+    insertRow("insertRow", "插入行", "index", "count"),
+    removeRow("removeRow", "删除行", "index", "count"),
+    insertCol("insertCol", "插入列", "index", "count"),
+    removeCol("removeCol", "删除列", "index", "count"),
+    moveRow("moveRow", "移动行", "from", "to"),
+    moveCol("moveCol", "移动列", "from", "to"),
+    setRowHeight("setRowHeight", "设置行高", "rowIndex", "height"),
+    setColWidth("setColWidth", "设置列宽", "colIndex", "width"),
+
+    // FormLayout 特有方法 - 合并单元格
+    mergeCells("mergeCells", "合并单元格", "cellRange"),
+    unmergeCells("unmergeCells", "取消合并", "cellRange"),
+
+    // FormLayout 特有方法 - 表单穿透操作
+    getFormValues2("getFormValues", "穿透获取表单值", "dirtiedOnly", "subId", "penetrate"),
+    setFormValues2("setFormValues", "穿透设置表单值", "values", "subId", "penetrate"),
+    getFormElements("getFormElements", "获取表单元素", "dirtiedOnly", "subId", "penetrate"),
+    formClear("formClear", "清空表单", "subId", "penetrate"),
+    formReset("formReset", "重置表单", "subId", "penetrate"),
+
+    // FormLayout 特有方法 - 主题
+    setTheme("setTheme", "设置主题", "theme"),
+    getTheme("getTheme", "获取当前主题"),
+    toggleDarkMode("toggleDarkMode", "切换暗黑模式"),
+
+    // FormLayout 特有方法 - 无障碍
+    enhanceAccessibility("enhanceAccessibility", "增强可访问性支持"),
+
+    // FormLayout 特有方法 - 响应式
+    getBreakpoint("getBreakpoint", "获取当前断点");
 
     private final String type;
     private final String name;

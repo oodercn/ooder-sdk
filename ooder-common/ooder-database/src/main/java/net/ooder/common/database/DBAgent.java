@@ -57,8 +57,11 @@ import net.ooder.annotation.MethodChinaName;
  * <p>Company: raddev.cn</p>
   * @author wenzhang li
  * @version 2.0
+ * @deprecated 已废弃，请使用 Spring JdbcTemplate + {@link net.ooder.aiserver.config.DatabaseDialect} 方言层替代。
+ * 此类使用 TYPE_SCROLL_INSENSITIVE 游标，与 SQLite 不兼容，且架构老旧。
+ * 替代方案：直接使用 {@code org.springframework.jdbc.core.JdbcTemplate} 进行数据库操作。
  */
-
+@Deprecated
 public class DBAgent {
 
     /**
@@ -182,7 +185,8 @@ public class DBAgent {
         PreparedStatement pst = null;
         List inputParams = getParams();
         try {
-            pst = conn.prepareStatement(SQLString, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY);
+            // SQLite 只支持 TYPE_FORWARD_ONLY 游标，使用 TYPE_SCROLL_INSENSITIVE 会报错
+            pst = conn.prepareStatement(SQLString, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
             psSet.add(pst);
 
             Iterator inputParamsIte = inputParams.iterator();
@@ -292,15 +296,19 @@ public class DBAgent {
 
     /**
      * 得到结果集的记录数
+     * 注意：在 TYPE_FORWARD_ONLY 模式下（如 SQLite），调用此方法后游标会移动到末尾，
+     * 后续无法再读取数据。建议在查询时就预先计算行数。
      */
     @MethodChinaName("获取结果集行数")
     public int getRows() {
         if (query_result != null) {
             int i = 0;
             try {
-                query_result.last();
-                i = query_result.getRow();
-                query_result.beforeFirst();
+                // SQLite 只支持 TYPE_FORWARD_ONLY，不能使用 last()/beforeFirst()
+                // 改用遍历计数的方式
+                while (query_result.next()) {
+                    i++;
+                }
             } catch (SQLException e) {
                 log.error("", e);
             }

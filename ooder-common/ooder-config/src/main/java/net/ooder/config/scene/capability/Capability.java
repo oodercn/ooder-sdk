@@ -9,7 +9,7 @@ public interface Capability extends Serializable {
     
     String getCapabilityName();
     
-    CapabilityType getType();
+    CapabilityInteractionType getType();
     
     CapabilityResult execute(CapabilityContext context);
     
@@ -17,7 +17,7 @@ public interface Capability extends Serializable {
     
     CapabilityMetadata getMetadata();
     
-    public enum CapabilityType {
+    public enum CapabilityInteractionType {
         QUERY,
         COMMAND,
         EVENT,

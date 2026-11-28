@@ -1,13 +1,15 @@
 package net.ooder.annotation.view;
 
 import net.ooder.annotation.event.BindMenuItem;
-import net.ooder.annotation.ui.CustomMenuItem;
+import net.ooder.annotation.ui.*;
+import net.ooder.annotation.CustomClass;
 
 import java.lang.annotation.*;
 
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD})
+@CustomClass(viewType = CustomViewType.COMPONENT, moduleType = ModuleViewType.GRIDCONFIG, componentType = ComponentType.TREEGRID)
 public @interface TreeGridViewAnnotation {
 
 

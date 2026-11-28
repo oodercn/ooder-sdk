@@ -17,7 +17,7 @@ package net.ooder.service.org;
 import net.ooder.annotation.EsbBeanAnnotation;
 import net.ooder.common.expression.ParseException;
 import net.ooder.common.expression.function.AbstractFunction;
-import net.ooder.org.Person;
+import net.ooder.core.spi.PersonView;
 import net.ooder.server.JDSClientService;
 import net.ooder.server.JDSServer;
 import net.ooder.server.OrgManagerFactory;
@@ -26,8 +26,8 @@ import net.ooder.server.OrgManagerFactory;
 public class GetCurrPerson extends AbstractFunction {
 
 
-    public Person perform(JDSClientService client) throws ParseException {
-        Person person = null;
+    public PersonView perform(JDSClientService client) throws ParseException {
+        PersonView person = null;
 
         try {
             if (client == null || client.getConnectInfo() == null) {

@@ -1,10 +1,14 @@
 package net.ooder.config;
 
+import com.alibaba.fastjson2.annotation.JSONType;
 import net.ooder.common.JDSException;
 
 import java.util.Collection;
 
+@JSONType(ignores = {"cancelled", "done", "isCancelled", "isDone"})
 public class ListResultModel<T extends Collection> extends ResultModel<T> {
+
+    // 继承ResultModel的@JSONType(ignores)配置，无需自定义ObjectWriter
 
     public Integer size = -1;
 

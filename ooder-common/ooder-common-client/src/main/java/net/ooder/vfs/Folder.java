@@ -1,6 +1,6 @@
 package net.ooder.vfs;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.*;
 import net.ooder.common.FolderState;
 import net.ooder.common.FolderType;
@@ -30,6 +30,13 @@ public interface Folder extends Cacheable {
     String getID();
 
     /**
+     * 设置文件夹标识。
+     * @param id 文件夹标识
+     */
+    @MethodChinaName(cname = "设置文件夹标识", display = false)
+    void setID(String id);
+
+    /**
      * 取得该文件夹所有拥有的文件列表。
      * @return 文件ID集合
      */
@@ -49,6 +56,13 @@ public interface Folder extends Cacheable {
      */
     @MethodChinaName(cname = "取得文件夹资源逻辑地址")
     String getPath();
+
+    /**
+     * 设置文件夹资源逻辑地址。
+     * @param path 文件夹路径
+     */
+    @MethodChinaName(cname = "设置文件夹资源逻辑地址", display = false)
+    void setPath(String path);
 
     /**
      * 取得父文件夹的标识。

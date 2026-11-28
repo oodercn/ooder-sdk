@@ -14,10 +14,11 @@
  */
 package net.ooder.esb.util;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.annotation.EsbObj;
 import net.ooder.annotation.EsbRequest;
+import net.ooder.client.GetJDSClient;
 import net.ooder.client.JDSSessionFactory;
 import net.ooder.common.*;
 import net.ooder.common.cache.CacheManagerFactory;
@@ -78,14 +79,110 @@ public class EsbFactory {
         try {
             if (!init) {
                 loadStaticAllData(true);
+                // ★ 2026-10-07(4-B-7 事后修复)：在生成 ESB context root 接口**之前**预注册
+                //   GetJDSClient（@EsbBeanAnnotation(id="JDSC", expressionArr="GetJDSClient()")）。
+                //
+                //   根因：getEsbContext() 用 InterfaceMaker 按 EsbBeanFactory.loadAllServiceBean()
+                //        （= expressionTempBeanList）一次性生成接口并**永久缓存**（if contextClass==null）。
+                //        本部署 application.properties 为 `ooder.path=`（空）+ `ooder.esb.manual-register=true`，
+                //        自动扫描关闭 ⇒ 若 JDSC 仅在运行时由 StudioBpmClientProvider.registerService() 事后补注册，
+                //        接口里就没有 GetJDSClient() 方法 ⇒ MVEL 求值 `GetJDSClient()` 抛 PropertyAccessException
+                //        ⇒ 系统级 WorkflowClientService 建不出来 ⇒ RemoteWorkflowBridge.newProcess 返回 null
+                //        ⇒ 该财务流程无法启动。
+                //   注：returntype 由 SpringMVCTempLoadProxy 取自 expressionArr 去括号 = "GetJDSClient"，
+                //        而 addSignature 以 returntype 为方法名 ⇒ 预注册后接口即含该无参方法，MVEL 可解析。
+                ensureCoreEsbBeans();
                 EsbFactory.getEsbContext();
+                verifyCoreEsbBeans();
                 init = true;
             }
 
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // ★ 2026-09-15 健壮性修复(P0): 原仅 catch(Exception) —— 类解析失败抛的是
+            //   NoClassDefFoundError 这类 Error，会逃逸出 initBus 并冒泡到业务调用栈
+            //   （EsbUtil.parExpression → 业务流程），使 ESB 首次 par() 直接失败。
+            //   此处必须吞掉并记录，避免单个 bean 的类解析问题演变为全局 ESB 不可用。
+            logger.warn("[EsbFactory] initBus 失败(已降级, 后续 par 将重试): "
+                + e.getClass().getSimpleName() + ": " + e.getMessage());
             e.printStackTrace();
         }
 
+    }
+
+    /**
+     * 预注册 ESB 核心表达式 bean（当前仅 GetJDSClient/JDSC）。
+     *
+     * <p>必须在 {@link #getEsbContext()} 首次调用之前执行 —— 否则生成的接口里不会有对应方法。</p>
+     * <p>失败不抛出：ESB 降级为"缺该方法"，不能因此让整个 ESB 初始化失败。</p>
+     */
+    private static void ensureCoreEsbBeans() {
+        try {
+            Object bean = EsbBeanFactory.getInstance().registerService(GetJDSClient.class);
+            // 说明：registerService 的返回值只表示"能否按默认查找命中"，**不等价于入表结果**
+            //   —— 实测该调用常返回 null，但 bean 已写入 EsbBeanFactory（idMap / expressionTempBeanList），
+            //      接口随即生成出 GetJDSClient()。故此处不作为失败判据，
+            //      真实判据见 verifyCoreEsbBeans()（接口生成后是否含该方法）。
+            logger.info("[EsbFactory] 预注册 ESB bean: GetJDSClient/JDSC（默认查找命中="
+                    + (bean != null) + "，最终以接口校验为准）");
+        } catch (Throwable t) {
+            logger.warn("[EsbFactory] 预注册 ESB bean 异常(已忽略): "
+                    + t.getClass().getSimpleName() + ": " + t.getMessage());
+        }
+
+        // ★ 2026-11-02（T-M1-05 / 方案 A）：预注册 skillsEngine/DataEngine。
+        //   背景：本部署 ooder.esb.manual-register=true 且 ooder.path 为空 ⇒ ESB 自动扫描关闭；
+        //   ensureCoreEsbBeans 只补了 JDSC，导致 CtWorkflowClientServiceImpl.initEngines 的
+        //   EsbUtil.parExpression("$skillsEngine", DataEngine.class) 失败（CGLIB/MVEL:
+        //   could not access: $skillsEngine）⇒ StudioBpmClientProvider 建不出客户端 ⇒
+        //   新流程定义无法注册到 BPM、newProcess 报 "can't found the Process Definition"。
+        //   必须在 getEsbContext() 首次生成接口前注册，否则接口缓存后不再补方法。
+        try {
+            Class<?> dataEngineCls = Class.forName("net.ooder.domain.bpm.bean.DataEngine");
+            Object bean = EsbBeanFactory.getInstance().registerService(dataEngineCls);
+            logger.info("[EsbFactory] 预注册 ESB bean: DataEngine/skillsEngine（默认查找命中="
+                    + (bean != null) + "，最终以接口校验为准）");
+        } catch (Throwable t) {
+            logger.warn("[EsbFactory] 预注册 skillsEngine 异常(已忽略): "
+                    + t.getClass().getSimpleName() + ": " + t.getMessage());
+        }
+
+        try {
+            Class<?> fileEngineCls = Class.forName("net.ooder.domain.bpm.bean.FileEngine");
+            Object bean = EsbBeanFactory.getInstance().registerService(fileEngineCls);
+            logger.info("[EsbFactory] 预注册 ESB bean: FileEngine/vfsFileEngine（默认查找命中="
+                    + (bean != null) + "，最终以接口校验为准）");
+        } catch (Throwable t) {
+            logger.warn("[EsbFactory] 预注册 vfsFileEngine 异常(已忽略): "
+                    + t.getClass().getSimpleName() + ": " + t.getMessage());
+        }
+    }
+
+    /**
+     * 校验 ESB context root 接口是否已包含 GetJDSClient/JDSC —— 预注册的**真实成功判据**。
+     */
+    private static void verifyCoreEsbBeans() {
+        try {
+            if (getESBMethod("JDSC") != null) {
+                logger.info("[EsbFactory] ESB context 已含 GetJDSClient/JDSC 方法 ✓（系统级 JDSClient 可用）");
+            } else {
+                logger.warn("[EsbFactory] ESB context 缺少 GetJDSClient/JDSC 方法 —— "
+                        + "系统级 WorkflowClientService 可能不可用（财务流程启动会失败）");
+            }
+            if (getESBMethod("skillsEngine") != null) {
+                logger.info("[EsbFactory] ESB context 已含 skillsEngine/DataEngine 方法 ✓（BPM 数据引擎可用）");
+            } else {
+                logger.warn("[EsbFactory] ESB context 缺少 skillsEngine/DataEngine 方法 —— "
+                        + "CtWorkflowClientServiceImpl 可能初始化失败");
+            }
+            if (getESBMethod("vfsFileEngine") != null) {
+                logger.info("[EsbFactory] ESB context 已含 vfsFileEngine/FileEngine 方法 ✓（BPM 文件引擎可用）");
+            } else {
+                logger.warn("[EsbFactory] ESB context 缺少 vfsFileEngine/FileEngine 方法 —— "
+                        + "CtWorkflowClientServiceImpl 可能初始化失败");
+            }
+        } catch (Throwable t) {
+            logger.warn("[EsbFactory] ESB context 校验异常(已忽略): " + t);
+        }
     }
 
     public synchronized static void reload() {
@@ -156,6 +253,10 @@ public class EsbFactory {
 
         T object = null;
         ExpressionTempBean bean = EsbBeanFactory.getInstance().getDefaultServiceBean(clazz);
+        if (bean == null) {
+            bean = EsbBeanFactory.getInstance().registerService(clazz);
+        }
+
         if (bean != null) {
             String expression = EsbBeanFactory.getInstance().getDefaultServiceBean(clazz).getId();
             object = par(EsbKey + expression, clazz);
@@ -212,23 +313,26 @@ public class EsbFactory {
 
 
     static JDSClientService getCurrJDSClient() {
-        JDSContext context = JDSActionContext.getActionContext();
-        JDSSessionFactory factory = new JDSSessionFactory(context);
-        ConfigCode configCode = JDSActionContext.getActionContext().getConfigCode();
-        String sessionId = JDSActionContext.getActionContext().getSessionId();
-        JDSClientService client = null;
-        try {
-            client = factory.getClientService(configCode);
-        } catch (Exception e) {
-
-        }
-
-        if (client == null && sessionId != null) {
+        JDSClientService client = JDSActionContext.getActionContext().Par(JDSClientService.class);
+        if (client == null) {
+            JDSContext context = JDSActionContext.getActionContext();
+            JDSSessionFactory factory = new JDSSessionFactory(context);
+            ConfigCode configCode = JDSActionContext.getActionContext().getConfigCode();
+            String sessionId = JDSActionContext.getActionContext().getSessionId();
             try {
-                client = factory.getJDSClientBySessionId(sessionId, configCode);
-            } catch (JDSException e) {
+                client = factory.getClientService(configCode);
+            } catch (Exception e) {
+
+            }
+
+            if (client == null && sessionId != null) {
+                try {
+                    client = factory.getJDSClientBySessionId(sessionId, configCode);
+                } catch (JDSException e) {
+                }
             }
         }
+
         return client;
     }
 
@@ -270,12 +374,25 @@ public class EsbFactory {
                     stack.push(par(param));
                 }
                 function.run(stack);
-                returnObject = stack.pop();
+                if (stack.size() > 0) {
+                    returnObject = stack.pop();
+                }
+
             } catch (Throwable e) {
                 logger.error("ParseExpressionException:", e);
                 e.printStackTrace();
             }
 
+        }
+        // ★ 2026-10-25（B/C 分层）：bean 定义迁到 B 接口后，实现类可能不在 ESB 的
+        //   function 注册表里（表达式按类简单名解析）⇒ 按注解 clazz 直接反射无参构造。
+        //   顺序仍是 function 优先，零行为变化；仅补“定义/实现分离”这一条新路径。
+        if (returnObject == null && function == null && clazz != null) {
+            try {
+                returnObject = clazz.getDeclaredConstructor().newInstance();
+            } catch (Throwable ignore) {
+                // 无无参构造/非具体类：保持原返回 null 的语义
+            }
         }
         return returnObject;
     }
@@ -329,12 +446,22 @@ public class EsbFactory {
                     break;
                 case Server:
                     String serverUrl = bean.getServerUrl();
+                    // ★ 集群归一(E2): 注册中心按 beanId 分路解析动态地址（数据源=E1 派生桥的在线节点）。
+                    //   位于 bean 静态 serverUrl 之后、全局兜底之前——bean 自带地址优先，
+                    //   注册表命中则替代此前"全局 user.serverUrl 打穿三路"的行为；未命中回退既有逻辑。
+                    if (serverUrl == null || serverUrl.equals("")) {
+                        String resolved = net.ooder.cluster.registry.ServiceAddressRegistry.resolve(bean.getId());
+                        if (resolved != null && !resolved.isEmpty()) {
+                            serverUrl = resolved;
+                        }
+                    }
                     if (serverUrl == null || serverUrl.equals("")) {
                         serverUrl = JDSConfig.getValue(bean.getId() + "." + "serverUrl");
                     }
                     if (serverUrl == null || serverUrl.equals("")) {
-                        serverUrl = JDSConfig.getValue("serverUrl");
+                        serverUrl = JDSConfig.getValue("user.serverUrl");
                     }
+                    logger.debug("[EsbFactory] Server bean: id=" + bean.getId() + ", clazz=" + bean.getClazz() + ", serverUrl=" + serverUrl + ", tokenType=" + bean.getTokenType());
                     if (serverUrl != null && !serverUrl.equals("")) {
                         try {
                             switch (bean.getTokenType()) {
@@ -475,12 +602,24 @@ public class EsbFactory {
      * @return
      */
     public static <T> T par(String expression, Map context, Object source, Class<T> clazz) {
+        if (clazz != null && (clazz.equals(boolean.class) || clazz.equals(Boolean.class))) {
+            if (expression != null) {
+                if (expression.equals("yes") || expression.equals("true")) {
+                    return (T) Boolean.valueOf(true);
+                } else if (expression.equals("no") || expression.equals("false")) {
+                    return (T) Boolean.valueOf(false);
+                }
+            }
+        }
+
         T o = null;
         StaticBean root = creatStaticBean(false);
         root.setSource(source);
         if (context == null || context.isEmpty()) {
             context = new HashMap();
         }
+
+
         String parsedExpression = macrosExpression(expression, null);
         final ParserContext ctx = getParserContext();
         ExpressionCompiler compiler = new ExpressionCompiler(parsedExpression, ctx);

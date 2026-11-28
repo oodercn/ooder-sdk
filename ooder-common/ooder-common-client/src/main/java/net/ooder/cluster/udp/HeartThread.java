@@ -14,9 +14,8 @@
  */
 package net.ooder.cluster.udp;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.config.JDSConfig;
 import net.ooder.jds.core.User;
 import net.ooder.server.JDSServer;
@@ -35,12 +34,6 @@ public class HeartThread implements Runnable {
     private User user;
 
     Long lastHeartTime;
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
-
 
     public void setLastTime(final Long lastHeartTime) {
         this.lastHeartTime = lastHeartTime;
@@ -82,7 +75,7 @@ public class HeartThread implements Runnable {
                         heardInfo.setSystemCode(user.getSystemCode());
                         heardInfo.setUserid(user.getId());
 
-                        final String hertStr = JSONObject.toJSON(heardInfo).toString();
+                        final String hertStr = JSON.toJSON(heardInfo).toString();
                         final DatagramPacket hp = new DatagramPacket(URLEncoder.encode(hertStr).getBytes(), URLEncoder.encode(hertStr).length(), InetAddress.getByName(url.getHost()), user.getUdpPort());
                         //logger.info("heard start "+url.getHost()+":"+user.getUdpPort());
                         // logger.info("heard start "+hertStr);

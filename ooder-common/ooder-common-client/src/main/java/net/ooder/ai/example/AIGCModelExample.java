@@ -16,6 +16,8 @@ package net.ooder.ai.example;
 
 import net.ooder.ai.bean.AIGCModelBean;
 import net.ooder.annotation.AIGCModel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * AIGC模型服务示例，展示AIGCModel注解的使用
@@ -30,6 +32,7 @@ import net.ooder.annotation.AIGCModel;
     maxTokens = 8192
 )
 public class AIGCModelExample {
+    private static final Logger log = LoggerFactory.getLogger(AIGCModelExample.class);
     public static void main(String[] args) {
         // 创建AIGCModelBean实例
         AIGCModelBean modelBean = new AIGCModelBean();
@@ -43,6 +46,6 @@ public class AIGCModelExample {
 
         // 转换为注解字符串
         String annotationStr = modelBean.toAnnotationStr();
-        System.out.println("AIGCModel注解字符串: " + annotationStr);
+        log.info("AIGCModel注解字符串: {}", annotationStr);
     }
 }

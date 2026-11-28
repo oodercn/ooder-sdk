@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
@@ -25,7 +25,17 @@ public enum CustomGalleryAction implements ActionType, CustomAction, Enumstype {
 
     LOADMENU("装载菜单", "true", false),
 
-    FLAGCLICK("点击下标", "true", true);
+    FLAGCLICK("点击下标", "true", true),
+
+    ADDITEM("添加项", "true", true),
+
+    UPDATEITEM("更新项", "true", false),
+
+    SELECT("选中项", "true", false),
+
+    GETSELECTED("获取选中", "true", true),
+
+    SETCOLUMNS("设置列数", "true", false);
 
     private String desc;
     @JSONField(name = "type")

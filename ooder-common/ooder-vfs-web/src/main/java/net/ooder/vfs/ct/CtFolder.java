@@ -1,6 +1,6 @@
 package net.ooder.vfs.ct;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import  net.ooder.common.FolderState;
 import  net.ooder.common.FolderType;
 import  net.ooder.common.JDSException;
@@ -9,6 +9,7 @@ import  net.ooder.vfs.FileInfo;
 import  net.ooder.vfs.Folder;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class CtFolder implements Folder {
 
@@ -45,12 +46,12 @@ public class CtFolder implements Folder {
     public Integer recycle = 0;
 
     // 文件
-    private Set<String> fileIdList;
+    private volatile Set<String> fileIdList;
 
     // 子文件夹
 
 
-    private Set<String> childIdList;
+    private volatile Set<String> childIdList;
 
     public void setUpdateTime(Long updateTime) {
         this.updateTime = updateTime;
@@ -70,8 +71,17 @@ public class CtFolder implements Folder {
         this.createTime = folder.getCreateTime();
         this.index = folder.getIndex();
         this.updateTime = folder.getUpdateTime();
-        this.fileIdList = folder.getFileIdList();
-        this.childIdList = folder.getChildrenIdList();
+        // 创建新的集合，避免引用不可修改的集合（如 Collections.emptySet()）
+        Set<String> srcFileIdList = folder.getFileIdList();
+        this.fileIdList = (srcFileIdList != null) ? ConcurrentHashMap.newKeySet() : null;
+        if (this.fileIdList != null) {
+            this.fileIdList.addAll(srcFileIdList);
+        }
+        Set<String> srcChildIdList = folder.getChildrenIdList();
+        this.childIdList = (srcChildIdList != null) ? ConcurrentHashMap.newKeySet() : null;
+        if (this.childIdList != null) {
+            this.childIdList.addAll(srcChildIdList);
+        }
         this.recycle = folder.getRecycle();
         this.systemCode = folder.getSystemCode();
     }
@@ -79,6 +89,11 @@ public class CtFolder implements Folder {
     @Override
     public String getID() {
         return ID;
+    }
+
+    @Override
+    public void setID(String id) {
+        this.ID = id;
     }
 
     @Override
@@ -94,6 +109,11 @@ public class CtFolder implements Folder {
     @Override
     public String getPath() {
         return path;
+    }
+
+    @Override
+    public void setPath(String path) {
+        this.path = path;
     }
 
     @Override
@@ -243,14 +263,45 @@ public class CtFolder implements Folder {
 
 
     @JSONField(serialize = false)
-    private Set<String> getChildIdsRecursivelyList(Set<String> recursiveChildIdList, Folder folder) {
-        if (!folder.getChildrenIdList().isEmpty()) {
-            List<Folder> folderList = folder.getChildrenList();
-            for (int i = 0; i < folderList.size(); i++) {
-                recursiveChildIdList.add(folderList.get(i).getID());
-                // 递归子文件夹
-                recursiveChildIdList = getChildIdsRecursivelyList(recursiveChildIdList, folderList.get(i));
+    public Set<String> getChildIdsRecursivelyList(Set<String> recursiveChildIdList, Folder folder) {
+        return getChildIdsRecursivelyList(recursiveChildIdList, folder, new HashSet<String>());
+    }
+
+    /**
+     * ★ 2026-10-04：带**环保护**的递归实现（原实现无 visited 集合，属真缺陷）。
+     *
+     * <p>原代码两个问题：</p>
+     * <ol>
+     *   <li><b>无环保护</b>：若父子关系出现环（脏数据、或并发改名期间的中间态），
+     *       递归永不收敛 ⇒ {@code StackOverflowError}，且每一层都经
+     *       {@link #getChildrenList()} → {@code loadFolers} **落一次远端**
+     *       （放大成远端目录枚举风暴）；</li>
+     *   <li><b>空指针</b>：直接 {@code folder.getChildrenIdList().isEmpty()}，
+     *       {@code childIdList} 为 null 时 NPE（构造器允许该字段为 null，见 L80-84）。</li>
+     * </ol>
+     * <p>语义保持：仍为**深度优先 + 先序**收集子目录 ID，输入集合原地累积并原样返回；
+     * 仅新增"同一 folder 只展开一次"的去重，正常树形结构下结果不变。</p>
+     */
+    private Set<String> getChildIdsRecursivelyList(Set<String> recursiveChildIdList, Folder folder, Set<String> visited) {
+        if (folder == null || recursiveChildIdList == null) {
+            return recursiveChildIdList;
+        }
+        if (!visited.add(folder.getID())) {
+            return recursiveChildIdList;
+        }
+        Set<String> childIds = folder.getChildrenIdList();
+        if (childIds == null || childIds.isEmpty()) {
+            return recursiveChildIdList;
+        }
+        List<Folder> folderList = folder.getChildrenList();
+        for (int i = 0; i < folderList.size(); i++) {
+            Folder child = folderList.get(i);
+            if (child == null) {
+                continue;
             }
+            recursiveChildIdList.add(child.getID());
+            // 递归子文件夹
+            getChildIdsRecursivelyList(recursiveChildIdList, child, visited);
         }
         return recursiveChildIdList;
     }
@@ -379,11 +430,25 @@ public class CtFolder implements Folder {
     public FileInfo createFile(String name, String description, String createPersonId) {
         FileInfo fileInfo = null;
         try {
-            fileInfo = CtVfsFactory.getCtVfsService().createFile(this.getPath(), name, description);
-            this.fileIdList.add(fileInfo.getID());
+            CtVfsService vfsService = CtVfsFactory.getCtVfsService();
+            if (vfsService == null) {
+                throw new JDSException("VFS Service is not initialized. Cannot create file: " + name);
+            }
+            fileInfo = vfsService.createFile(this.getPath(), name, description);
+            if (fileInfo == null) {
+                throw new JDSException("Failed to create file: " + name + " at path: " + this.getPath() + 
+                    ". VFS service returned null. Please check if the VFS server is running and accessible.");
+            }
+            String fileId = fileInfo.getID();
+            if (fileId != null) {
+                if (this.fileIdList == null) {
+                    this.fileIdList = ConcurrentHashMap.newKeySet();
+                }
+                this.fileIdList.add(fileId);
+            }
         } catch (JDSException e) {
-
             e.printStackTrace();
+            throw new RuntimeException("Error creating file: " + name + " at path: " + this.getPath(), e);
         }
         return fileInfo;
     }
@@ -402,28 +467,33 @@ public class CtFolder implements Folder {
         Folder folder = null;
         name = CnToSpell.getFullSpell(name);
         try {
-            List<Folder> childlist = this.getChildrenList();
-
-            List<String> childNamelist = new ArrayList<String>();
-
-            for (Folder cfolder : childlist) {
-                childNamelist.add(cfolder.getName());
+            // ★ 2026-09-27 VFS 性能修复：删除 getChildrenList 冗余调用。
+            //   原 childNamelist/hasName 仅被下方注释掉的改名块引用（返回值无任何消费方），
+            //   但每次 createChildFolder 都会远程拉取父目录全部子节点——对 form/myspace/BPM
+            //   根（2807+ 子目录）单次 newProcess 即产生 ~3s 固定开销（线程栈实证：
+            //   getChildrenList → loadFolers → getFolderById → RemoteResultModel.get 阻塞）；
+            //   且该前缀属于 Tier-3 缓存跳过名单（DEFAULT_CACHE_SKIP_PREFIXES），客户端永不缓存，
+            //   每次必回源。mkDir 本身幂等，删除此调用无任何行为变化。
+            CtVfsService vfsService = CtVfsFactory.getCtVfsService();
+            if (vfsService == null) {
+                throw new JDSException("VFS Service is not initialized. Cannot create folder: " + name);
             }
-            boolean hasName = false;
-//
-//            while(childNamelist.contains(name)){
-//                name=name+"-"+1;
-//                descrition=descrition+"-"+1;
-//            }
-
-
-            folder = CtVfsFactory.getCtVfsService().mkDir(this.getPath() + name, description, FolderType.folder);
-            this.childIdList.add(folder.getID());
-
+            folder = vfsService.mkDir(this.getPath() + name, description, FolderType.folder);
+            if (folder == null) {
+                throw new JDSException("Failed to create folder: " + name + " at path: " + this.getPath() + 
+                    ". VFS service returned null. Please check if the VFS server is running and accessible.");
+            }
+            String folderId = folder.getID();
+            if (folderId != null) {
+                if (this.childIdList == null) {
+                    this.childIdList = ConcurrentHashMap.newKeySet();
+                }
+                this.childIdList.add(folderId);
+            }
 
         } catch (JDSException e) {
-
             e.printStackTrace();
+            throw new RuntimeException("Error creating folder: " + name + " at path: " + this.getPath(), e);
         }
         return folder;
 

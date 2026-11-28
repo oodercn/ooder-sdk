@@ -23,6 +23,9 @@
  */
 package net.ooder.common.util;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileReader;
@@ -55,6 +58,7 @@ import org.w3c.dom.NodeList;
  * @version 1.0
  */
 public class XMLUtility {
+	private static final Logger log = LoggerFactory.getLogger(XMLUtility.class);
 	static DocumentBuilderFactory factory;
 	static DocumentBuilder builder;
 	//初始化DocumentBuilder
@@ -170,7 +174,7 @@ public class XMLUtility {
 			in.close();
 			return doc;
 		} catch (Exception e) {
-			System.err.println("读取流程控制文件错误 in ProcessManager::readXMLDoc();");
+			log.error("读取流程控制文件错误 in ProcessManager::readXMLDoc();");
 			e.printStackTrace();
 			return null;
 		}

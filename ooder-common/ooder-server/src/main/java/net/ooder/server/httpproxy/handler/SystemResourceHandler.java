@@ -47,9 +47,13 @@ public class SystemResourceHandler extends AbstractHandler implements Handler {
 
         String mimeType = getMimeType(resource);
 
-        File file = new File(JDSUtil.getJdsRealPath() + resource);
+        String fsResource = resource;
+        if (!File.separator.equals("/")) {
+            fsResource = resource.replace("/", File.separator);
+        }
+        File file = new File(JDSUtil.getJdsRealPath() + fsResource);
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + "ood/" + resource);
+            file = new File(JDSUtil.getJdsRealPath() + File.separator + "ood" + File.separator + fsResource);
         }
 
         if (mimeType == null) {

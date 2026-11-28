@@ -13,6 +13,7 @@ import java.lang.annotation.*;
 public @interface PopTreeViewAnnotation {
     @NotNull
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
     String expression() default "";
 

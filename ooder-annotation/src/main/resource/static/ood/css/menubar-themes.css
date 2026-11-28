@@ -1,155 +1,138 @@
 /* MenuBar Theme Variables */
-:root {
-  --menubar-item-height: 2.5em;
-  --menubar-font-size: 1em;
-  --menubar-icon-size: 1.2em;
-  --menubar-transition: 0.2s ease;
-  --menubar-radius: 4px;
-  --menubar-shadow-sm: 0 2px 5px rgba(0,0,0,0.1);
-  --menubar-shadow-md: 0 4px 12px rgba(0,0,0,0.3);
-}
+/* 变量定义在 theme-vars.css 中，此处仅定义样式规则 */
 
 /* Light Theme */
 .menubar-light {
-  --menubar-bg: var(--light-bg-card);
-  --menubar-border: var(--light-border);
-  --menubar-text: var(--light-text);
-  --menubar-primary: var(--light-primary);
-  --menubar-text-inverse: white;
-  --menubar-icon: var(--light-primary);
-  --menubar-bg-hover: var(--light-bg-hover);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-text-inverse: #fff;
 }
 
 /* Dark Theme */
 .menubar-dark {
-  --menubar-bg: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
-  --menubar-border: #30363d;
-  --menubar-text: #e6edf3;
-  --menubar-primary: #238636;
-  --menubar-primary-dark: #1f7a30;
-  --menubar-text-inverse: white;
-  --menubar-icon: #8b949e;
-  --menubar-bg-hover: rgba(240,246,252,0.1);
+    --ood-menubar-bg: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-text-inverse: #fff;
+    --ood-menubar-icon-color: var(--ood-text-muted);
 }
 
 /* Moonify Theme */
 .menubar-moonify {
-  --menubar-bg: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
-  --menubar-border: #4a5568;
-  --menubar-text: #e2e8f0;
-  --menubar-primary: #81e6d9;
-  --menubar-primary-dark: #4fd1c5;
-  --menubar-text-inverse: #1a202c;
-  --menubar-icon: #a0aec0;
+    --ood-menubar-bg: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-text-inverse: var(--ood-bg);
+    --ood-menubar-icon-color: var(--ood-text-muted);
 }
 
 /* Light Blue Theme */
 .menubar-lightblue {
-  --menubar-bg: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
-  --menubar-border: #4299e1;
-  --menubar-text: #2d3748;
-  --menubar-primary: #3182ce;
-  --menubar-primary-dark: #2b6cb0;
-  --menubar-text-inverse: white;
-  --menubar-icon: #4a5568;
+    --ood-menubar-bg: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-text-inverse: #fff;
+    --ood-menubar-icon-color: var(--ood-text-muted);
 }
 
 /* Dark Blue Theme */
 .menubar-darkblue {
-  --menubar-bg: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
-  --menubar-border: #2b6cb0;
-  --menubar-text: #e2e8f0;
-  --menubar-primary: #4299e1;
-  --menubar-primary-dark: #3182ce;
-  --menubar-text-inverse: #1a202c;
-  --menubar-icon: #90cdf4;
+    --ood-menubar-bg: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-text-inverse: var(--ood-bg);
+    --ood-menubar-icon-color: var(--ood-text-muted);
 }
 
 /* High Contrast Theme */
 .menubar-hc {
-  --menubar-bg: var(--hc-bg);
-  --menubar-border: var(--hc-border);
-  --menubar-text: var(--hc-text);
-  --menubar-primary: var(--hc-primary);
-  --menubar-text-inverse: var(--hc-bg);
-  --menubar-icon: var(--hc-primary);
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-text-inverse: var(--ood-bg);
+    --ood-menubar-icon-color: var(--ood-primary);
 }
 
 /* Base Styles */
 .ood-uibar {
-  background: var(--menubar-bg);
-  border-color: var(--menubar-border);
-  box-shadow: var(--menubar-shadow-sm);
-  transition: all var(--menubar-transition);
+    background: var(--ood-menubar-bg);
+    border-color: var(--ood-menubar-border-color);
+    border-width: var(--ood-menubar-border-width);
+    border-style: solid;
+    border-radius: var(--ood-menubar-border-radius);
+    box-shadow: var(--ood-menubar-shadow-sm);
+    transition: all var(--ood-menubar-transition);
+    padding: var(--ood-menubar-padding);
 }
 
 .ood-uimenu {
-  background: transparent;
-  color: var(--menubar-text);
-  border-radius: var(--menubar-radius);
-  transition: all var(--menubar-transition);
-  padding: 0.5em 1em;
-  margin: 0.25em 0;
-  box-sizing: content-box;
+    background: transparent;
+    color: var(--ood-menubar-text);
+    border-radius: var(--ood-menubar-border-radius);
+    transition: all var(--ood-menubar-transition);
+    padding: var(--ood-menubar-item-padding);
+    margin: var(--ood-menubar-item-gap) 0;
+    height: var(--ood-menubar-item-height);
+    font-size: var(--ood-menubar-font-size);
+    box-sizing: content-box;
 }
 
 .ood-uimenu:hover,
 .ood-ui-item-hover {
-  background: var(--menubar-primary);
-  color: var(--menubar-text-inverse);
-  transform: translateY(-1px);
+    background: var(--ood-menubar-primary);
+    color: var(--ood-menubar-text-inverse);
+    transform: translateY(-1px);
 }
 
 .ood-ui-item-checked {
-  background: var(--menubar-primary-dark);
-  color: var(--menubar-text-inverse);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    background: var(--ood-menubar-primary-dark);
+    color: var(--ood-menubar-text-inverse);
+    box-shadow: 0 1px 3px var(--ood-menubar-shadow-md);
 }
 
 .ood-uicaption {
-  color: var(--menubar-text);
-  font-weight: 500;
-  transition: all var(--menubar-transition);
+    color: var(--ood-menubar-text);
+    font-weight: var(--ood-menubar-font-weight);
+    font-size: var(--ood-menubar-font-size);
+    transition: all var(--ood-menubar-transition);
 }
 
 .ood-uimenu:hover .ood-uicaption,
 .ood-ui-item-hover .ood-uicaption,
 .ood-ui-item-checked .ood-uicaption {
-  color: var(--menubar-text-inverse);
+    color: var(--ood-menubar-text-inverse);
 }
 
 .oodcon {
-  color: var(--menubar-icon);
-  transition: color var(--menubar-transition);
+    color: var(--ood-menubar-icon-color);
+    font-size: var(--ood-menubar-icon-size);
+    transition: color var(--ood-menubar-transition);
 }
 
 .ood-uimenu:hover .oodcon,
 .ood-ui-item-hover .oodcon,
 .ood-ui-item-checked .oodcon {
-  color: var(--menubar-text-inverse);
+    color: var(--ood-menubar-text-inverse);
 }
 
 /* PopMenu Styles */
 .menubar-dark .ood-popmenu {
-  min-width: 200px;
-  padding: 0.5em 0;
-  background: #161b22;
-  border-radius: 6px;
-  box-shadow: var(--menubar-shadow-md);
+    min-width: var(--ood-menubar-popmenu-min-width);
+    padding: var(--ood-menubar-popmenu-padding);
+    background: var(--ood-bg-light);
+    border-radius: var(--ood-menubar-popmenu-radius);
+    box-shadow: var(--ood-menubar-shadow-md);
 }
 
 .menubar-dark .ood-popmenu .ood-uimenu {
-  padding: 0.5em 1em;
-  margin: 0.25em 0;
-  line-height: 1.5;
+    padding: var(--ood-menubar-item-padding);
+    margin: var(--ood-menubar-item-gap) 0;
+    line-height: 1.5;
 }
 
 /* Responsive Adjustments */
 .menubar-mobile .ood-uimenu {
-  margin: 0 0.125em;
-  padding: 0.3em 0.6em;
+    margin: 0 0.125em;
+    padding: 0.3em 0.6em;
 }
 
 .menubar-tiny .oodcon {
-  display: none;
+    display: none;
 }

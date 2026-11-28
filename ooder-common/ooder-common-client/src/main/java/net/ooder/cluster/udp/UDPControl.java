@@ -14,7 +14,7 @@
  */
 package net.ooder.cluster.udp;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.jds.core.User;
 
 import java.net.DatagramPacket;

@@ -1,7 +1,7 @@
 package net.ooder.server.udp;
 
 import net.ooder.common.JDSException;
-import net.ooder.server.JDSUDPServer;
+import net.ooder.server.udp.JDSUDPServer;
 
 import java.io.IOException;
 import java.net.DatagramPacket;

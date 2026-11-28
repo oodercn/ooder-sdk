@@ -15,9 +15,13 @@ public @interface DialogBtnAnnotation {
 
     boolean maxBtn() default true;
 
+    boolean restoreBtn() default true;
+
     boolean refreshBtn() default true;
 
     boolean infoBtn() default false;
+
+    boolean optBtn() default false;
 
     boolean pinBtn() default false;
 

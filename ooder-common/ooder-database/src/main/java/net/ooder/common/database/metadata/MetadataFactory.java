@@ -58,6 +58,10 @@ public class MetadataFactory {
 
     static Map<String, MetadataFactory> factoryMap = new HashMap<>();
 
+    public static java.util.Set<String> getFactoryKeys() {
+        return factoryMap.keySet();
+    }
+
     DbManager dbManager;
 
 
@@ -338,6 +342,8 @@ public class MetadataFactory {
                         col.setColType(ma.dbType());
                         col.setCnname(ma.cnName());
                         col.setLength(ma.length());
+                        // ★ 2026-11-18：DECIMAL 小数位随注解下发（否则 DDL 为 DECIMAL(18) 截断小数）
+                        col.setFractions(ma.fractions());
                         col.setCanNull(ma.isNull());
                         col.setEnums(ma.enums());
                         col.setEnumClass(ma.enumClass());
@@ -383,6 +389,7 @@ public class MetadataFactory {
                                 col.setEnums(ma.enums());
                                 col.setEnumClass(ma.enumClass());
                                 col.setLength(ma.length());
+                                col.setFractions(ma.fractions());
                                 col.setCanNull(ma.isNull());
                                 col.setUrl(info.getUrl());
                                 MethodChinaName mcn = AnnotationUtil.getMethodAnnotation(method, MethodChinaName.class);
@@ -658,7 +665,9 @@ public class MetadataFactory {
 
                 } else {
 
-                    ResultSet rs = dbmd.getTables(null, schem.toUpperCase(), names, type);
+                    // ★ 修复：SQLite 等无用户概念的数据库，dbmd.getUserName() 返回 null，需处理
+                    String schemaPattern = (schem != null) ? schem.toUpperCase() : null;
+                    ResultSet rs = dbmd.getTables(null, schemaPattern, names, type);
 
                     while (rs.next()) {
                         TableInfo info = new TableInfo();
@@ -832,7 +841,9 @@ public class MetadataFactory {
             DatabaseMetaData dbmd = conn.getMetaData();
             String schema = dbmd.getUserName();
 
-            ResultSet rs = dbmd.getTables(null, schema.toUpperCase(), tableName, new String[]{"TABLE"});
+            // ★ 修复：SQLite 等无用户概念的数据库，dbmd.getUserName() 返回 null，需处理
+            String schemaPattern = (schema != null) ? schema.toUpperCase() : null;
+            ResultSet rs = dbmd.getTables(null, schemaPattern, tableName, new String[]{"TABLE"});
 
             if (rs.next()) {
                 info = new TableInfo();
@@ -846,13 +857,14 @@ public class MetadataFactory {
                 info.setUrl(dbmd.getURL());
                 info.setName(tableName);
                 info.setConfigKey(this.configKey);
-                ResultSet pk = dbmd.getPrimaryKeys(null, schema.toUpperCase(), tableName);
+                // ★ 修复：SQLite schema 可能为 null
+                ResultSet pk = dbmd.getPrimaryKeys(null, schemaPattern, tableName);
                 for (; pk.next(); ) {
                     info.getPkNames().add(pk.getString("COLUMN_NAME"));
                 }
                 pk.close();
 
-                ResultSet cols = dbmd.getColumns(null, schema.toUpperCase(), tableName, null);
+                ResultSet cols = dbmd.getColumns(null, schemaPattern, tableName, null);
                 CaselessStringKeyHashMap<String, DBColMeta> colComments = getColsCnname(conn, tableName);
                 while (cols.next()) {
                     ColInfo col = new ColInfo();
@@ -867,8 +879,9 @@ public class MetadataFactory {
                     col.setName(colName);
 
                     DBColMeta dbColMeta = colComments.get(colName);
-                    String colcnname = dbColMeta.getComment();
-                    if (dbColMeta.getType() != null) {
+                    // ★ 修复：SQLite 等无 user_col_comments 的 DB，colComments 为空 map，dbColMeta 可能为 null
+                    String colcnname = (dbColMeta != null) ? dbColMeta.getComment() : null;
+                    if (dbColMeta != null && dbColMeta.getType() != null) {
                         col.setEnums(parseEunms(dbColMeta.getType()));
                     }
                     if (colcnname == null || colcnname.equals("")) {
@@ -942,6 +955,17 @@ public class MetadataFactory {
                 }
                 rs.close();
                 stmt.close();
+            } else if (isSQLite()) {
+                // ★ SQLite 没有 user_tab_comments 系统表，从 sqlite_master 取 CREATE 语句解析注释
+                PreparedStatement stmt = conn.prepareStatement("SELECT sql FROM sqlite_master WHERE type='table' AND name=?");
+                stmt.setString(1, tableName);
+                ResultSet rs = stmt.executeQuery();
+                if (rs.next()) {
+                    String createDDL = rs.getString(1);
+                    rtn = parse(createDDL);
+                }
+                rs.close();
+                stmt.close();
             } else {
                 String sql = "select comments from user_tab_comments where comments is not null and table_name=?";
                 PreparedStatement stmt = conn.prepareStatement(sql);
@@ -991,17 +1015,30 @@ public class MetadataFactory {
     }
 
     private String toEunmString(String[] enumArr) {
-        StringBuffer enums = null;
-        List<String> enumList = new ArrayList<>();
-        enums.append("enum(");
-        if (enumArr.length > 0) {
-            for (String enumk : enumArr) {
-                enums.append("'" + enumk + "',");
-            }
-            enums = enums.deleteCharAt(enums.length() - 1);
+        return enumSql(enumArr);
+    }
+
+    /**
+     * 枚举值 → MySQL {@code enum('A','B')} 片段。
+     *
+     * <p>★ 2026-11-18 修复 NPE：原实现 {@code StringBuffer enums = null} 后直接
+     * {@code enums.append(...)}，任何 {@code ColType.ENUM} 列走到 DDL 都会 NPE；
+     * 且未判 {@code enumArr} 为空。现在：无枚举值退化为 {@code VARCHAR(64)}（建表不中断），
+     * 单引号按 SQL 规则转义。</p>
+     */
+    public static String enumSql(String[] enumArr) {
+        if (enumArr == null || enumArr.length == 0) {
+            return "VARCHAR(64)";
         }
-        enums.append(")");
-        return enums.toString();
+        StringBuilder sb = new StringBuilder("enum(");
+        for (int i = 0; i < enumArr.length; i++) {
+            if (i > 0) {
+                sb.append(",");
+            }
+            String v = enumArr[i] == null ? "" : enumArr[i];
+            sb.append("'").append(v.replace("'", "''")).append("'");
+        }
+        return sb.append(")").toString();
     }
 
 
@@ -1034,6 +1071,9 @@ public class MetadataFactory {
                 }
                 rs.close();
                 stmt.close();
+            } else if (isSQLite()) {
+                // ★ SQLite 没有 user_col_comments 系统表，返回空 map（列中文名将回退为列名）
+                // 如需解析，可从 sqlite_master 的 CREATE TABLE SQL 中解析 COMMENT
             } else {
                 String sql = "select column_name, comments from user_col_comments where comments is not null and table_name=?";
 
@@ -1139,25 +1179,51 @@ public class MetadataFactory {
      * @return
      */
     private String getDbTypeStr(ColInfo c) {
-        String type = c.getColType().name();
-        String rtn = type;
-
-        if (type == null) {
+        if (c.getColType() == null) {
             throw new RuntimeException("列[" + c.getName() + "]的数据类型不能为null");
         }
-
         if (c.getColType().equals(ColType.ENUM)) {
-            rtn = toEunmString(c.getEnums());
-        } else {
-            int len = c.getLength();
-            if (len > 0 && !"int".equalsIgnoreCase(type) && !"date".equalsIgnoreCase(type)) {
-                rtn += "(" + len + ")";
-            } else if (type.toLowerCase().startsWith("varchar")) {
-                throw new RuntimeException(type + "类型的长度必须大于0");
-            }
+            return toEunmString(c.getEnums());
         }
+        Integer fractions = null;
+        try {
+            fractions = c.getFractions();
+        } catch (Exception ignore) {
+            fractions = null;
+        }
+        return colTypeSql(c.getColType(), c.getLength(), fractions);
+    }
 
-        return rtn;
+    /**
+     * 列类型 → SQL 片段（唯一口径，供 DDL 生成与单测复用）。
+     *
+     * <p>★ 2026-11-18：DECIMAL/NUMERIC 输出 {@code (精度, 小数位)}；
+     * 小数位来自 {@link net.ooder.annotation.DBField#fractions()}（此前全链路无消费点，
+     * 导致 {@code DECIMAL(18)} 把金额小数截断）。</p>
+     */
+    public static String colTypeSql(ColType colType, Integer length, Integer fractions) {
+        if (colType == null) {
+            throw new IllegalArgumentException("列数据类型不能为null");
+        }
+        String type = colType.name();
+        int len = length == null ? 0 : length;
+        // 整数/日期族不带长度：BIGINT(64) 这类写法在 MySQL 已废弃，且与生成器 length=0 口径一致
+        boolean noLengthType = type.equalsIgnoreCase("int") || type.equalsIgnoreCase("integer")
+                || type.equalsIgnoreCase("bigint") || type.equalsIgnoreCase("smallint")
+                || type.equalsIgnoreCase("tinyint") || type.equalsIgnoreCase("mediumint")
+                || type.equalsIgnoreCase("date");
+        if (len > 0 && !noLengthType) {
+            boolean decimal = "DECIMAL".equalsIgnoreCase(type) || "NUMERIC".equalsIgnoreCase(type);
+            int frac = fractions == null ? 0 : fractions;
+            if (decimal && frac > 0) {
+                return type + "(" + len + "," + frac + ")";
+            }
+            return type + "(" + len + ")";
+        }
+        if (type.toLowerCase().startsWith("varchar")) {
+            throw new RuntimeException(type + "类型的长度必须大于0");
+        }
+        return type;
     }
 
     /**
@@ -1371,6 +1437,11 @@ public class MetadataFactory {
 
     private boolean isMySql() {
         return (url.toLowerCase().indexOf("mysql") > -1);
+    }
+
+    // ★ 新增：判断是否为 SQLite 数据库（用于无 user_tab_comments 等系统表的 DB）
+    private boolean isSQLite() {
+        return url != null && url.toLowerCase().indexOf("sqlite") > -1;
     }
 
 }

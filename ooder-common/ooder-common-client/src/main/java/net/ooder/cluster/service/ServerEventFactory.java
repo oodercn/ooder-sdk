@@ -14,9 +14,11 @@
  */
 package net.ooder.cluster.service;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import net.ooder.common.ConfigCode;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.event.RegistEventBean;
 import net.ooder.common.EsbFlowType;
 import net.ooder.common.JDSConstants;
@@ -30,8 +32,8 @@ import net.ooder.esb.config.manager.EsbBeanFactory;
 import net.ooder.esb.config.manager.ExpressionTempBean;
 import net.ooder.esb.config.manager.ServiceBean;
 import net.ooder.jds.core.User;
-import net.ooder.org.conf.OrgConstants;
 import net.ooder.server.JDSServer;
+import net.ooder.web.EsbHttpClients;
 import net.ooder.web.RemoteConnectionManager;
 import org.apache.http.client.fluent.*;
 import org.apache.http.concurrent.FutureCallback;
@@ -88,7 +90,15 @@ public class ServerEventFactory {
 
 
     public void initEvent(User user) throws JDSException {
-        if (!UserBean.getInstance().getConfigName().equals(OrgConstants.UDPCONFIG_KEY)) {
+        if (!UserBean.getInstance().getConfigName().equals(ConfigCode.udp)) {
+            // ★ 自托管/无 UDP IP 节点（bpm-server 等）：user.udpIP 为空时 serverUrl 会变成
+            //   "http://:port"，registerJSONEvent 的同步递归每 5s 重试(最多 100 次)，
+            //   把 login() 调用线程卡死并持续刷 "http failed" 日志。此类节点无需注册集群事件。
+            String udpIP = user != null ? user.getUdpIP() : null;
+            if (udpIP == null || udpIP.trim().isEmpty()) {
+                logger.warn("ServerEventFactory.initEvent skip: user.udpIP is empty (self-hosted node, UDP event registry disabled)");
+                return;
+            }
             String udpUrl = UserBean.getInstance().getUdpUrl();
             if (udpUrl != null && !udpUrl.equals("")) {
                 this.serverUrl = udpUrl;
@@ -146,7 +156,9 @@ public class ServerEventFactory {
         String url = APPLICATION_GETALLREGISTEREVENT;
         final Request request = Request.Post(this.serverUrl + url);
         request.setHeader("Connection", "close");
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.executor())
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         Future<Content> future = async.execute(request);
         try {
             String json = future.get().asString();
@@ -195,7 +207,9 @@ public class ServerEventFactory {
         form.add(JDSContext.JDSUSERID, JDSServer.getInstance().getAdminUser().getId());
         form.add(JDSContext.SYSCODE, JDSServer.getInstance().getCurrServerBean().getId());
         request.bodyForm(form.build(), Charset.forName("utf-8"));
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.executor())
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         Future<Content> future = async.execute(request, new FutureCallback<Content>() {
             public void failed(final Exception ex) {
                 logger.warn("http failed[" + APPLICATION_CLEAREVENTKEYS + "] currentThread=" + Thread.currentThread().getId());
@@ -222,7 +236,9 @@ public class ServerEventFactory {
         form.add("eventKey", serviceKey);
         form.add(JDSActionContext.JSESSIONID, JDSServer.getInstance().getAdminUser().getSessionId());
         request.bodyForm(form.build(), Charset.forName("UTF-8"));
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.executor())
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         Future<Content> future = async.execute(request, new FutureCallback<Content>() {
             public void failed(final Exception ex) {
                 logger.warn("事件移除失败");
@@ -253,7 +269,9 @@ public class ServerEventFactory {
         form.add(JDSContext.JDSUSERID, JDSServer.getInstance().getAdminUser().getId());
         form.add(JDSActionContext.JSESSIONID, JDSServer.getInstance().getAdminUser().getSessionId());
         request.bodyForm(form.build(), Charset.forName("UTF-8"));
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.executor())
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         try {
             Future<Content> content = async.execute(request, new FutureCallback<Content>() {
                 public void failed(final Exception ex) {
@@ -326,7 +344,9 @@ public class ServerEventFactory {
         }
         form.add("eventKey", keyBuffer.toString());
         request.bodyForm(form.build(), Charset.forName("UTF-8"));
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        Async async = Async.newInstance()
+                .use(EsbHttpClients.executor())
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         Future<Content> future = async.execute(request, new FutureCallback<Content>() {
             public void failed(final Exception ex) {
                 logger.warn("http failed[" + APPLICATION_REGISTEREVENT + "] currentThread=" + Thread.currentThread().getId());

@@ -1,6 +1,6 @@
 package net.ooder.server.api;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.annotation.EsbBeanAnnotation;
 import net.ooder.annotation.MethodChinaName;
 import net.ooder.cluster.ServerNodeList;

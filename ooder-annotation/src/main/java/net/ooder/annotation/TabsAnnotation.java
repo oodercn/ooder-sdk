@@ -33,6 +33,8 @@ public @interface TabsAnnotation {
     @NotNull
     boolean autoSave() default false;
 
+    int autoSaveDelay() default 0;
+
     boolean closeBtn() default false;
 
     boolean popBtn() default true;

@@ -1,6 +1,6 @@
 package net.ooder.common.org;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.org.Person;
 import net.ooder.org.Role;
 import net.ooder.common.cache.Cacheable;

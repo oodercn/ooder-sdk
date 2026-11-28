@@ -1,7 +1,8 @@
 package net.ooder.annotation.event;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.CustomAction;
+import net.ooder.annotation.action.CustomDataBinderAction;
 import net.ooder.annotation.action.CustomModuleAction;
 import net.ooder.annotation.action.CustomMsgAction;
 
@@ -17,7 +18,11 @@ public enum CustomBeforInvoke implements APIEvent {
     CONFIRM(APIEventEnum.beforeInvoke, "确认操作", "{args[0].boxing().confirm}", new CustomAction[]{CustomMsgAction.CONFIRM}),
     WARN(APIEventEnum.beforeInvoke, "警告操作", "{args[0].boxing().confirm}", new CustomAction[]{CustomMsgAction.WARN}),
     MSG(APIEventEnum.beforeInvoke, "等候消息", new CustomAction[]{CustomMsgAction.MSG}),
-    CHECKVALID(APIEventEnum.beforeInvoke, "检查必填项", new CustomAction[]{CustomModuleAction.CHECKVALID});
+    CHECKVALID(APIEventEnum.beforeInvoke, "检查必填项", new CustomAction[]{CustomModuleAction.CHECKVALID}),
+    CHECKREQUIRED(APIEventEnum.beforeInvoke, "检查必填字段", new CustomAction[]{CustomDataBinderAction.CHECKREQUIRED}),
+    CHECKFORMAT(APIEventEnum.beforeInvoke, "检查格式校验", new CustomAction[]{CustomDataBinderAction.CHECKVALID}),
+    ISDIRTIED(APIEventEnum.beforeInvoke, "检查是否已修改", new CustomAction[]{CustomDataBinderAction.ISDIRTIED}),
+    GETDIRTIED(APIEventEnum.beforeInvoke, "获取已修改项", new CustomAction[]{CustomDataBinderAction.GETDIRTIED});
 
     APIEventEnum event;
     CustomAction[] actions;

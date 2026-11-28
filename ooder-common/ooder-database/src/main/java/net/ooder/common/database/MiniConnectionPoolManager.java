@@ -38,6 +38,9 @@ import javax.sql.ConnectionEventListener;
 import javax.sql.ConnectionPoolDataSource;
 import javax.sql.PooledConnection;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
 * A lightweight standalone JDBC connection pool manager.
 *
@@ -48,6 +51,8 @@ import javax.sql.PooledConnection;
 * Multi-licensed: EPL / LGPL / MPL.
 */
 public class MiniConnectionPoolManager {
+
+private static final Logger log = LoggerFactory.getLogger(MiniConnectionPoolManager.class);
 
 private ConnectionPoolDataSource       dataSource;
 private int                            maxConnections;
@@ -290,7 +295,7 @@ private void log (String msg) {
    String s = "MiniConnectionPoolManager: "+msg;
    try {
       if (logWriter == null) {
-         System.err.println(s); }
+         log.error(s); }
        else {
          logWriter.println(s); }}
     catch (Exception e) {}}

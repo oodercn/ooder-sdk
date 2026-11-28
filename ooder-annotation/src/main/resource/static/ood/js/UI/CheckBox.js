@@ -1,12 +1,18 @@
 
 ood.Class("ood.UI.CheckBox", ["ood.UI","ood.absValue"],{
+
     Initialize:function(){
+
         // compitable
         ood.UI.SCheckBox = ood.UI.CheckBox;
         var key="ood.UI.SCheckBox";
         ood.absBox.$type[key.replace("ood.UI.","")]=ood.absBox.$type[key]=key;
     },
     Instance:{
+        iniProp: {
+            caption: 'ri ri-checkbox-line',
+            value: true
+        },
         fireClickEvent:function(){
             this.getRoot().onClick();
             return this;
@@ -26,100 +32,9 @@ ood.Class("ood.UI.CheckBox", ["ood.UI","ood.absValue"],{
         },
         notifyExcel:ood.UI.Input.prototype.notifyExcel,
         // get control's fake cexcel cell value
-        getExcelCellValue:ood.UI.Input.prototype.getExcelCellValue,
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-                root.attr('data-theme', theme);
-                
-                // 保存主题设置
-                localStorage.setItem('checkbox-theme', theme);
-            });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('checkbox-theme') || 'light';
-        },
-
-
-
-        CheckBoxTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties,
-                boxing = this;
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('checkbox-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width;
-
-                // 对于小屏幕，调整样式
-                if (width < 768) {
-                    root.addClass('checkbox-mobile');
-                } else {
-                    root.removeClass('checkbox-mobile');
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('checkbox-tiny');
-                } else {
-                    root.removeClass('checkbox-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var focus = profile.getSubNode('FOCUS'),
-                    mark = profile.getSubNode('MARK'),
-                    caption = profile.getSubNode('CAPTION'),
-                    properties = profile.properties;
-
-                // 为焦点元素添加ARIA属性
-                focus.attr({
-                    'role': 'checkbox',
-                    'aria-checked': properties.value ? 'true' : 'false',
-                    'aria-label': properties.caption || ood.getRes('UI.checkbox.default'),
-                    'aria-describedby': properties.tips ? profile.serialId + '_tips' : null,
-                    'aria-disabled': properties.disabled ? 'true' : 'false',
-                    'aria-live': 'polite'
-                });
+        getExcelCellValue:ood.UI.Input.prototype.getExcelCellValue);
+        });
+        });
                 
                 // 为标记添加ARIA属性
                 mark.attr({
@@ -188,20 +103,6 @@ ood.Class("ood.UI.CheckBox", ["ood.UI","ood.absValue"],{
             },
             CAPTION:{
                 className: 'ood-checkbox-caption'
-            },
-            
-            // 响应式样式
-            'checkbox-mobile MARK': {
-                className: 'checkbox-mobile .ood-checkbox-mark'
-            },
-            'checkbox-mobile CAPTION': {
-                className: 'checkbox-mobile .ood-checkbox-caption'
-            },
-            'checkbox-tiny ICON': {
-                className: 'checkbox-tiny .ood-checkbox-icon'
-            },
-            'checkbox-tiny CAPTION': {
-                className: 'checkbox-tiny .ood-checkbox-caption'
             }
         },
         Behaviors:{
@@ -227,20 +128,7 @@ ood.Class("ood.UI.CheckBox", ["ood.UI","ood.absValue"],{
             }
         },
         DataModel:{
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'high-contrast'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -315,17 +203,6 @@ ood.Class("ood.UI.CheckBox", ["ood.UI","ood.absValue"],{
         EventHandlers:{
             onChecked:function(profile, e, value){},
             onGetExcelCellValue:function(profile, excelCellId, dftValue){}
-        },
-        RenderTrigger:function(){
-            var ns=this,p=ns.properties;
-            if(p.excelCellId)
-                ns.boxing().notifyExcel();
-                
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().CheckBoxTrigger();
-            });
         },
 
         _prepareData:function(profile){

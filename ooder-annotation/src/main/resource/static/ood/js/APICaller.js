@@ -158,7 +158,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
                             break;
 
                         case "TREEVIEW":
-                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] || t.Class['ood.UI.MTreeView']) /*&& t.getRootNode()*/) {
+                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] ) /*&& t.getRootNode()*/) {
                                 path = (o.path || "id").split('.');
                                 if (!t.getUIValue() || t.getUIValue() == '') {
                                     if (t.getSelectedItem()) {
@@ -248,7 +248,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
                             }
                             break;
                         case "TREEGRID":
-                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid']) /*&& t.getRootNode()*/) {
+                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] ) /*&& t.getRootNode()*/) {
                                 path = (o.path || (t.getUidColumn() && t.getUidColumn())).split('.');
                                 if (!t.getUIValue() || t.getUIValue() == '') {
                                     if (t.getActiveRow('map')) {
@@ -262,7 +262,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
 
 
                         case "TREEGRIDROW":
-                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid'])/*&& t.getRootNode()*/) {
+                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] )/*&& t.getRootNode()*/) {
                                 if (t.getActiveRow('map')) {
                                     ood.merge(queryArgs, t.getActiveRow('value'), 'all');
                                 }
@@ -270,14 +270,14 @@ ood.Class("ood.APICaller", "ood.absObj", {
                             break;
 
                         case "TREEGRIDROWVALUE":
-                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid']) /*&& t.getRootNode()*/) {
+                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] ) /*&& t.getRootNode()*/) {
                                 if (t.getActiveRow('value')) {
                                     ood.merge(queryArgs, t.getActiveRow('value'), 'all');
                                 }
                             }
                             break;
                         case "TREEGRIDALLVALUE":
-                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid'])/*&& t.getRootNode()*/) {
+                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] )/*&& t.getRootNode()*/) {
                                 if (t.getRows('value')) {
                                     ood.set(queryArgs, 'rows', t.getRows('value'));
                                 }
@@ -506,10 +506,10 @@ ood.Class("ood.APICaller", "ood.absObj", {
                     //
                     // try {
                     //     if (rspData.requestStatus == -1 && rspData.errdes) {
-                    //         ood.message(rspData.errdes, "服务器出错了！");
+                    //         ood.message(rspData.errdes, "鏈嶅姟鍣ㄥ嚭閿欎簡锛?);
                     //     }
                     // } catch (e) {
-                    //     ood.message(rspData.errdes, "服务器出错了！");
+                    //     ood.message(rspData.errdes, "鏈嶅姟鍣ㄥ嚭閿欎簡锛?);
                     // }
 
 
@@ -526,24 +526,24 @@ ood.Class("ood.APICaller", "ood.absObj", {
                                         case "LOG":
                                             ood.log(data);
                                         case "TREEGRID":
-                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid']) /*&& t.getRootNode()*/) {
+                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] ) /*&& t.getRootNode()*/) {
                                                 t.removeAllRows();
                                                 t.insertRows(data);
                                             } else if (prf.getModule()) {
                                                 var module = prf.getModule(), ct = module.getChildByName(o.name);
-                                                if (ct && (ct.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid'])) {
+                                                if (ct && (ct.Class['ood.UI.TreeGrid'] )) {
                                                     ct.removeAllRows();
                                                     ct.insertRows(data);
                                                 }
                                             }
                                             break;
 
-                                        case "GRIDNEXT":  //兼容处理treegrid
-                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid']) /*&& t.getRootNode()*/) {
+                                        case "GRIDNEXT":  //鍏煎澶勭悊treegrid
+                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeGrid'] ) /*&& t.getRootNode()*/) {
                                                 t.insertRows(data);
                                             } else if (prf.getModule()) {
                                                 var module = prf.getModule(), ct = module.getChildByName(o.name);
-                                                if (ct && (ct.Class['ood.UI.TreeGrid'] || t.Class['ood.UI.MTreeGrid'])) {
+                                                if (ct && (ct.Class['ood.UI.TreeGrid'] )) {
                                                     ct.insertRows(data);
                                                 }
                                             }
@@ -609,7 +609,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
                                             }
                                             break;
                                         case "TREEVIEW":
-                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] || t.Class['ood.UI.TreeBar'] || t.Class['ood.UI.MTreeView']) /*&& t.getRootNode()*/) {
+                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] || t.Class['ood.UI.TreeBar'] ) /*&& t.getRootNode()*/) {
                                                 t.clearItems();
                                                 t.setItems(data);
 
@@ -625,7 +625,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
 
                                             } else if (prf.getModule()) {
                                                 var module = prf.getModule(), ct = module.getChildByName(o.name);
-                                                if (ct && (ct.Class['ood.UI.TreeView'] || ct.Class['ood.UI.TreeBar'] || t.Class['ood.UI.MTreeView'])) {
+                                                if (ct && (ct.Class['ood.UI.TreeView'] || ct.Class['ood.UI.TreeBar'] )) {
                                                     ct.clearItems();
                                                     ct.setItems(data);
                                                     if (!ct.getProperties('selMode') || ct.getProperties('selMode') == 'none' || ct.getProperties('selMode') == 'single') {
@@ -670,8 +670,8 @@ ood.Class("ood.APICaller", "ood.absObj", {
                                             }
                                             break;
 
-                                        case "TREE"://兼容处理treeview
-                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] || t.Class['ood.UI.MTreeView']) /*&& t.getRootNode()*/) {
+                                        case "TREE"://鍏煎澶勭悊treeview
+                                            if ((t = ood.get(prf, ["host", o.name])) && (t.Class['ood.UI.TreeView'] ) /*&& t.getRootNode()*/) {
                                                 t.clearItems();
                                                 t.setItems(data);
                                                 if (ids && ood.isArr(ids)) {
@@ -680,7 +680,7 @@ ood.Class("ood.APICaller", "ood.absObj", {
                                                 }
                                             } else if (prf.getModule()) {
                                                 var module = prf.getModule(), ct = module.getChildByName(o.name);
-                                                if (ct && (t.Class['ood.UI.TreeView'] || t.Class['ood.UI.MTreeView'])) {
+                                                if (ct && (t.Class['ood.UI.TreeView'] )) {
                                                     ct.clearItems();
                                                     ct.setItems(data);
                                                     if (ids && ood.isArr(ids)) {

@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.CustomCondition;
@@ -13,7 +13,7 @@ import java.lang.annotation.Annotation;
 
 public enum CustomRADAction implements ActionType, CustomAction, Enumstype {
     RELOADPAGE("刷新页面", CustomGlobalMethod.call, "callback", ActionTypeEnum.callback, new String[]{"{SAP.reloadPage()}", null, null, "{page}"}, CustomGlobalMethod.call.getType(), "true", true),
-    OPENCLS("打开文件", CustomGlobalMethod.call, "callback", ActionTypeEnum.callback, new String[]{"{SAP.openCls()}", null, null, "{args[1].tagVar"}, CustomGlobalMethod.call.getType(), "true", true);
+    OPENCLS("打开文件", CustomGlobalMethod.call, "callback", ActionTypeEnum.callback, new String[]{"{SAP.openCls()}", null, null, "{args[1].tagVar}"}, CustomGlobalMethod.call.getType(), "true", true);
 
     private String desc;
     @JSONField(name = "type")

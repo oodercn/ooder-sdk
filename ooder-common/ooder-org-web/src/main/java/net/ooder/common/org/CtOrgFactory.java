@@ -13,7 +13,7 @@ public class CtOrgFactory {
 
     private static Org loadFromServer(String value) throws InterruptedException, ExecutionException {
         if (value == null) {
-            new Exception("loadFromServer OrgId is null ");
+            return null;  // 交由调用方 getOrgByID 抛 OrgNotFoundException，避免 synchronized(null) NPE
         }
         synchronized (value) {
             OrgWebManager orgWebManager = (OrgWebManager) EsbUtil.parExpression(OrgWebManager.class);

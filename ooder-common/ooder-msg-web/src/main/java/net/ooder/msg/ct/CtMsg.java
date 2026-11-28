@@ -14,7 +14,7 @@
  */
 package net.ooder.msg.ct;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.MsgStatus;
 import net.ooder.msg.Msg;
 import net.ooder.org.conf.OrgConstants;

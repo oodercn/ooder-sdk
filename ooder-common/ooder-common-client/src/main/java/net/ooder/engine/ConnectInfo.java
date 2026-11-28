@@ -38,6 +38,9 @@ import net.ooder.common.md5.MD5;
  * @version 6.0
  */
 public class ConnectInfo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     // The identification of the workflow participant
     // on whose behalf the Workflow Application will
     // be operating. The value specified may represent

@@ -20,6 +20,8 @@ import net.ooder.common.property.Properties;
 import net.ooder.common.property.XMLProperties;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.common.util.StringUtility;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -43,6 +45,8 @@ import java.net.*;
  * @version 4.0
  */
 public class JDSConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(JDSConfig.class);
 
     private static final String CONFIG_FILENAME = "engine_config.xml";
 
@@ -83,7 +87,7 @@ public class JDSConfig {
                     if (mqhome != null && !mqhome.equals("")) {
                         jdsHome = mqhome + File.separator + JDSHomeName;
                         if (jdsHome != null) {
-                            System.out.println("  JDSHome[activemq.home]  path='" + jdsHome + "'");
+                            log.info("  JDSHome[activemq.home]  path='{}'", jdsHome);
                         }
                     }
                 }
@@ -92,7 +96,7 @@ public class JDSConfig {
                     File jdshomefile = new File(rootfile, JDSHomeName);
                     if (!jdshomefile.exists()) {
                         while (jdshomefile != null) {
-                            System.out.println("  JDSHome[" + jdshomefile.getAbsolutePath() + "] loop path= " + jdshomefile.getAbsolutePath());
+                            log.info("  JDSHome[{}] loop path= {}", jdshomefile.getAbsolutePath(), jdshomefile.getAbsolutePath());
                             File homeFile = new File(jdshomefile, JDSHomeName);
                             if (homeFile.exists()) {
                                 jdshomefile = homeFile;
@@ -108,17 +112,47 @@ public class JDSConfig {
                     }
                     if (jdshomefile == null || !jdshomefile.exists()) {
                         jdshomefile.mkdirs();
-                        System.out.println("  JDSHome[ ] error " + jdshomefile.getAbsolutePath());
+                        log.info("  JDSHome[ ] error {}", jdshomefile.getAbsolutePath());
                     }
                     jdsHome = jdshomefile.getAbsolutePath();
                 }
-                System.out.println("JDSHome path='" + jdsHome + "'");
+
+                // ★ 修复: 解析未展开的 Spring 占位符 (如 ${app.data.base-path})
+                // 非 Spring 环境直接加载 properties 文件时, JDSHome=${app.data.base-path}/form 保持字面量,
+                // 导致 compileOutputPath 变成 "${app.data.base-path}\form\export\..." 错误目录,
+                // javac -d 输出与 classpath 均指向错误路径, API 编译找不到 Repository 层 .class。
+                if (jdsHome != null && jdsHome.contains("${")) {
+                    String resolved = resolveJdsHomePlaceholder(jdsHome);
+                    if (!resolved.equals(jdsHome)) {
+                        log.info("JDSHome 占位符已解析: '{}' -> '{}'", jdsHome, resolved);
+                        jdsHome = resolved;
+                    }
+                }
+
+                log.info("JDSHome path='{}'", jdsHome);
             }
 
 
         }
 
         return jdsHome;
+    }
+
+    /**
+     * ★ 解析 JDSHome 路径中的 Spring 占位符（${app.data.base-path} 等）。
+     * 优先读取系统属性 app.data.base-path（由 DataHomeProperties 设置），
+     * 兜底回退到 {user.dir}/data（与 application.properties 默认一致）。
+     */
+    private static String resolveJdsHomePlaceholder(String raw) {
+        String result = raw;
+        if (result.contains("${app.data.base-path}")) {
+            String basePath = System.getProperty("app.data.base-path");
+            if (basePath == null || basePath.isEmpty()) {
+                basePath = new File(System.getProperty("user.dir"), "data").getAbsolutePath();
+            }
+            result = result.replace("${app.data.base-path}", basePath);
+        }
+        return result;
     }
 
 
@@ -249,7 +283,7 @@ public class JDSConfig {
             File configPath = new File(rootServerHome().getAbsoluteFile() + File.separator + "config");
             if (!configPath.exists() || !configPath.isDirectory()) {
                 configPath.mkdirs();
-                System.out.println(" Config path '" + configPath.getAbsolutePath() + "' does not exists!");
+                log.info("Config path '{}' does not exists!", configPath.getAbsolutePath());
             }
             return configPath;
         }
@@ -258,7 +292,7 @@ public class JDSConfig {
             File jdsHome = rootServerHome();
             File applicationHome = new File(jdsHome.getAbsoluteFile() + File.separator + "application");
             if (!applicationHome.exists() || !applicationHome.isDirectory()) {
-                System.out.println("Application home '" + applicationHome.getAbsolutePath() + "' does not exits!");
+                log.info("Application home '{}' does not exits!", applicationHome.getAbsolutePath());
             }
             return applicationHome;
         }
@@ -280,14 +314,14 @@ public class JDSConfig {
             if (configName == null) {
                 // 提供默认值，使用系统属性或环境变量
                 configType = System.getProperty("jds.config.type", "default");
-                System.out.println("Warning: JDSConfig.getConfigName() is null, using fallback: " + configType);
+                log.warn("JDSConfig.getConfigName() is null, using fallback: {}", configType);
             } else {
                 configType = configName.getType();
             }
 
             File serverHome = new File(applicationHome().getAbsolutePath() + File.separator + configType);
             if (!serverHome.exists() || !serverHome.isDirectory()) {
-                System.out.println("JDSHome '" + serverHome.getAbsolutePath() + "' does not exists!");
+                log.info("JDSHome '{}' does not exists!", serverHome.getAbsolutePath());
             }
             return serverHome;
         }
@@ -411,7 +445,7 @@ public class JDSConfig {
                 try {
                     cacheDbServerProps = "database.0=" + new File(dataPath().getAbsoluteFile() + File.separator + "cache").toURL();
                 } catch (MalformedURLException mue) {
-                    System.out.print(mue);
+                    log.error("{}", String.valueOf(mue));
                 }
             }
             return cacheDbServerProps;

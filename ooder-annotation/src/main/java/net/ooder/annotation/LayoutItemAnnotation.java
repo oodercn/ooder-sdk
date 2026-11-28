@@ -1,6 +1,5 @@
 package net.ooder.annotation;
 
-import net.ooder.annotation.NotNull;
 import net.ooder.annotation.ui.AttachmentType;
 import net.ooder.annotation.ui.OverflowType;
 import net.ooder.annotation.ui.PosType;
@@ -28,8 +27,8 @@ public @interface LayoutItemAnnotation {
 
     boolean cmd() default true;
 
-    @NotNull
-    OverflowType overflow() default OverflowType.auto;
+
+    OverflowType overflow() default OverflowType.hidden;
 
     PosType pos();
 

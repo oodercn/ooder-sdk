@@ -1,6 +1,6 @@
 package net.ooder.server.udp;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.udp.ClusterEvent;
 import net.ooder.common.ConfigCode;
 import net.ooder.common.JDSConstants;

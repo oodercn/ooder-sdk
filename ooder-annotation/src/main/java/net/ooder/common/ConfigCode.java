@@ -10,6 +10,8 @@ public enum ConfigCode implements Enumstype {
 
     cluster("cluster", "系统服务"),
 
+    aiserver("aiserver", "系统服务"),
+
     userdef("userdef", "用户服务"),
 
     service("service", "API应用"),
@@ -32,7 +34,16 @@ public enum ConfigCode implements Enumstype {
 
     mqtt("mqtt", "长连接"),
 
-    scene("scene", "流程服务");
+    scene("scene", "流程服务"),
+
+    bpm("bpm", "流程服务"),
+
+    // ★ 2026-08-31: 知识库服务子系统(RO_SYS.SYSID='knowledge', CONFIGNAME='knowledge')。
+    //   此前枚举缺失该值, 客户端 JSONObject.parseObject(data, SubSystem.class) 反序列化
+    //   configname 失败返回 null → ClusterClientImpl.initCluster 用 null 作
+    //   ConcurrentHashMap(applicationMap) 的 key → NPE → JDSServer 构造失败 →
+    //   getInstance() 反复重建 → GetJDSClient 返回 null → EmptyStackException 重试循环。
+    knowledge("knowledge", "知识库服务");
 
     private String type;
 

@@ -1,9 +1,8 @@
 ood.Class("ood.UI.Group", "ood.UI.Panel",{
-    Static:{
-        Templates:{
-        
-        }
+    Instance: {
+        iniProp: {caption: '组容器', toggleBtn: false, width: '18em'}
     },
+
     Static:{
         Templates:{
             tagName : 'div',
@@ -113,7 +112,7 @@ ood.Class("ood.UI.Group", "ood.UI.Panel",{
             'BARCMDL':{
                 cursor:'default',
                 'padding-right':'var(--ood-spacing-xs)',
-                display:ood.$inlineBlock,
+                display:'inline-block',
                 'align-items': 'center',
                 gap: 'var(--ood-spacing-sm)'
             },
@@ -165,7 +164,7 @@ ood.Class("ood.UI.Group", "ood.UI.Panel",{
         },
         DataModel:{
             expression:{ini:'',action:function () {}},
-            euClassName:'',
+            uiClassName:'',
             dock:'none',
             noFrame:null,
             borderType:null,
@@ -268,7 +267,7 @@ ood.Class("ood.UI.Group", "ood.UI.Panel",{
                     if(value){
                         panel.css({'display': 'block', 'max-height': '0', 'opacity': '0'});
                         // 强制重排以触发过渡
-                        panel[0].offsetHeight;
+                       //anel[0].offsetHeight;
                         panel.css({'max-height': '2000px', 'opacity': '1'});
                     }else{
                         panel.css({'max-height': '0', 'opacity': '0'});
@@ -337,24 +336,6 @@ ood.Class("ood.UI.Group", "ood.UI.Panel",{
             }
         },
 
-        // 现代化功能：设置主题
-        setTheme: function(profile, theme) {
-            var border = profile.getSubNode('BORDER');
-            if (border) {
-                // 移除旧的主题类名
-                border.removeClass('group-themed-light group-themed-dark group-themed-highcontrast');
-                // 添加新的主题类名
-                if (theme === 'dark') {
-                    border.addClass('group-themed-dark');
-                } else if (theme === 'highcontrast') {
-                    border.addClass('group-themed-highcontrast');
-                } else {
-                    border.addClass('group-themed-light');
-                }
-                // 添加基础类名
-                border.addClass('group-themed');
-            }
-        },
 
         // 切换主题
         toggleTheme: function(profile) {
@@ -410,7 +391,6 @@ ood.Class("ood.UI.Group", "ood.UI.Panel",{
             }
         },
 
-        // 响应式布局更新
         updateResponsiveLayout: function(profile, breakpoint) {
             var border = profile.getSubNode('BORDER');
             if (border) {

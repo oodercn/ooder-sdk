@@ -1,8 +1,9 @@
 package net.ooder.server.udp;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.cluster.ServerNode;
 import net.ooder.cluster.udp.ClusterEvent;
 import net.ooder.common.JDSConstants;
@@ -15,7 +16,7 @@ import net.ooder.org.Person;
 import net.ooder.org.PersonNotFoundException;
 import net.ooder.org.conf.OrgConstants;
 import net.ooder.server.JDSServer;
-import net.ooder.server.JDSUDPServer;
+import net.ooder.server.udp.JDSUDPServer;
 import net.ooder.server.OrgManagerFactory;
 import net.ooder.web.RemoteConnectionManager;
 
@@ -28,16 +29,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 public class RepeatEventMsg implements Runnable {
+    private static final ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private static final JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
     private static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, RepeatEventMsg.class);
 
     private final String subsystemCode;
     private final ClusterEvent event;
-
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
     public RepeatEventMsg(ClusterEvent event, final String subsystemCode) {
         this.subsystemCode = subsystemCode;
         this.event = event;
@@ -63,7 +60,7 @@ public class RepeatEventMsg implements Runnable {
 
 
             // if (currServerBean.getType() != null && currServerBean.getType().equals("main")) {
-            logger.info("currServerBeanInfo  " + JSON.toJSONString(currServerBean,config));
+            logger.info("currServerBeanInfo  " + JSON.toJSONString(currServerBean, snakeCaseContext));
             final List<ServerNode> systems = JDSServer.getClusterClient().getAllServer();
             for (final ServerNode node : systems) {
                 if (node.getAdminPersonId() != null && !node.getId().equals(OrgConstants.UDPCONFIG_KEY)) {

@@ -14,7 +14,7 @@
  */
 package net.ooder.msg.index;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.JLuceneIndex;
 import net.ooder.common.MsgStatus;
 import net.ooder.index.config.type.*;

@@ -54,297 +54,11 @@ ood.Class('ood.UI.ColorPicker', ['ood.UI',"ood.absValue"], {
         },
         
         // Set theme
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    border = profile.getSubNode('BORDER'),
-                    bar = profile.getSubNode('BAR'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    simpleColors = root.query('.ood-span'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    exam = profile.getSubNode('EXAM');
-
-                // Apply theme variables
-                root.addClass('colorpicker-themed');
-                if (theme === 'dark') {
-                    root.addClass('colorpicker-dark');
-                    
-                    // Border and background
-                    border.css({
-                        'background-color': 'var(--dark-bg)',
-                        'border-color': 'var(--dark-border)',
-                        'color': 'var(--dark-text)'
-                    });
-                    
-                    // Top toolbar
-                    bar.css({
-                        'background': 'var(--dark-gradient)',
-                        'border-color': 'var(--dark-border-secondary)'
-                    });
-                    
-                    // Main area
-                    main.css({
-                        'background-color': 'var(--dark-bg-secondary)',
-                        'border-color': 'var(--dark-border)'
-                    });
-                    
-                    // Bottom area
-                    tail.css({
-                        'background-color': 'var(--dark-bg-secondary)',
-                        'border-color': 'var(--dark-border)'
-                    });
-                    
-                    // Input styles
-                    inputs.css({
-                        'background-color': 'var(--dark-bg-input)',
-                        'border-color': 'var(--dark-border-secondary)',
-                        'color': 'var(--dark-text)'
-                    });
-                    
-                    // Preview area
-                    if (exam && !exam.isEmpty()) {
-                        exam.css({
-                            'border-color': 'var(--dark-border-secondary)'
-                        });
-                    }
-                } else {
-                    // Light mode styles
-                    root.removeClass('colorpicker-dark');
-                    
-                    // Restore default styles
-                    border.css({
-                        'background-color': 'var(--bg)',
-                        'border-color': 'var(--border)',
-                        'color': 'var(--text)'
-                    });
-                    
-                    bar.css({
-                        'background': 'var(--gradient)',
-                        'border-color': 'var(--border-secondary)'
-                    });
-                    
-                    main.css({
-                        'background-color': 'var(--bg-secondary)',
-                        'border-color': 'var(--border)'
-                    });
-                    
-                    tail.css({
-                        'background-color': 'var(--bg-secondary)',
-                        'border-color': 'var(--border)'
-                    });
-                    
-                    inputs.css({
-                        'background-color': 'var(--bg-input)',
-                        'border-color': 'var(--border-secondary)',
-                        'color': 'var(--text)'
-                    });
-                    
-                    if (exam && !exam.isEmpty()) {
-                        exam.css({
-                            'border-color': 'var(--border-secondary)'
-                        });
-                    }
-                }
-                
-                // Save theme settings
-                localStorage.setItem('colorpicker-theme', theme);
-            });
-        },
-
-
-
-        ColorPickerTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // Initialize theme
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('colorpicker-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // Initialize accessibility
-            boxing.enhanceAccessibility();
-        },
-        // Get current theme
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('colorpicker-theme') || 'light';
-        },
         
         // Toggle dark mode
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         
-        // Responsive layout adjustment
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    simpleColors = root.query('.ood-span'),
-                    prop = profile.properties;
-
-                // Adjust layout for small screens
-                if (width < 768) {
-                    root.addClass('colorpicker-mobile');
-                    
-                    // Adjust inputs for mobile
-                    inputs.css({
-                        'min-height': '2em',
-                        'font-size': '0.9em',
-                        'padding': '0.3em'
-                    });
-                    
-                    // Adjust color blocks for mobile
-                    simpleColors.css({
-                        'width': '1.8em',
-                        'height': '1.8em',
-                        'margin': '0.1em'
-                    });
-                } else {
-                    root.removeClass('colorpicker-mobile');
-                    
-                    // Restore desktop styles
-                    inputs.css({
-                        'min-height': '',
-                        'font-size': '',
-                        'padding': ''
-                    });
-                    
-                    simpleColors.css({
-                        'width': '',
-                        'height': '',
-                        'margin': ''
-                    });
-                }
-
-                // Special handling for extra small screens
-                if (width < 480) {
-                    root.addClass('colorpicker-tiny');
-                    
-                    // Adjust layout to vertical
-                    main.css({
-                        'font-size': '0.8em'
-                    });
-                    
-                    tail.css({
-                        'font-size': '0.8em'
-                    });
-                } else {
-                    root.removeClass('colorpicker-tiny');
-                    
-                    main.css({
-                        'font-size': ''
-                    });
-                    
-                    tail.css({
-                        'font-size': ''
-                    });
-                }
-            });
-        },
         
         // Enhance accessibility support
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    bar = profile.getSubNode('BAR'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    simpleColors = root.query('.ood-span'),
-                    exam = profile.getSubNode('EXAM'),
-                    properties = profile.properties;
-
-                // Add ARIA attributes to container
-                root.attr({
-                    'role': 'application',
-                    'aria-label': ood.getRes('UI.colorpicker.label')
-                });
-                
-                // Add ARIA attributes to toolbar
-                if (bar && !bar.isEmpty()) {
-                    bar.attr({
-                        'role': 'toolbar',
-                        'aria-label': ood.getRes('UI.colorpicker.toolbar')
-                    });
-                }
-                
-                // Add ARIA attributes to main area
-                if (main && !main.isEmpty()) {
-                    main.attr({
-                        'role': 'group',
-                        'aria-label': ood.getRes('UI.colorpicker.selection')
-                    });
-                }
-                
-                // Add ARIA attributes to inputs
-                inputs.each(function(input) {
-                    var inputElement = ood(input),
-                        inputId = inputElement.id();
-                    
-                    var label = ood.getRes('UI.colorpicker.colorInput');
-                    if (inputId && inputId.indexOf('-R:') > -1) {
-                        label = ood.getRes('UI.colorpicker.redValue');
-                    } else if (inputId && inputId.indexOf('-G:') > -1) {
-                        label = ood.getRes('UI.colorpicker.greenValue');
-                    } else if (inputId && inputId.indexOf('-B:') > -1) {
-                        label = ood.getRes('UI.colorpicker.blueValue');
-                    } else if (inputId && inputId.indexOf('-H:') > -1) {
-                        label = ood.getRes('UI.colorpicker.hueValue');
-                    } else if (inputId && inputId.indexOf('-S:') > -1) {
-                        label = ood.getRes('UI.colorpicker.saturation');
-                    } else if (inputId && inputId.indexOf('-V:') > -1) {
-                        label = ood.getRes('UI.colorpicker.brightness');
-                    }
-                    
-                    inputElement.attr({
-                        'role': 'spinbutton',
-                        'aria-label': label,
-                        'tabindex': properties.disabled ? '-1' : '0'
-                    });
-                });
-                
-                // Add ARIA attributes to color blocks
-                simpleColors.each(function(color) {
-                    var colorElement = ood(color),
-                        bgColor = colorElement.css('background-color') || '';
-                    
-                    colorElement.attr({
-                        'role': 'button',
-                        'aria-label': ood.getRes('UI.colorpicker.selectColor') + ' ' + bgColor,
-                        'tabindex': properties.disabled ? '-1' : '0'
-                    });
-                });
-                
-                // Add ARIA attributes to preview area
-                if (exam && !exam.isEmpty()) {
-                    exam.attr({
-                        'role': 'img',
-                        'aria-label': ood.getRes('UI.colorpicker.colorPreview')
-                    });
-                }
-            });
-        }
     },
     Initialize:function(){
         var ns=this,
@@ -545,13 +259,7 @@ ood.Class('ood.UI.ColorPicker', ['ood.UI',"ood.absValue"], {
                 action: function(value) {
                     this.boxing().setTheme(value);
                 }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -726,14 +434,14 @@ ood.Class('ood.UI.ColorPicker', ['ood.UI',"ood.absValue"], {
                 margin: '0',
                 cursor: 'pointer',
                 margin:'0 -1px -1px 0',
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 'font-size': '1.18em'
             },
             TRANS:{
                 position:'absolute',
                 top:'.25em',
                 left:'0',
-                display:ood.$inlineBlock,
+                display:'inline-block',
                 cursor:'pointer'
             },
             SET:{
@@ -746,7 +454,7 @@ ood.Class('ood.UI.ColorPicker', ['ood.UI',"ood.absValue"], {
                 position:'absolute',
                 right:'.5em',
                 top:'0.25em',
-                display:ood.$inlineBlock,
+                display:'inline-block',
                 cursor:'default'
             }
         },
@@ -997,17 +705,6 @@ ood.Class('ood.UI.ColorPicker', ['ood.UI',"ood.absValue"], {
         },
         EventHandlers:{
             beforeClose:function(profile, src){}
-        },
-        RenderTrigger:function(){
-            this.$onValueSet=this.$onUIValueSet=function(o,v){
-                this.box._setClrName(this,v);
-            };
-            
-            // Modern feature initialization
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().ColorPickerTrigger();
-            });
         },
 
         _setClrName:function(profile,v){

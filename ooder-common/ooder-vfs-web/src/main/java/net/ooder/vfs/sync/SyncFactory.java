@@ -5,6 +5,9 @@ import  net.ooder.thread.JDSThreadFactory;
 import  net.ooder.thread.ThreadShutdown;
 import  net.ooder.vfs.sync.restor.RestorCMD;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.HashMap;
@@ -13,6 +16,8 @@ import java.util.Map;
 import java.util.concurrent.*;
 
 public class SyncFactory {
+
+    private static final Logger log = LoggerFactory.getLogger(SyncFactory.class);
 
     static SyncFactory factory;
 
@@ -30,35 +35,27 @@ public class SyncFactory {
     private static Map<Path, ScheduledExecutorService> uploadServiceMap = new HashMap<Path, ScheduledExecutorService>();
 
     public static ScheduledExecutorService getLocalService(Path path) {
-        ScheduledExecutorService service = serviceMap.get(path);
         String threadName = "getLocalService[" + path.toString() + "]";
         synchronized (path) {
+            ScheduledExecutorService service = serviceMap.get(path);
             if (service == null || service.isShutdown()) {
                 service = Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory(threadName));
                 serviceMap.put(path, service);
-            } else {
-                service.shutdownNow();
-                service = Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory(threadName));
-                serviceMap.put(path, service);
             }
+            return service;
         }
-        return service;
     }
 
     public static ScheduledExecutorService getServerService(String path) {
-        ScheduledExecutorService service = serverMap.get(path);
-        String threadName = "getLocalService[" + path.toString() + "]";
+        String threadName = "getServerService[" + path + "]";
         synchronized (path) {
+            ScheduledExecutorService service = serverMap.get(path);
             if (service == null || service.isShutdown()) {
                 service = Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory(threadName));
                 serverMap.put(path, service);
-            } else {
-                service.shutdownNow();
-                service = Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory(threadName));
-                serverMap.put(path, service);
             }
+            return service;
         }
-        return service;
     }
 
     public String getVfsRootPath() {
@@ -215,7 +212,7 @@ public class SyncFactory {
             }
 
         } catch (Exception e) {
-            System.out.println("Error: " + e.toString());
+            log.error("Error: {}", e.toString());
         }
     }
 

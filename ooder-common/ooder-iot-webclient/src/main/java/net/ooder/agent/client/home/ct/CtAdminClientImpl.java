@@ -1,7 +1,7 @@
 package net.ooder.agent.client.home.ct;
 
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.AddSensorCommand;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.task.TestTimesCommand;

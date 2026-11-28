@@ -14,8 +14,8 @@
  */
 package net.ooder.msg.mqtt.command.filter.command;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.ServerNode;
 import net.ooder.cluster.udp.ClusterCommand;
 import net.ooder.common.JDSCommand;
@@ -90,7 +90,7 @@ public class RemoteCommandFilterImpl implements CommandFilter {
                                     clusterCommand.setMsgId(command.getCommandId());
                                     clusterCommand.setSessionHandle(handle);
                                     clusterCommand.setSystemCode(subsystemCode);
-                                    String commandStr = JSONObject.toJSON(clusterCommand).toString();
+                                    String commandStr = JSON.toJSON(clusterCommand).toString();
                                     isSend = JDSServer.getClusterClient().getUDPClient().send(commandStr);
 
                                 } catch (Throwable e) {

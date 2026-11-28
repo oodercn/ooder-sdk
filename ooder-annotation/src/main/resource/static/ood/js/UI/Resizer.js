@@ -776,7 +776,6 @@ ood.Class("ood.UI.Resizer", "ood.UI", {
                 t._move = false;
 
                 t.position = 'static';
-                if (ood.browser.ie67) t.display = 'inline';
                 t.left = t.top = t.width = t.height = 0;
             }
             if (t.forceVisible) {
@@ -799,11 +798,6 @@ ood.Class("ood.UI.Resizer", "ood.UI", {
             t._rotateBtn = r ? '' : 'display:none';
             t._disabled = t.disabled ? "disabled" : "";
             return arguments.callee.upper.call(this, profile);
-        },
-        RenderTrigger: function () {
-            var self = this;
-            ood.setNodeData(self.renderId, 'zIndexIgnore', 1);
-            self.box._tryCursors(self);
         },
         _onUpdate: function (profile, target, size, cssPos, rotate) {
             if (target) {

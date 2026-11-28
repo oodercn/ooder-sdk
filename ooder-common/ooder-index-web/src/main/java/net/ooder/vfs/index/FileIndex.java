@@ -14,7 +14,7 @@
  */
 package net.ooder.vfs.index;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.index.config.type.*;
 import net.ooder.vfs.FileInfo;
 import org.apache.lucene.document.Field.Store;

@@ -14,7 +14,7 @@
  */
 package net.ooder.index.config;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.annotation.JLuceneIndex;
 import net.ooder.config.JDSConfig;
 import net.ooder.annotation.ClassMappingAnnotation;

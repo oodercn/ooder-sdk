@@ -1,9 +1,11 @@
 
 package net.ooder.server.udp;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.cluster.udp.ClusterCommand;
 import net.ooder.common.JDSCommand;
 import net.ooder.common.JDSConstants;
@@ -18,7 +20,7 @@ import net.ooder.engine.JDSSessionHandle;
 import net.ooder.annotation.Enumstype;
 import net.ooder.msg.Msg;
 import net.ooder.server.JDSClientService;
-import net.ooder.server.JDSUDPServer;
+import net.ooder.server.udp.JDSUDPServer;
 import net.ooder.thread.JDSThreadFactory;
 import net.sf.cglib.beans.BeanMap;
 
@@ -34,11 +36,8 @@ public abstract class AbstractUDPHandle implements ConnectionHandle {
     private ConnectInfo connectInfo;
     public String systemCode;
     private JDSClientService client;
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
+    private final static ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private final static JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
 
     public static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, ConnectionHandle.class);
 
@@ -63,13 +62,13 @@ public abstract class AbstractUDPHandle implements ConnectionHandle {
         }
         ClusterCommand clusterCommand = new ClusterCommand();
         clusterCommand.setCommand(commandCMD);
-        clusterCommand.setCommandJson(JSONObject.toJSONString(command,config));
+        clusterCommand.setCommandJson(JSON.toJSONString(command, snakeCaseContext));
         clusterCommand.setExpression("$RepeatCommand");
         clusterCommand.setSessionId(this.getSessionHandle().getSessionID());
         clusterCommand.setSessionHandle(this.sessionHandle);
         clusterCommand.setSystemCode(this.getSystemCode());
 
-        String commandStr = JSONObject.toJSON(clusterCommand,config).toString();
+        String commandStr = JSON.toJSONString(clusterCommand, snakeCaseContext);
         logger.info("satrt commandStr " + commandStr);
         boolean isSend = send(commandStr);
         logger.info("start send [" + isSend + "]" + commandStr);
@@ -131,7 +130,7 @@ public abstract class AbstractUDPHandle implements ConnectionHandle {
 
         JDSClientService client = this.getClient();
         if (client != null && client.getConnectInfo() != null && client.getConnectionHandle().isconnect()) {
-            logger.info("comet command [" + JSONObject.toJSONString(command,config) + "]");
+            logger.info("comet command [" + JSON.toJSONString(command, snakeCaseContext) + "]");
             Map commandBeanmap = BeanMap.create(command);
             Enumstype commandCMD = (Enumstype) commandBeanmap.get("command");
             if (commandCMD == null || commandCMD.equals("")) {
@@ -140,12 +139,12 @@ public abstract class AbstractUDPHandle implements ConnectionHandle {
 
             ClusterCommand clusterCommand = new ClusterCommand();
             clusterCommand.setCommand(commandCMD.getType());
-            clusterCommand.setCommandJson(JSONObject.toJSONString(command,config));
+            clusterCommand.setCommandJson(JSON.toJSONString(command, snakeCaseContext));
             clusterCommand.setExpression("$RepeatCommand");
             clusterCommand.setSessionId(handle.getSessionID());
             clusterCommand.setSessionHandle(handle);
             clusterCommand.setSystemCode(command.getSystemCode());
-            String commandStr = JSONObject.toJSON(clusterCommand,config).toString();
+            String commandStr = JSON.toJSONString(clusterCommand, snakeCaseContext);
             logger.info("satrt commandStr " + commandStr);
             boolean isSend = send(commandStr);
             logger.info("end repeatCommand [" + isSend + "]" + commandStr);

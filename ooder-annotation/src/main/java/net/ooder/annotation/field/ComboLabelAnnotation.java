@@ -12,7 +12,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @CustomClass(viewType = CustomViewType.COMBOBOX,
-        inputType ={ComboInputType.label,ComboInputType.button,ComboInputType.split,ComboInputType.none,ComboInputType.text},
+        // ★ 2026-11-10：button 归 ComboPopAnnotation（弹出/按钮类），此处移除避免重复注册。
+        inputType ={ComboInputType.label,ComboInputType.split,ComboInputType.none,ComboInputType.text},
         componentType = ComponentType.COMBOINPUT)
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.FIELD})

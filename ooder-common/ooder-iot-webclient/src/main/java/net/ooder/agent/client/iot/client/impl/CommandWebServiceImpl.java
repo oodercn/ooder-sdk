@@ -1,6 +1,6 @@
 package net.ooder.agent.client.iot.client.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.CommandReportStatus;
 import net.ooder.agent.client.iot.DeviceEndPoint;
 import net.ooder.agent.client.iot.HomeException;
@@ -8,6 +8,7 @@ import net.ooder.agent.client.iot.client.CommandWebService;
 import net.ooder.agent.client.iot.ct.CtIotFactory;
 import net.ooder.agent.client.iot.json.device.BindInfo;
 import net.ooder.agent.client.iot.json.device.SenceMode;
+import net.ooder.client.GetJDSClient;
 import  net.ooder.common.JDSConstants;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.logging.Log;
@@ -154,7 +155,7 @@ public class CommandWebServiceImpl implements CommandWebService {
     private AppClient getJDSClientService() throws HomeException {
 	AppClient appClient = null;
 
-	JDSClientService client = (JDSClientService) JDSActionContext.getActionContext().Par("$JDSC");
+	JDSClientService client = (JDSClientService) JDSActionContext.getActionContext().Par(JDSClientService.class);
 
 	if (client == null) {
 	    throw new HomeException("not login!", 1005);

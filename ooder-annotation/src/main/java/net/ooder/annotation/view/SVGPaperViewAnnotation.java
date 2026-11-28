@@ -21,5 +21,6 @@ public @interface SVGPaperViewAnnotation {
     String caption() default "";
 
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
 }

@@ -14,7 +14,7 @@
  */
 package net.ooder.common.database.dao;
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.common.database.metadata.ColInfo;
 import net.ooder.common.database.metadata.TableInfo;
 import net.ooder.common.logging.Log;
@@ -690,7 +690,7 @@ public class SqlUtil {
                 } else {
                     Object[] objs = new Object[2];
                     objs[0] = new Integer(counter);
-                    objs[1] = TypeUtils.castToJavaBean(value, m.getParameterTypes()[1]);
+                    objs[1] = TypeUtils.cast(value, m.getParameterTypes()[1]);
                     try {
                         m.invoke(ps, objs);
                     } catch (Exception e) {
@@ -847,15 +847,15 @@ public class SqlUtil {
                     } else {
                         Object[] objs = new Object[2];
                         objs[0] = new Integer(counter);
-                        objs[1] = TypeUtils.castToJavaBean(value, m.getParameterTypes()[1]);
-                        try {
-                            m.invoke(ps, objs);
-                        } catch (Exception e) {
-                            e.fillInStackTrace();
+                        objs[1] = TypeUtils.cast(value, m.getParameterTypes()[1]);
+                    try {
+                        m.invoke(ps, objs);
+                    } catch (Exception e) {
+                        e.fillInStackTrace();
 
-                            throw new DAOException("Unable set value,field is '" + fieldName +
-                                    "',prop is '" + fieldName + "'.msg:" + e.getMessage(), e);
-                        }
+                        throw new DAOException("Unable set value,field is '" + fieldName +
+                                "',prop is '" + fieldName + "'.msg:" + e.getMessage(), e);
+                    }
                     }
                     counter++;
 

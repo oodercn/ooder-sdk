@@ -10,6 +10,7 @@ import org.apache.http.concurrent.FutureCallback;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -539,4 +540,48 @@ public interface CtVfsService extends JDSClientService {
      * @return FileObject 创建的文件对象
      */
     FileObject createFileObjectAsContent(String content);
-}
+
+    // ================================================================
+    // VFS 归一扩展：回收站 / 属性索引
+    // 权限类操作在本端口（持有 JDS 上下文的进程）内执行，不丢语义；
+    // 保持 aiserver 架构风格（全部走 JDS VFS 库表 + CtCacheManager 缓存）。
+    // ================================================================
+
+    /**
+     * 将指定路径的文件从回收站/历史版本恢复到当前版本。
+     * 权限在端口执行：底层走 JDS 上下文中的 VFS 库表与缓存。
+     *
+     * @param path 文件 VFS 路径
+     * @return "true"/"false" 字符串，对齐原 VfsController.restore
+     * @throws JDSException JDS异常
+     */
+    String restore(String path) throws JDSException;
+
+    /**
+     * 写入属性索引（如权限视图、标签等）。以 sidecar 文件落 VFS 库表，权限在端口执行。
+     *
+     * @param path        索引归属路径（key）
+     * @param attributes  属性键值对（如 fileViewId、rightId 等）
+     * @return "true"/"false"
+     * @throws JDSException JDS异常
+     */
+    String writeAttributeIndex(String path, Map<String, String> attributes) throws JDSException;
+
+    /**
+     * 读取属性索引中指定属性的值。
+     *
+     * @param path 索引归属路径（key）
+     * @param attr 属性名
+     * @return 属性值，不存在返回 null
+     * @throws JDSException JDS异常
+     */
+    String readAttributeIndex(String path, String attr) throws JDSException;
+
+    /**
+     * 列出回收站（当前用户/租户范围内被删除的文件）。权限在端口执行。
+     *
+     * @return JSON 字符串（List<Map<String,Object>>），对齐原 VfsController.listTrash
+     * @throws JDSException JDS异常
+     */
+    String listTrash() throws JDSException;
+    }

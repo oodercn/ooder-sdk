@@ -14,7 +14,7 @@
  */
 package net.ooder.cluster;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +33,9 @@ public class ServerNodeList {
     @JSONField(serialize = false)
     public List<ServerNode> getServerNodeList() {
         List<ServerNode> serverNodes = new ArrayList<ServerNode>();
+        if (esbBeanMap == null) {
+            return serverNodes;
+        }
         Set<String> keySet = esbBeanMap.keySet();
         for (String key : keySet) {
             if (esbBeanMap.get(key) != null) {

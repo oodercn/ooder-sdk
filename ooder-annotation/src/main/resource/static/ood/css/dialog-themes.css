@@ -1,152 +1,267 @@
 :root {
-  /* Light Theme */
-  --dialog-bg: #ffffff;
-  --dialog-text: #333333;
-  --dialog-border: #dddddd;
-  --dialog-caption-bg: #f5f5f5;
-  --dialog-caption-text: #333333;
-  --dialog-shadow: rgba(0, 0, 0, 0.2);
-  --dialog-primary: #0078d4;
+  --ood-dialog-bg: var(--ood-bg);
+  --ood-dialog-bg-secondary: var(--ood-bg-light);
+  --ood-dialog-text: var(--ood-text);
+  --ood-dialog-text-secondary: var(--ood-text-secondary);
+  --ood-dialog-border: var(--ood-border);
+  --ood-dialog-border-light: var(--ood-border-light);
+  --ood-dialog-caption-bg: var(--ood-bg-light);
+  --ood-dialog-caption-text: var(--ood-text);
+  --ood-dialog-shadow: var(--ood-shadow-lg);
+  --ood-dialog-shadow-inactive: var(--ood-shadow);
+  --ood-dialog-primary: var(--ood-primary);
+  --ood-dialog-overlay: rgba(0, 0, 0, 0.3);
+  --ood-dialog-radius: var(--ood-radius-xl);
+  --ood-dialog-tbar-height: 2.5em;
+  --ood-dialog-transition: var(--ood-transition-normal);
 }
 
-/* 暗色主题 */
-[data-theme="dark"] .ood-dialog {
-  --dialog-bg: #292929;
-  --dialog-text: #f0f0f0;
-  --dialog-border: #444444;
-  --dialog-caption-bg: #383838;
-  --dialog-caption-text: #f0f0f0;
-  --dialog-shadow: rgba(0, 0, 0, 0.5);
-  --dialog-primary: #2d3e50;
+[data-theme="dark"] {
+  --ood-dialog-bg: var(--ood-bg);
+  --ood-dialog-bg-secondary: var(--ood-bg-light);
+  --ood-dialog-text: var(--ood-text);
+  --ood-dialog-text-secondary: var(--ood-text-secondary);
+  --ood-dialog-border: var(--ood-border);
+  --ood-dialog-border-light: var(--ood-border-light);
+  --ood-dialog-caption-bg: var(--ood-bg-light);
+  --ood-dialog-caption-text: var(--ood-text);
+  --ood-dialog-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --ood-dialog-shadow-inactive: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --ood-dialog-primary: var(--ood-primary);
+  --ood-dialog-overlay: rgba(0, 0, 0, 0.5);
 }
 
-/* 亮色主题 */
-[data-theme="light"] .ood-dialog {
-  --dialog-bg: #ffffff;
-  --dialog-text: #333333;
-  --dialog-border: #dddddd;
-  --dialog-caption-bg: #f5f5f5;
-  --dialog-caption-text: #333333;
-  --dialog-shadow: rgba(0, 0, 0, 0.2);
-  --dialog-primary: #0078d4;
+[data-theme="high-contrast"] {
+  --ood-dialog-bg: var(--ood-bg);
+  --ood-dialog-bg-secondary: var(--ood-bg);
+  --ood-dialog-text: var(--ood-text);
+  --ood-dialog-text-secondary: var(--ood-text);
+  --ood-dialog-border: var(--ood-border);
+  --ood-dialog-border-light: var(--ood-border);
+  --ood-dialog-caption-bg: var(--ood-bg);
+  --ood-dialog-caption-text: var(--ood-text);
+  --ood-dialog-shadow: 0 0 0 2px var(--ood-border);
+  --ood-dialog-shadow-inactive: 0 0 0 1px var(--ood-border-light);
+  --ood-dialog-primary: var(--ood-primary);
+  --ood-dialog-overlay: rgba(0, 0, 0, 0.75);
 }
 
-/* 高对比度主题 */
-[data-theme="high-contrast"] .ood-dialog {
-  --dialog-bg: #000000;
-  --dialog-text: #ffffff;
-  --dialog-border: #ffff00;
-  --dialog-caption-bg: #000000;
-  --dialog-caption-text: #ffffff;
-  --dialog-shadow: 0 0 10px #ffff00;
-  --dialog-primary: #ffff00;
+.ood-dialog {
+  background-color: var(--ood-dialog-bg);
+  border-color: var(--ood-dialog-border);
+  color: var(--ood-dialog-text);
+  box-shadow: var(--ood-dialog-shadow);
 }
 
-/* Border Styles */
-.dialog-border-dark {
-  background-color: var(--dialog-bg);
-  border-color: var(--dialog-border);
-  color: var(--dialog-text);
-  box-shadow: var(--dialog-shadow);
+.ood-dialog .ood-uiborder-outset {
+  background-color: var(--ood-dialog-bg);
+  border-color: var(--ood-dialog-border);
+  color: var(--ood-dialog-text);
+  box-shadow: var(--ood-dialog-shadow);
+  transition: box-shadow var(--ood-dialog-transition) ease;
 }
 
-/* Panel Styles */
-.dialog-panel-dark {
-  background-color: var(--dialog-bg);
-  color: var(--dialog-text);
-  border-color: var(--dialog-border);
+.ood-dialog .ood-uibar-top {
+  background: var(--ood-dialog-caption-bg);
+  border-bottom: 1px solid var(--ood-dialog-border-light);
 }
 
-/* Toolbar Styles */
-.dialog-tbar-dark {
-  background: var(--dialog-caption-bg);
-  border-bottom: 1px solid var(--dialog-border);
+.ood-dialog .ood-uibar-top .ood-uibar-tdl,
+.ood-dialog .ood-uibar-top .ood-uibar-tdm,
+.ood-dialog .ood-uibar-top .ood-uibar-tdr {
+  background-color: var(--ood-dialog-caption-bg);
 }
 
-/* Caption Styles */
-.dialog-caption-dark {
-  color: var(--dialog-caption-text);
+.ood-dialog .ood-uibar-top .ood-uibar-tdlt,
+.ood-dialog .ood-uibar-top .ood-uibar-tdmt,
+.ood-dialog .ood-uibar-top .ood-uibar-tdrt {
+  background-color: var(--ood-dialog-caption-bg);
 }
 
-/* Button Styles */
-.dialog-btn-dark {
-  color: var(--dialog-text) !important;
-  background-color: transparent !important;
-  transition: all 0.2s ease;
+.ood-dialog .ood-title-node {
+  color: var(--ood-dialog-caption-text);
 }
 
-.dialog-btn-dark:hover {
-  color: var(--dialog-primary) !important;
+.ood-dialog .ood-uicon-main,
+.ood-dialog .ood-uicontainer {
+  background-color: var(--ood-dialog-bg);
+  color: var(--ood-dialog-text);
 }
 
-.dialog-btn-dark:active {
-  opacity: 0.8;
+.ood-dialog .ood-uibar-bottom {
+  background-color: var(--ood-dialog-bg-secondary);
+  border-top: 1px solid var(--ood-dialog-border-light);
 }
 
-/* High Contrast Theme */
-.dialog-hc {
-  --dialog-bg: #000000;
-  --dialog-text: #ffffff;
-  --dialog-border: #ffff00;
-  --dialog-caption-bg: #000000;
-  --dialog-caption-text: #ffffff;
-  --dialog-shadow: rgba(255, 255, 0, 0.5);
-  --dialog-primary: #003366;
+.ood-dialog:not(.ood-dialog-active) .ood-uiborder-outset {
+  box-shadow: var(--ood-dialog-shadow-inactive);
 }
 
-/* Mobile Adaptations */
-.dialog-mobile {
-  font-size: var(--dialog-text-size);
-  padding: var(--dialog-padding);
-  width: var(--dialog-width);
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top {
+  background: var(--ood-dialog-bg-secondary);
+  border-bottom-color: var(--ood-dialog-border-light);
 }
 
-@media (max-width: 768px) {
-  .dialog-mobile {
-    --dialog-text-size: 0.9em;
-    --dialog-padding: 0.5em;
-    --dialog-width: 90vw;
-  }
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdl,
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdm,
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdr,
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdlt,
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdmt,
+.ood-dialog:not(.ood-dialog-active) .ood-uibar-top .ood-uibar-tdrt {
+  background-color: var(--ood-dialog-bg-secondary);
 }
 
-@media (max-width: 480px) {
-  .dialog-mobile {
-    --dialog-text-size: 0.8em;
-    --dialog-padding: 0.3em;
-  }
-  
-  .dialog-mobile .dialog-caption {
-    font-size: 1.1em;
-  }
+.ood-dialog:not(.ood-dialog-active) .ood-title-node {
+  color: var(--ood-dialog-text-secondary);
 }
 
-/* Animations */
+.ood-cover-modal {
+  background-color: var(--ood-dialog-overlay);
+  transition: opacity 0.3s ease;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.ood-cover-modal.ood-cover-fade-in {
+  animation: overlayFadeIn 0.25s ease-out forwards;
+}
+
+.ood-cover-modal.ood-cover-fade-out {
+  animation: overlayFadeOut 0.2s ease-in forwards;
+}
+
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlayFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 .dialog-animate-open {
-  animation: dialogOpen 0.3s ease-out forwards;
+  animation: dialogOpen 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .dialog-animate-close {
-  animation: dialogClose 0.3s ease-in forwards;
+  animation: dialogClose 0.25s ease-in forwards;
 }
 
 @keyframes dialogOpen {
   from {
-    opacity: 0.1;
-    border: solid 1px var(--dialog-border);
-    background: var(--dialog-bg-secondary);
+    opacity: 0;
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
+    transform: scale(1);
   }
 }
 
 @keyframes dialogClose {
   from {
     opacity: 1;
+    transform: scale(1);
   }
   to {
-    opacity: 0.1;
-    border: solid 1px var(--dialog-border);
-    background: var(--dialog-bg-secondary);
+    opacity: 0;
+    transform: scale(0.92);
   }
+}
+
+.dialog-animate-slide-up {
+  animation: dialogSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dialogSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dialog-animate-slide-down {
+  animation: dialogSlideDown 0.25s ease-in forwards;
+}
+
+@keyframes dialogSlideDown {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --ood-dialog-tbar-height: 2.8em;
+    --ood-dialog-radius: var(--ood-radius-lg);
+  }
+
+  .ood-dialog .ood-uiborder-outset {
+    border-radius: var(--ood-dialog-radius);
+  }
+
+  .ood-dialog .ood-uibar-top {
+    border-radius: var(--ood-dialog-radius) var(--ood-dialog-radius) 0 0;
+    padding: 6px 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --ood-dialog-tbar-height: 3em;
+    --ood-dialog-radius: 0;
+  }
+
+  .ood-dialog.ood-dialog-mobile-full {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .ood-dialog.ood-dialog-mobile-full .ood-uiborder-outset {
+    border-radius: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ood-dialog.ood-dialog-mobile-full .ood-uibar-top {
+    border-radius: 0;
+    padding: 8px 4px;
+  }
+
+  .ood-dialog.ood-dialog-mobile-full .ood-uicontainer {
+    border-radius: 0;
+  }
+
+  .ood-dialog .ood-uibar-cmdr {
+    gap: 4px;
+  }
+
+  .ood-dialog .dialog-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+[data-theme="high-contrast"] .ood-dialog .ood-uiborder-outset,
+[data-theme="high-contrast"] .ood-dialog .ood-uicontainer,
+[data-theme="high-contrast"] .ood-dialog .ood-uibar-top,
+[data-theme="high-contrast"] .ood-dialog .dialog-btn {
+  border-width: 2px;
+}
+
+[data-theme="high-contrast"] .ood-dialog .ood-title-node {
+  font-weight: 700;
 }

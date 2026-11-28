@@ -18,6 +18,8 @@ package net.ooder.ai.service.impl;
 import net.ooder.annotation.LoadBalanceStrategy;
 import net.ooder.annotation.MCPClientAnnotation;
 import net.ooder.annotation.ProtocolType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.function.Consumer;
 
@@ -35,12 +37,13 @@ import java.util.function.Consumer;
     description = "基于服务器推送事件的MCP服务实现", retries = 0
 )
 public class McpSseServiceImpl {
+    private static final Logger log = LoggerFactory.getLogger(McpSseServiceImpl.class);
     /**
      * 注册SSE事件监听器
      */
     public void registerListener(String eventType, Consumer<String> listener) {
         // SSE协议实现逻辑
-        System.out.println("Registered SSE listener for event: " + eventType);
+        log.info("Registered SSE listener for event: {}", eventType);
     }
 
     /**
@@ -48,6 +51,6 @@ public class McpSseServiceImpl {
      */
     public void sendEvent(String eventType, String data) {
         // SSE事件发送逻辑
-        System.out.println("Sending SSE event [" + eventType + "]: " + data);
+        log.info("Sending SSE event [{}]: {}", eventType, data);
     }
 }

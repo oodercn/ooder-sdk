@@ -1,6 +1,7 @@
 package net.ooder.agent.client.api;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.iot.enums.DeviceStatus;
 import  net.ooder.annotation.MethodChinaName;
@@ -41,7 +42,7 @@ public class AdminClientAPI {
         return resultModel;
     }
     public static void main(String[] args) {
-        System.out.println(JSONObject.toJSON(DeviceStatus.fromCode(1)));
+        System.out.println(JSON.toJSON(DeviceStatus.fromCode(1)));
     }
 
 

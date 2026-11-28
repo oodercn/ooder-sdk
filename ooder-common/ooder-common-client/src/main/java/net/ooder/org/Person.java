@@ -17,6 +17,7 @@ package net.ooder.org;
 
 import net.ooder.annotation.*;
 import net.ooder.annotation.ViewType;
+import net.ooder.core.spi.PersonView;
 
 import java.util.List;
 import java.util.Set;
@@ -24,13 +25,17 @@ import java.util.Set;
 /**
  * 人员接口
  * 定义了ooder组织机构中人员的基本信息和操作，包括人员属性、所属部门、角色等
- * 
+ *
+ * <p>★ P3-1 试点（2026-10-15）：额外实现内核侧端口 {@link PersonView}，
+ * 使 `net.ooder.server` 等内核包无需 import 本领域接口即可消费人员视图，
+ * 从而断开「内核 → 领域模型」的包级依赖边（详见 PersonView 的说明）。</p>
+ *
  * @author ooder team
  * @version 2.0
  * @since 2025-08-25
  */
 @ESDEntity
-public interface Person extends Comparable<Person> {
+public interface Person extends Comparable<Person>, PersonView {
 
     /**
      * 取得人员的标识

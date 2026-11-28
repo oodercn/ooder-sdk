@@ -14,10 +14,8 @@
  */
 package net.ooder.cluster.udp;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.event.ClusterEventControl;
 import net.ooder.cluster.event.ServerEvent;
 import net.ooder.cluster.service.ServerEventFactory;
@@ -93,7 +91,9 @@ public class UDPClient {
 
     private final static String PASSWORD = "password";
 
-    Async async = Async.newInstance();
+    // ★ 2026-10-04：绑定 ESB 自有池（带超时）。此前落到 fluent 全局默认 client（无超时）
+    //   ⇒ 上游不可达时 socketRead0 无上界阻塞。
+    Async async = Async.newInstance().use(net.ooder.web.EsbHttpClients.executor());
 
     private static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, UDPClient.class);
 
@@ -104,12 +104,6 @@ public class UDPClient {
     static ExecutorService cmdService = Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory("UDPClient.cmdService"));
 
     static ExecutorService udpService = Executors.newFixedThreadPool(150, new JDSThreadFactory("UDPClient.udpService"));
-
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
 
     private static HeartThread hearttask;
 
@@ -169,6 +163,13 @@ public class UDPClient {
                 final String loginStr = JSONObject.toJSONString(user);
                 isLogin = true;
                 startHeart(user);
+                // ★ 登录成功后一次性拉取并应用完整服务路由（归一到 aiserver 集中管理）
+                try {
+                    net.ooder.cluster.registry.RouteClient.fetchAndApply(
+                            UserBean.getInstance().getServerUrl(), UserBean.getInstance().getSystemCode());
+                } catch (Throwable t) {
+                    logger.warn("fetchRoutes failed (fallback to local): " + t.getMessage());
+                }
             } catch (final Exception e) {
                 logger.error("loginException:", e);
             }
@@ -200,7 +201,32 @@ public class UDPClient {
         final String loginStr = JSONObject.toJSONString(user);
         isLogin = true;
         startHeart(user);
+        // ★ 登录成功后一次性拉取并应用完整服务路由（归一到 aiserver 集中管理）
+        try {
+            net.ooder.cluster.registry.RouteClient.fetchAndApply(
+                    UserBean.getInstance().getServerUrl(), UserBean.getInstance().getSystemCode());
+        } catch (Throwable t) {
+            logger.warn("fetchRoutes failed (fallback to local): " + t.getMessage());
+        }
         return user;
+    }
+
+    /**
+     * ★ P3（2026-11-28）：JDS 登录是否直接上送**明文**口令。
+     *
+     * <p>历史行为是上送 {@code MD5(口令)}；当服务端口令已升级为 PBKDF2 后，
+     * 摘要无法再被校验，导致 vfs-store/bpm 等节点登录恒失败并每 10s 重试。</p>
+     *
+     * <p>默认 false（保持旧行为）；环回/内网部署可置
+     * {@code -Djds.login.raw-password=true} 或环境变量 {@code JDS_LOGIN_RAW_PASSWORD=true}，
+     * 由服务端按 PBKDF2/明文校验。</p>
+     */
+    private static boolean rawPasswordEnabled() {
+        String v = System.getProperty("jds.login.raw-password");
+        if (v == null || v.trim().isEmpty()) {
+            v = System.getenv("JDS_LOGIN_RAW_PASSWORD");
+        }
+        return v != null && ("true".equalsIgnoreCase(v.trim()) || "1".equals(v.trim()));
     }
 
     /**
@@ -211,7 +237,13 @@ public class UDPClient {
      */
     private User clientAjaxLogin(UserBean userBean) throws JDSException {
         String newPWD = userBean.getUserpassword();
-        newPWD = MD5.getHashString(newPWD);
+
+        if (newPWD == null || (rawPasswordEnabled() && newPWD.trim().isEmpty())) {
+            newPWD = userBean.getUsername();
+        }
+        if (!rawPasswordEnabled()) {
+            newPWD = MD5.getHashString(newPWD);
+        }
         final String userName = userBean.getUsername();
         final String systemCode = userBean.getSystemCode();
         final Request request = Request.Post(userBean.getServerUrl() + userBean.getClitentLoginUrl())
@@ -254,8 +286,12 @@ public class UDPClient {
     public User ajaxlogin() throws ClientProtocolException, IOException, JDSException {
 
         String newPWD = UserBean.getInstance().getUserpassword();
-        newPWD = MD5.getHashString(newPWD);
-
+        if (newPWD == null || (rawPasswordEnabled() && newPWD.trim().isEmpty())) {
+            newPWD = UserBean.getInstance().getUsername();
+        }
+        if (!rawPasswordEnabled()) {
+            newPWD = MD5.getHashString(newPWD);
+        }
         final String userName = UserBean.getInstance().getUsername();
         final String systemCode = UserBean.getInstance().getSystemCode();
         final Request request = Request.Post(UserBean.getInstance().getServerUrl() + UserBean.getInstance().getLoginUrl())
@@ -349,16 +385,20 @@ public class UDPClient {
     public boolean send(String msgString) {
         try {
             msgString = msgString.trim();
+
             if (msgString.startsWith("{") && msgString.endsWith("}")) {
                 JSONObject jsonObject = JSONObject.parseObject(msgString);
                 if (jsonObject.containsKey("msgId")) {
                     String msgId = jsonObject.getString("msgId");
                     msgCache.put(msgId, System.currentTimeMillis());
                     try {
-                        RuntimeLog log = ConnectionLogFactory.getInstance().createLog(msgId, "UDP://" + user.getUdpIP() + ":[" + user.getSystemCode() + "]", "local send ", msgId);
+                        if (user!=null){
+                            RuntimeLog log = ConnectionLogFactory.getInstance().createLog(msgId, "UDP://" + user.getUdpIP() + ":[" + user.getSystemCode() + "]", "local send ", msgId);
+                            log.setStartTime(System.currentTimeMillis());
+                            log.setRequestJson(msgString);
+                        }
                         // String eventStr = JSONObject.toJSONString(msgString);
-                        log.setStartTime(System.currentTimeMillis());
-                        log.setRequestJson(msgString);
+
                     } catch (Throwable e) {
                         e.printStackTrace();
                     }

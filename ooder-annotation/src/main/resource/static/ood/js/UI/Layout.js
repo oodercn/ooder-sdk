@@ -236,118 +236,14 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
         fireCmdClickEvent: function (subId) {
             this.getSubNodeByItemId('CMD', subId).onMousedown();
             return this;
-        },
-
-        // 设置主题
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // 移除所有主题类
-                root.removeClass('layout-dark');
-
-                // 应用当前主题类
-                if (theme === 'dark') {
-                    root.addClass('layout-dark');
-                }
+        }
 
                 // 保存主题设置
                 localStorage.setItem('layout-theme', theme);
             });
-        },
+        }
 
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('layout-theme') || 'light';
-        },
 
-        // 切换暗黑模式
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-        },
-
-        // 响应式布局调整
-        adjustLayout: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEM', true),
-                    moves = profile.getSubNode('MOVE', true),
-                    cmds = profile.getSubNode('CMD', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('layout-mobile');
-
-                    // 移动端调整
-                    if (prop.type === 'horizontal') {
-                        // moves.css({
-                        //     'height': '8px'
-                        // });
-                        cmds.css({
-                            'font-size': '0.9em'
-                        });
-                    } else {
-                        // moves.css({
-                        //     'width': '8px'
-                        // });
-                        cmds.css({
-                            'font-size': '0.9em'
-                        });
-                    }
-                } else {
-                    root.removeClass('layout-mobile');
-
-                    // 恢复桌面布局
-                    moves.css({
-                        'height': '',
-                        'width': ''
-                    });
-                    cmds.css('font-size', '');
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('layout-tiny');
-
-                    // 隐藏部分控制按钮
-                    cmds.css('display', 'none');
-                } else {
-                    root.removeClass('layout-tiny');
-
-                    // 恢复按钮显示
-                    var currentItems = profile.properties.items;
-                    ood.arr.each(currentItems, function (item) {
-                        if (item.cmd !== false && !item.locked) {
-                            profile.getSubNodeByItemId('CMD', item.id).css('display', '');
-                        }
-                    });
-                }
-
-                // 触发布局重新计算
-                if (profile.renderId) {
-                    profile.adjustSize();
-                }
-            });
-        },
-
-        // 增强可访问性支持
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    panels = profile.getSubNode('PANEL', true),
-                    moves = profile.getSubNode('MOVE', true),
-                    cmds = profile.getSubNode('CMD', true);
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'main',
-                    'aria-label': '布局容器'
-                });
 
                 // 为面板添加ARIA属性
                 panels.each(function (panel) {
@@ -582,17 +478,7 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
             'CMD-MAIN': {
                 $order: 5,
                 display: 'none'
-            },
-            // 响应式设计样式
-            '.layout-mobile MOVE': {
-                //   'background': 'linear-gradient(135deg, #dee2e6 0%, #adb5bd 100%) !important'
-            },
-            '.layout-mobile CMD': {
-                'font-size': '0.9em !important'
-            },
-            '.layout-tiny CMD': {
-                'display': 'none !important'
-            },
+            }
 
         },
         Behaviors: {
@@ -855,10 +741,6 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
                 ini: null,
                 caption: ood.getResText("DataModel.rotate") || "旋转"
             },
-            selectable: {
-                caption: ood.getResText("DataModel.selectable") || "可选择",
-                ini: true
-            },
             navComboType: {
                 caption: ood.getResText("DataModel.navComboType") || "导航组合类型",
                 listbox: ['custom', 'galleryNav', 'menuBarNav', 'treeNav', 'foldingNav'],
@@ -875,7 +757,7 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
             type: {
                 caption: ood.getResText("DataModel.type") || "类型",
                 listbox: ['vertical', 'horizontal'],
-                ini: 'vertical',
+                ini: 'horizontal',
                 action: function (value, ovalue) {
                     if (value != ovalue) {
                         var self = this, auto = 'auto',
@@ -926,6 +808,7 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
                 ini: null,
                 caption: ood.getResText("DataModel.dragSortable") || "拖拽排序"
             },
+
             flexSize: {
                 caption: ood.getResText("DataModel.flexSize") || "弹性大小",
                 ini: false,
@@ -1013,20 +896,25 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
         },
         _prepareData: function (profile) {
             var prop = profile.properties;
+            if (prop.layoutType) {
+                prop.type = prop.layoutType;
+            }
             if (!prop.items || !ood.isArr(prop.items))
                 prop.items = ood.clone([
                     {id: 'before', pos: 'before', locked: false, size: 120, min: 150, max: 600},
                     {id: 'after', pos: 'after', locked: false, size: 120, min: 150, max: 600}
                 ]);
             prop.items = this._adjustItems(prop.items);
-
-
             var data = arguments.callee.upper.call(this, profile);
             data._trans = data.transparent ? profile.getClass("KEY", "-trans") : "";
             return data;
         },
         _prepareItems: function (profile, items) {
             var data = arguments.callee.upper.apply(this, arguments);
+            var p = profile.properties;
+            if (p.layoutType) {
+                p.type = p.layoutType;
+            }
             ood.arr.each(items, function (o) {
                 delete o.caption;
             });
@@ -1035,11 +923,13 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
         _prepareItem: function (profile, data, item) {
             var p = profile.properties,
                 width = p.width, height = p.height, t;
+
             if (data.id == 'main') {
                 data.cls1 = profile.getClass('ITEM', '-main');
                 data.cls2 = profile.getClass('MOVE', '-main');
                 data.cls3 = profile.getClass('CMD', '-main');
             } else {
+
                 var pos;
                 if (p.type == 'vertical') {
                     data.clsmovebg = "ood-uiborder-t ood-uiborder-b";
@@ -1080,221 +970,5 @@ ood.Class("ood.UI.Layout", ["ood.UI", "ood.absList"], {
                 data._overflow = data.overflow.indexOf(':') != -1 ? (data.overflow) : (data.overflow ? ("overflow:" + data.overflow) : "");
             else if (ood.isStr(p.overflow))
                 data._overflow = p.overflow.indexOf(':') != -1 ? (p.overflow) : (p.overflow ? ("overflow:" + p.overflow) : "");
-        },
-        RenderTrigger: function () {
-            var t, profile = this;
-            ood.arr.each(profile.properties.items, function (item) {
-                if (item.id != 'main') {
-                    if (item.folded && (t = profile.getSubIdByItemId(item.id))) {
-                        item.folded = false;
-                        profile.getSubNode('CMD', t).onMousedown();
-                    }
-                }
-            });
-        },
-        _onresize: function (profile, width, height) {
-            var t = profile.properties, itemId,
-                key = profile.keys.ITEM,
-                panel = profile.keys.PANEL,
-                main = profile.getItemByItemId('main'),
-                mainmin = main.min || 10,
-                pct = t.flexSize,
-                sum = 0,
-
-                move, _handlerSize,
-                us = ood.$us(profile),
-                adjustunit = function (v, emRate) {
-                    return profile.$forceu(v, us > 0 ? 'em' : 'px', emRate)
-                },
-                fzrate = profile.getEmSize() / profile.getRoot()._getEmSize();
-
-            if (width) width = profile.$px(width);
-            if (height) height = profile.$px(height);
-
-            var obj = {}, obj2 = {};
-            // **keep the original size
-            //,obj3={};
-            ood.arr.each(t.items, function (o) {
-                itemId = profile.getSubIdByItemId(o.id);
-                obj[itemId] = {};
-                obj2[itemId] = {};
-//                obj3[itemId] = o;
-                if (pct && !o.hidden) sum += o.size || 80;
-            });
-
-            var fun = function (prop, w, width, left, right, offset, forceoffset) {
-                var _t, m, m1, itemId, temp1 = 0, temp2 = 0, temp = 0, blocknumb = 0, offsetbak = offset;
-
-                ood.arr.each(prop.items, function (o) {
-                    if (o.id == 'main') return;
-                    if (o.pos == 'before') {
-                        itemId = profile.getSubIdByItemId(o.id);
-                        move = profile.getSubNode('MOVE', itemId),
-                            _handlerSize = (o.locked ? 0 : t.type == 'vertical' ? move.offsetHeight() : move.offsetWidth())
-                        if (o.hidden) {
-                            m = 0;
-                            obj2[itemId][width] = Math.round(pct ? parseFloat(w * Math.min(1, (o.size / sum))) : o._size);
-                        } else if (o.folded) {
-                            m = obj2[itemId][width] = _handlerSize;
-                        } else {
-                            blocknumb++;
-                            m = m1 = Math.round(pct ? parseFloat(w * Math.min(1, (o.size / sum))) : o._size);
-                            if (m > offset + o.min) {
-                                m -= offset;
-                            } else {
-                                offset = m - o.min;
-                                m = o.min;
-                            }
-                            m -= forceoffset;
-                            m = Math.max(m, _handlerSize);
-                        }
-                        obj2[itemId][left] = temp1;
-                        temp1 += m;
-                        obj[itemId][left] = 0;
-                        obj[itemId][width] = m - _handlerSize;
-                        obj2[itemId][right] = obj[itemId][right] = 'auto';
-                        obj2[itemId][width] = m;
-                        mainmin += _handlerSize;
-                    }
-                });
-                ood.arr.each(prop.items, function (o) {
-                    if (o.id == 'main') return;
-                    if (o.pos == 'after') {
-                        itemId = profile.getSubIdByItemId(o.id);
-                        move = profile.getSubNode('MOVE', itemId),
-                            _handlerSize = (o.locked ? 0 : t.type == 'vertical' ? move.offsetHeight() : move.offsetWidth())
-                        if (o.hidden) {
-                            m = 0;
-                            obj2[itemId][width] = Math.round(pct ? parseFloat(w * Math.min(1, (o.size / sum))) : o._size);
-                        } else if (o.folded) {
-                            m = obj2[itemId][width] = _handlerSize;
-                        } else {
-                            blocknumb++;
-                            m = m1 = Math.round(pct ? parseFloat(w * Math.min(1, (o.size / sum))) : o._size);
-                            if (m > offset + o.min) {
-                                m -= offset;
-                            } else {
-                                offset = m - o.min;
-                                m = o.min;
-                            }
-                            m -= forceoffset;
-                            m = Math.max(m, _handlerSize);
-                        }
-                        obj2[itemId][right] = temp2;
-                        temp2 += m;
-                        obj[itemId][right] = 0;
-                        obj[itemId][width] = m - _handlerSize;
-                        obj2[itemId][left] = obj[itemId][left] = 'auto';
-                        obj2[itemId][width] = m;
-                        mainmin += _handlerSize;
-                    }
-                }, null, true);
-                temp = temp1 + temp2;
-
-                //set main
-                if (w - temp >= mainmin || forceoffset) {
-                    _t = profile.getSubIdByItemId('main');
-                    obj2[_t][width] = obj[_t][width] = w - temp;
-                    obj2[_t][left] = temp1;
-                } else {
-                    var args = ood.toArr(arguments);
-                    // second time only
-                    if (!offsetbak) {
-                        args[args.length - 2] = (mainmin - (w - temp)) / blocknumb;
-                    }
-                    // third time only
-                    else {
-                        args[args.length - 2] = offsetbak;
-                        args[args.length - 1] = (mainmin - (w - temp)) / blocknumb;
-                    }
-                    //second time
-                    fun.apply(null, args);
-                }
-            };
-
-            if (t.type != 'vertical') {
-                if (!ood.isNull(width)) {
-                    //get left
-                    fun(t, width, 'width', 'left', 'right', 0, 0);
-//                    ood.each(obj2,function(o,i){
-//                       if(o.width && !obj3[i].folded)obj3[i]._size=o.width;
-//                    });
-                }
-                if (!ood.isNull(height)) {
-                    ood.each(obj, function (o, id) {
-                        obj2[id].height = o.height = height;
-                    });
-                }
-            } else {
-                if (!ood.isNull(height)) {
-                    //get left
-                    fun(t, height, 'height', 'top', 'bottom', 0, 0);
-//                    ood.each(obj2,function(o,i){
-//                        if(o.height  && !obj3[i].folded)obj3[i]._size=o.height;
-//                    });
-                }
-                if (!ood.isNull(width)) {
-                    ood.each(obj, function (o, id) {
-                        obj2[id].width = o.width = width;
-                    });
-                }
-            }
-            var ff_w = function (o, emRate) {
-                ood.arr.each("left,width,right".split(','), function (t) {
-                    if (t in o) o[t] = profile.$forceu(o[t], 'em', emRate);
-                });
-            }, ff_h = function (o, emRate) {
-                ood.arr.each("top,height,bottom".split(','), function (t) {
-                    if (t in o) o[t] = profile.$forceu(o[t], 'em', emRate);
-                });
-            };
-            //collect width/height in size
-            ood.each(obj2, function (o, id) {
-                var p = profile.getSubNode('PANEL', id),
-                    i = profile.getSubNode('ITEM', id);
-
-                if (us > 0) {
-                    var pfz = us > 0 ? p._getEmSize(fzrate) : null,
-                        ifz = us > 0 ? i._getEmSize(fzrate) : null;
-                    ff_w(obj[id], ifz);
-                    ff_w(obj2[id], ifz);
-                    ff_h(obj[id], pfz);
-                    ff_h(obj2[id], pfz);
-                }
-                p.cssRegion(obj[id], true);
-
-                if (obj[id].width) {
-                    ood.UI._adjustConW(profile, p, obj[id].width);
-                }
-
-                i.cssRegion(obj2[id]);
-            });
-        },
-        LayoutTrigger: function () {
-            var prop = this.properties,
-                boxing = this.boxing();
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('layout-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-                // 注意：窗口大小变化的监听需要在应用层面处理
-                // OOD框架有自己的事件处理机制
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        }
-    }
+        }}
 });

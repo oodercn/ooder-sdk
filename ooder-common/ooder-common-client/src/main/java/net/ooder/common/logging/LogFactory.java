@@ -24,6 +24,9 @@
  */
 package net.ooder.common.logging;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.AccessController;
@@ -44,6 +47,8 @@ import net.ooder.common.CommonConfig;
  * @version 1.0
  */
 public abstract class LogFactory {
+
+    private static final Logger slfLog = LoggerFactory.getLogger(LogFactory.class);
 
     // ----------------------------------------------------- Manifest Constants
 
@@ -147,7 +152,7 @@ public abstract class LogFactory {
         try {
             ref = CommonConfig.getValue(configKey + ".log.ref");
         } catch (Exception e) {
-            System.err.println("Warning: Failed to get log ref from CommonConfig: " + e.getMessage());
+            slfLog.warn("Failed to get log ref from CommonConfig: {}", e.getMessage());
         }
         
         if (ref != null) {
@@ -161,7 +166,7 @@ public abstract class LogFactory {
             try {
                 factoryClass = CommonConfig.getValue(configKey + ".log.logFactory");
             } catch (Exception e) {
-                System.err.println("Warning: Failed to get logFactory class from CommonConfig: " + e.getMessage());
+                slfLog.warn("Failed to get logFactory class from CommonConfig: {}", e.getMessage());
             }
             if (factory == null && factoryClass != null) {
                 factory = newFactory(factoryClass, contextClassLoader);

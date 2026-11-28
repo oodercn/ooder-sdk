@@ -8,7 +8,7 @@ public class ShowModuleArgs {
     String methodName = "{ood.showModule2()}";
     String params = "{args[1].tagVar}";
     String data = "{page.getData()}";
-    String euClassName;
+    String uiClassName;
     String targetFrame;
     String childName;
 
@@ -16,8 +16,8 @@ public class ShowModuleArgs {
 
     }
 
-    public ShowModuleArgs(String euClassName, String targetFrame, String childName) {
-        this.euClassName = euClassName;
+    public ShowModuleArgs(String uiClassName, String targetFrame, String childName) {
+        this.uiClassName = uiClassName;
         this.targetFrame = targetFrame;
         this.childName = childName;
     }
@@ -27,7 +27,7 @@ public class ShowModuleArgs {
         args.add(methodName);
         args.add(null);
         args.add(null);
-        args.add(euClassName);
+        args.add(uiClassName);
         args.add(targetFrame);
         args.add(childName);
         args.add(params);
@@ -55,11 +55,11 @@ public class ShowModuleArgs {
     }
 
     public String getUiClassName() {
-        return euClassName;
+        return uiClassName;
     }
 
-    public void setUiClassName(String euClassName) {
-        this.euClassName = euClassName;
+    public void setUiClassName(String uiClassName) {
+        this.uiClassName = uiClassName;
     }
 
     public String getTargetFrame() {

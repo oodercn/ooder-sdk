@@ -15,6 +15,8 @@
 package net.ooder.common.expression;
 
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.ooder.common.expression.function.*;
 
@@ -29,6 +31,7 @@ import net.ooder.common.expression.function.*;
  */
 public class EvaluatorVisitor implements ParserVisitor
 {
+    private static final Logger log = LoggerFactory.getLogger(EvaluatorVisitor.class);
 	/** Stack used for evaluating the expression */
 	private Stack stack;
 
@@ -137,14 +140,14 @@ public class EvaluatorVisitor implements ParserVisitor
 		if (node == null) return null;
 
 		if (debug == true) {
-			System.out.println("Stack size before childrenAccept: " + stack.size());
+			log.debug("Stack size before childrenAccept: {}", stack.size());
 		}
 
 		// evaluate all children (each leaves their result on the stack)
 		data = node.childrenAccept(this, data);
 
 		if (debug == true) {
-			System.out.println("Stack size after childrenAccept: " + stack.size());
+			log.debug("Stack size after childrenAccept: {}", stack.size());
 		}
 
 		// check if the function class is set
@@ -171,7 +174,7 @@ public class EvaluatorVisitor implements ParserVisitor
 		}
 
 		if (debug == true) {
-			System.out.println("Stack size after run: " + stack.size());
+			log.debug("Stack size after run: {}", stack.size());
 		}
 
 		return data;

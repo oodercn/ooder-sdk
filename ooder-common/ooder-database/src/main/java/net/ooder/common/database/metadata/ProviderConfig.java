@@ -14,7 +14,7 @@
  */
 package net.ooder.common.database.metadata;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.CommonConfig;
 import net.ooder.common.SystemStatus;
 import net.ooder.common.logging.Log;
@@ -27,6 +27,7 @@ import java.util.UUID;
 public class ProviderConfig {
     private String configName;
     private String configKey;
+    private String dbType;
     private String driver;
     private String serverURL;
     private String username;
@@ -83,6 +84,14 @@ public class ProviderConfig {
 
     public void setConfigKey(String configKey) {
         this.configKey = configKey;
+    }
+
+    public String getDbType() {
+        return dbType;
+    }
+
+    public void setDbType(String dbType) {
+        this.dbType = dbType;
     }
 
     public int getMinConnections() {

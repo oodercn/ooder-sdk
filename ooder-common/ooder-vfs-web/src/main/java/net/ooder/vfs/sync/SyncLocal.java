@@ -348,12 +348,12 @@ public class SyncLocal {
 
     }
 
-    static List<UPLoadTask<TaskResult<String>>> tasks = new ArrayList<UPLoadTask<TaskResult<String>>>();
+    static List<UPLoadTask<TaskResult<String>>> tasks = java.util.Collections.synchronizedList(new ArrayList<UPLoadTask<TaskResult<String>>>());
 
 
-    public static int tasksSize = 0;
+    public static volatile int tasksSize = 0;
 
-    public static int updatetasksSize = 0;
+    public static volatile int updatetasksSize = 0;
 
 
     public void importAll() throws IOException {
@@ -572,8 +572,11 @@ public class SyncLocal {
         path = path.replaceAll("\\\\", "/");
         path = path.replaceAll("//", "/");
 
-        if (!path.endsWith("/") && path.indexOf(".") == -1 && !idfile) {
-            path = path + "/";
+        if (!path.endsWith("/") && !idfile) {
+            java.io.File f = new java.io.File(path);
+            if (!f.exists() || f.isDirectory()) {
+                path = path + "/";
+            }
         }
 
         return path;

@@ -2,8 +2,6 @@ package net.ooder.annotation;
 
 import net.ooder.annotation.menu.CustomMenuType;
 import net.ooder.annotation.ui.*;
-import net.ooder.annotation.NotNull;
-import net.ooder.annotation.ui.*;
 
 import java.lang.annotation.*;
 
@@ -46,7 +44,7 @@ public @interface MenuBarMenu {
     String imageClass() default "";
 
 
-    boolean autoIconColor() default true;
+    boolean autoIconColor() default false;
 
     boolean autoItemColor() default false;
 

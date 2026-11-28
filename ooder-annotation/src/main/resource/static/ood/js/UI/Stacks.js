@@ -147,10 +147,6 @@ ood.Class("ood.UI.Stacks", "ood.UI.Tabs", {
                 }
             }
         },
-        LayoutTrigger: function () {
-            var v = this.properties.borderType;
-            if (v && v != 'none') this.boxing().setBorderType(v, true);
-        },
         _onresize: function (profile, width, height, force, key) {
             var prop = profile.properties,
                 noPanel = prop.noPanel,

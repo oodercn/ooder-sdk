@@ -72,7 +72,7 @@ public class IndexHandler extends AbstractHandler implements Handler {
         }
 
         List<Map> cssList = new ArrayList<Map>();
-        File file = new File(JDSUtil.getJdsRealPath()  + "webapp/" + projectName + "/css");
+        File file = new File(JDSUtil.getJdsRealPath() + File.separator + "webapp" + File.separator + projectName + File.separator + "css");
         if (file.exists() && file.isDirectory()) {
             File[] files = file.listFiles();
 

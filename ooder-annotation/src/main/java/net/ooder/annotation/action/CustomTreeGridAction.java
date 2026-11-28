@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.CustomCondition;

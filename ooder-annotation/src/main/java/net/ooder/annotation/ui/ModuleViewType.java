@@ -7,6 +7,9 @@ import net.ooder.annotation.ViewType;
 import net.ooder.annotation.event.*;
 import net.ooder.annotation.menu.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -14,8 +17,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public enum ModuleViewType implements IconEnumstype {
-    GRIDCONFIG("列表", "ri-table-line", AppendType.ref, "CustomTreeGridViewMeta", "CustomTreeGridDataMeta", new ViewType[]{ViewType.GRID}, new ComponentType[]{ComponentType.TREEGRID}, new Class[]{CustomTreeGridEvent.class}, TreeGridMenu.class),
-    MGRIDCONFIG("列表", "ri-table-line", AppendType.ref, "CustomMTreeGridViewMeta", "CustomTreeGridDataMeta", new ViewType[]{ViewType.GRID}, new ComponentType[]{ComponentType.MTREEGRID}, new Class[]{CustomTreeGridEvent.class}, TreeGridMenu.class),
+    GRIDCONFIG("列表", "ri-table-line", AppendType.ref, "CustomTreeGridViewMeta", "CustomTreeGridDataMeta", new ViewType[]{ViewType.GRID, ViewType.TREE}, new ComponentType[]{ComponentType.TREEGRID}, new Class[]{CustomTreeGridEvent.class}, TreeGridMenu.class),
+    MGRIDCONFIG("列表", "ri-table-line", AppendType.ref, "CustomMTreeGridViewMeta", "CustomTreeGridDataMeta", new ViewType[]{ViewType.GRID}, new ComponentType[]{ComponentType.TREEGRID}, new Class[]{CustomTreeGridEvent.class}, TreeGridMenu.class),
     GALLERYCONFIG("画廊", "ri-grid-line", AppendType.ref, "CustomGalleryViewMeta", "CustomGalleryDataMeta", new ViewType[]{ViewType.GALLERY}, new ComponentType[]{ComponentType.GALLERY}, new Class[]{CustomGalleryEvent.class}, TreeGridMenu.class),
     OPINIONCONFIG("意见", "ri-chat-3-line", AppendType.ref, "CustomOpinionViewMeta", "CustomOpinionDataMeta", new ViewType[]{ViewType.OPINIONBLOCK}, new ComponentType[]{ComponentType.OPINION}, new Class[]{CustomOpinionEvent.class}, OpinionMenu.class),
     BUTTONLAYOUTCONFIG("按钮布局", "ri-grid-line", AppendType.append, "CustomButtonLayoutViewMeta", "CustomButtonLayoutDataMeta", new ViewType[]{ViewType.MOBILELAYOUT}, new ComponentType[]{ComponentType.BUTTONLAYOUT}, new Class[]{CustomButtonLayoutEvent.class}, ButtonLayoutMenu.class),
@@ -28,7 +31,7 @@ public enum ModuleViewType implements IconEnumstype {
     GROUPCONFIG("导航", "ri-file-list-line", AppendType.append, "CustomGroupFormViewMeta", "CustomGroupDataMeta", new ViewType[]{ViewType.NAVGROUP}, new ComponentType[]{ComponentType.GROUP}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
     SVGPAPERCONFIG("SVGPage", "ri-edit-2-line", AppendType.append, "CustomSVGPaperViewMeta", "CustomSVGPaperDataMeta", new ViewType[]{ViewType.SVG}, new ComponentType[]{ComponentType.SVGPAPER}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
     DIVCONFIG("层视图", "ri-square-line", AppendType.append, "CustomDivFormViewMeta", "CustomDivDataMeta", new ViewType[]{ViewType.DIV}, new ComponentType[]{ComponentType.DIV}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
-    MFORMCONFIG("表单", "ri-file-text-line", AppendType.ref, "CustomMFormViewMeta", "CustomFormDataMeta", new ViewType[]{ViewType.FORM}, new ComponentType[]{ComponentType.MFORMLAYOUT}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
+    MFORMCONFIG("表单", "ri-file-text-line", AppendType.ref, "CustomMFormViewMeta", "CustomFormDataMeta", new ViewType[]{ViewType.FORM}, new ComponentType[]{ComponentType.FORMLAYOUT}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
     FORMCONFIG("表单", "ri-file-text-line", AppendType.ref, "CustomFormViewMeta", "CustomFormDataMeta", new ViewType[]{ViewType.FORM}, new ComponentType[]{ComponentType.FORMLAYOUT}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
     NAVGROUPCONFIG("导航", "ri-file-list-line", AppendType.append, "NavGroupViewMeta", "NavGroupDataMeta", new ViewType[]{ViewType.NAVGROUP}, new ComponentType[]{ComponentType.GROUP}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
     DYNCONFIG("动态", "ri-magic-line", AppendType.ref, "CustomDynViewMeta", "CustomDynDataMeta", ViewType.values(), new ComponentType[]{}, new Class[]{CustomFormEvent.class}, CustomFormMenu.class),
@@ -42,15 +45,16 @@ public enum ModuleViewType implements IconEnumstype {
     NAVFOLDINGTREECONFIG("Tree导航", "ri-file-list-line", AppendType.append, "NavFoldingComboViewMeta", "NavFoldingTreeDataMeta", new ViewType[]{ViewType.NAVFOLDINGTREE}, new ComponentType[]{ComponentType.LAYOUT, ComponentType.FOLDINGTABS, ComponentType.TREEVIEW}, new Class[]{CustomTreeEvent.class}, TreeMenu.class),
     NAVFOLDINGTABSCONFIG("NavTabs导航", "ri-stack-line", AppendType.append, "NavFoldingTabsViewMeta", "NavFoldingTabsDataMeta", new ViewType[]{ViewType.NAVFOLDINGTABS}, new ComponentType[]{ComponentType.LAYOUT, ComponentType.FOLDINGTABS}, new Class[]{CustomTabsEvent.class}, TreeMenu.class),
     NAVBUTTONVIEWSCONFIG("按钮导航", "ri-grid-line", AppendType.append, "CustomButtonViewsViewMeta", "ButtonViewsDataMeta", new ViewType[]{ViewType.NAVBUTTONVIEWS}, new ComponentType[]{ComponentType.BUTTONVIEWS}, new Class[]{CustomTabsEvent.class}, CustomFormMenu.class),
-    MBUTTONVIEWSCONFIG("按钮导航", "ri-grid-line", AppendType.append, "MButtonViewsViewMeta", "ButtonViewsDataMeta", new ViewType[]{ViewType.NAVBUTTONVIEWS}, new ComponentType[]{ComponentType.MBUTTONVIEWS}, new Class[]{CustomTabsEvent.class}, CustomFormMenu.class),
+    MBUTTONVIEWSCONFIG("按钮导航", "ri-grid-line", AppendType.append, "MButtonViewsViewMeta", "ButtonViewsDataMeta", new ViewType[]{ViewType.NAVBUTTONVIEWS}, new ComponentType[]{ComponentType.BUTTONVIEWS}, new Class[]{CustomTabsEvent.class}, CustomFormMenu.class),
     NAVSTACKSCONFIG("按钮导航", "ri-stack-line", AppendType.append, "StacksViewMeta", "StacksDataMeta", new ViewType[]{ViewType.NAVSTACKS}, new ComponentType[]{ComponentType.STACKS}, new Class[]{CustomTabsEvent.class}, CustomFormMenu.class),
     NAVTABSCONFIG("TAB导航", "ri-stack-line", AppendType.append, "TabsViewMeta", "TabsDataMeta", new ViewType[]{ViewType.NAVTABS}, new ComponentType[]{ComponentType.TABS}, new Class[]{CustomTabsEvent.class}, CustomFormMenu.class),
     NAVTREECONFIG("Tree导航", "ri-file-list-line", AppendType.append, "NavTreeComboViewMeta", "NavTreeDataMeta", new ViewType[]{ViewType.NAVTREE}, new ComponentType[]{ComponentType.LAYOUT, ComponentType.TREEVIEW}, new Class[]{CustomTreeEvent.class}, TreeMenu.class),
     TREECONFIG("树形", "ri-tree-line", AppendType.ref, "CustomTreeViewMeta", "CustomTreeDataMeta", new ViewType[]{ViewType.TREE}, new ComponentType[]{ComponentType.TREEVIEW}, new Class[]{CustomTreeEvent.class}, TreeMenu.class),
-    MTREECONFIG("树形", "ri-tree-line", AppendType.ref, "CustomMTreeViewMeta", "CustomTreeDataMeta", new ViewType[]{ViewType.TREE}, new ComponentType[]{ComponentType.MTREEVIEW}, new Class[]{CustomTreeEvent.class}, TreeMenu.class),
+    MTREECONFIG("树形", "ri-tree-line", AppendType.ref, "CustomMTreeViewMeta", "CustomTreeDataMeta", new ViewType[]{ViewType.TREE}, new ComponentType[]{ComponentType.TREEVIEW}, new Class[]{CustomTreeEvent.class}, TreeMenu.class),
     POPTREECONFIG("弹出树", "ri-tree-line", AppendType.ref, "PopTreeViewMeta", "PopTreeDataMeta", new ViewType[]{ViewType.TREE}, new ComponentType[]{}, new Class[]{CustomTreeEvent.class}, TreeMenu.class);
 
     // 默认包路径 - 使用常量字符串避免枚举初始化问题
+    private static final Logger log = LoggerFactory.getLogger(ModuleViewType.class);
     private static final String DEFAULT_VIEW_META_PACKAGE = "net.ooder.engine.ub.component.tabs.";
     private static final String DATA_META_PACKAGE = "net.ooder.engine.ub.bridge.view.";
 
@@ -109,19 +113,36 @@ public enum ModuleViewType implements IconEnumstype {
 
     public static ModuleViewType getModuleViewByCom(ComponentType... componentType) {
 
+        ModuleViewType mVariant = null;
         for (ModuleViewType moduleViewType : ModuleViewType.values()) {
             List<ComponentType> componentTypeList = Arrays.asList(moduleViewType.getComponentTypes());
             if (componentTypeList.size() == 1 && componentTypeList.get(0).equals(componentType[0])) {
-                return moduleViewType;
+                if (!moduleViewType.name().startsWith("M")) {
+                    return moduleViewType;
+                }
+                if (mVariant == null) {
+                    mVariant = moduleViewType;
+                }
             }
         }
+        if (mVariant != null) {
+            return mVariant;
+        }
 
-
+        ModuleViewType mMultiVariant = null;
         for (ModuleViewType moduleViewType : ModuleViewType.values()) {
             List<ComponentType> componentTypeList = Arrays.asList(moduleViewType.getComponentTypes());
             if (componentTypeList.contains(componentType)) {
-                return moduleViewType;
+                if (!moduleViewType.name().startsWith("M")) {
+                    return moduleViewType;
+                }
+                if (mMultiVariant == null) {
+                    mMultiVariant = moduleViewType;
+                }
             }
+        }
+        if (mMultiVariant != null) {
+            return mMultiVariant;
         }
         return NONE;
     }
@@ -135,6 +156,32 @@ public enum ModuleViewType implements IconEnumstype {
         }
         return NONE;
 
+    }
+
+    public static ModuleViewType guessFromComponentStructure(ComponentType topType, ComponentType navChildType) {
+        if (topType == null) return NONE;
+        if ((topType == ComponentType.LAYOUT || topType == ComponentType.BLOCK) && navChildType != null) {
+            switch (navChildType) {
+                case TREEVIEW: return NAVTREECONFIG;
+                case GALLERY: return NAVGALLERYCONFIG;
+                case FOLDINGTABS: return NAVFOLDINGTABSCONFIG;
+                case TABS: return NAVTABSCONFIG;
+                case BUTTONLAYOUT: return NAVBUTTONLAYOUTCONFIG;
+                case BUTTONVIEWS: return NAVBUTTONVIEWSCONFIG;
+                case STACKS: return NAVSTACKSCONFIG;
+                case MENUBAR: return NAVMENUBARCONFIG;
+                case GROUP: return GROUPCONFIG;
+                case TREEGRID: return GRIDCONFIG;
+                default: return topType == ComponentType.LAYOUT ? LAYOUTCONFIG : BLOCKCONFIG;
+            }
+        }
+        if (topType == ComponentType.TREEVIEW) return TREECONFIG;
+        if (topType == ComponentType.TREEGRID) return GRIDCONFIG;
+        if (topType == ComponentType.FORMLAYOUT) return FORMCONFIG;
+        if (topType == ComponentType.ECHARTS) return ECHARTCONFIG;
+        if (topType == ComponentType.SVGPAPER) return SVGPAPERCONFIG;
+        if (topType == ComponentType.GALLERY) return GALLERYCONFIG;
+        return getModuleViewByCom(topType);
     }
 
     public static List<ModuleViewType> getModuleViewByGroup(ViewGroupType groupType) {
@@ -212,7 +259,7 @@ public enum ModuleViewType implements IconEnumstype {
         }
 
         // 所有包都尝试失败，打印错误并返回null
-        System.err.println("无法找到类: " + className + "，已尝试以下包: " + String.join(", ", packages));
+        log.error("无法找到类: {}，已尝试以下包: {}", className, String.join(", ", packages));
         return null;
     }
 
@@ -221,15 +268,42 @@ public enum ModuleViewType implements IconEnumstype {
     }
 
     public Class getMetaClass() {
+        // 首先尝试使用 SPI 机制获取类
+        try {
+            net.ooder.annotation.spi.ViewMetaRegistrySPI spi = 
+                net.ooder.annotation.spi.ViewMetaRegistrySPI.getInstance();
+            Class<?> spiClass = spi.getViewMetaClass(this);
+            if (spiClass != null) {
+                return spiClass;
+            }
+        } catch (Exception e) {
+            log.error("[ModuleViewType] SPI failed for {}: {}", this.name(), e.getMessage());
+        }
+        
+        // 回退到原来的加载机制
         return loadClassWithCache(beanClassName, VIEW_META_PACKAGES);
     }
 
     public String getMetaClassName() {
-        String metaClassName = beanClassName;
-        if (this.getMetaClass() != null) {
-            metaClassName = this.getMetaClass().getName();
+        // 首先尝试使用 SPI 机制获取类名
+        try {
+            net.ooder.annotation.spi.ViewMetaRegistrySPI spi = 
+                net.ooder.annotation.spi.ViewMetaRegistrySPI.getInstance();
+            String spiClassName = spi.getViewMetaClassName(this);
+            if (spiClassName != null) {
+                return spiClassName;
+            }
+        } catch (Exception e) {
+            log.error("[ModuleViewType] SPI failed for {}: {}", this.name(), e.getMessage());
         }
-        return metaClassName;
+        
+        // 然后尝试获取已加载的类
+        Class metaClass = this.getMetaClass();
+        if (metaClass != null) {
+            return metaClass.getName();
+        }
+        // 如果类加载失败，返回原始 beanClassName（包含完整包路径）
+        return beanClassName;
     }
 
     public String getDataClassName() {

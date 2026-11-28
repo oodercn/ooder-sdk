@@ -46,7 +46,14 @@ public class DownLoadPageTask {
 	//默认并行线程数
    static ExecutorService threadpool = Executors.newFixedThreadPool(100,new JDSThreadFactory("DownLoadPageTask.threadpool"));
 	 
-     Async async = Async.newInstance().use(threadpool);
+     // ★ 2026-10-04：显式绑定 ESB 自有池（长操作，读上界 10 分钟）。
+	 //   此前只绑 threadpool ⇒ fluent 落到**全局默认 client（无任何超时）**，
+	 //   上游卡住时 socketRead0 无上界阻塞。本类被
+	 //   net.ooder.server.httpproxy.handler.UrlProxyHandler 用于代理下载远程资源，
+	 //   体量不可控，故归入"长操作"档而非普通 60s。
+	 Async async = Async.newInstance()
+			 .use(net.ooder.web.EsbHttpClients.longExecutor())
+			 .use(threadpool);
      
      static DownLoadPageTask task;
      

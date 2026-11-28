@@ -1,14 +1,15 @@
 package net.ooder.agent.client.command;
 
-import  net.ooder.common.JDSCommand;
-import  net.ooder.agent.client.enums.CommandEnums;
-import  net.ooder.common.CommandEventEnums;
+import net.ooder.common.JDSCommand;
+import net.ooder.agent.client.enums.CommandEnums;
+import net.ooder.common.CommandEventEnums;
 
-public class Command implements JDSCommand {
+public class Command implements JDSCommand{
 
     CommandEnums command;
 
     String commandId;
+    String name;
     String gatewayieee;
     String systemCode;
     CommandEventEnums resultCode;
@@ -46,6 +47,14 @@ public class Command implements JDSCommand {
 
     public void setCommandId(String commandId) {
         this.commandId = commandId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     public String getGatewayieee() {

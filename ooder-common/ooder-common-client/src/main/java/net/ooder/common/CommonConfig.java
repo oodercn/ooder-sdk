@@ -31,6 +31,9 @@ import net.ooder.common.util.ClassUtility;
 import net.ooder.config.JDSConfig;
 import net.ooder.config.JDSConfig.Config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -53,6 +56,8 @@ import java.io.IOException;
  * @version 1.0
  */
 public class CommonConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(CommonConfig.class);
 
     public static final String CONFIG_FILENAME = "common_config.xml";
 
@@ -143,7 +148,7 @@ public class CommonConfig {
                     properties = ConfigFactory.getXML(engineConfigFile.getAbsolutePath());
                 }
             } catch (Exception e) {
-                System.err.println("Warning: Failed to initialize CommonConfig: " + e.getMessage());
+                log.warn("Failed to initialize CommonConfig: {}", e.getMessage());
                 // 初始化失败时不抛出异常，允许应用继续启动
             }
         }

@@ -39,11 +39,12 @@ import net.ooder.annotation.MethodChinaName;
  *
  */
 
-/***
- * 不建议再使用
- * @author wenzhang
- *
+/**
+ * @deprecated 已废弃，请使用 Spring JdbcTemplate + {@link net.ooder.aiserver.config.DatabaseDialect} 方言层替代。
+ * 此类使用 TYPE_SCROLL_INSENSITIVE 游标，与 SQLite 不兼容，且架构老旧。
+ * 替代方案：直接使用 {@code org.springframework.jdbc.core.JdbcTemplate} 进行数据库操作。
  */
+@Deprecated
 public class DBBeanBase {
     /**
      * Commons Logging instance.

@@ -78,7 +78,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                             "textAlign": "left",
                             "paddingLeft": "10px",
                             "fontSize": "14px",
-                            "color": "#666"
+                            "color": "var(--ood-text-muted)"
                         }
                     }
                 }
@@ -105,7 +105,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
         this.removeChildren(true, true, true);
         ood.each(childrens, function (o) {
             if (o && o.alias) {
-                if (o.alias == 'pagectx') {
+                if (o.alias == 'PAGECTX') {
                     ctx.boxing().removeChildren(true, true, true);
                     host.getModule().addCtxComponents(o.children);
                 } else {
@@ -116,75 +116,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
         ood.addChild({children: items}, host, host.getModule(), host.getModule());
     },
 
-    // 现代化功能：设置主题
-    setTheme: function (theme) {
 
-
-        // 动态加载主题CSS
-        if (!document.getElementById('input-theme-css')) {
-            var link = document.createElement('link');
-            link.id = 'input-theme-css';
-            link.rel = 'stylesheet';
-            link.href = '/ood/css/formlayout-themes.css';
-            document.head.appendChild(link);
-        }
-
-
-        return this.each(function (profile) {
-            // 保存主题到属性
-            profile.properties.theme = theme;
-
-            // 使用OOD框架的全局主题API
-            if (window.ood && ood.setGlobalTheme) {
-                ood.setGlobalTheme(theme);
-            } else {
-                // 备用方案：直接设置data-theme属性
-                document.documentElement.setAttribute('data-theme', theme);
-                localStorage.setItem('global-theme', theme);
-            }
-        });
-    },
-
-    // 现代化初始化触发器
-    FormLayoutTrigger: function () {
-        var profile = this.get(0);
-        var prop = profile.properties,
-            boxing = this;
-
-        // 初始化主题
-        if (prop.theme) {
-            boxing.setTheme(prop.theme);
-        } else {
-            // 从本地存储恢复主题
-            var savedTheme = localStorage.getItem('formlayout-theme');
-            if (savedTheme) {
-                boxing.setTheme(savedTheme);
-            }
-        }
-
-        // 初始化响应式设计
-        if (prop.responsive !== false) {
-            boxing.adjustLayout();
-            // 注意：窗口大小变化的监听需要在应用层面处理
-            // OOD框架有自己的事件处理机制
-        }
-
-        // 初始化可访问性
-        boxing.enhanceAccessibility();
-    },
-
-
-    // 获取当前主题
-    getTheme: function () {
-        var profile = this.get(0);
-        return profile.properties.theme || localStorage.getItem('formlayout-theme') || 'light';
-    },
-
-    // 切换暗黑模式
-    toggleDarkMode: function () {
-        var currentTheme = this.getTheme();
-        this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-    },
 
     // 切换高对比度模式
     toggleHighContrast: function () {
@@ -192,106 +124,6 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
         this.setTheme(currentTheme === 'highcontrast' ? 'light' : 'highcontrast');
     },
 
-    // 响应式布局调整
-    adjustLayout: function () {
-        return this.each(function (profile) {
-            var root = profile.getRoot(),
-                width = ood(document.body).cssSize().width,
-                box = profile.getSubNode('BOX'),
-                table = profile.getSubNode('TABLE'),
-                items = profile.getSubNode('ITEM', true),
-                prop = profile.properties;
-
-            // 对于小屏幕，调整布局
-            if (width < 768) {
-                root.addClass('formlayout-mobile');
-
-                // 平板模式调整
-                if (table && !table.isEmpty()) {
-                    table.css({
-                        'font-size': '0.9em'
-                    });
-                }
-                items.css({
-                    'padding': '4px 6px',
-                    'font-size': '0.9em'
-                });
-
-                // 调整默认行高和列宽
-                if (profile.boxing()._isDesignMode()) {
-                    if (prop.defaultRowHeight > 40) {
-                        profile.getSubNode('BOX').css('--row-height', '40px');
-                    }
-                    if (prop.defaultColWidth > 100) {
-                        profile.getSubNode('BOX').css('--col-width', '100px');
-                    }
-                }
-            } else {
-                root.removeClass('formlayout-mobile');
-
-                // 恢复桌面布局
-                if (table && !table.isEmpty()) {
-                    table.css({
-                        'font-size': ''
-                    });
-                }
-                items.css({
-                    'padding': '',
-                    'font-size': ''
-                });
-
-                // 恢复默认尺寸
-                if (profile.boxing()._isDesignMode()) {
-                    profile.getSubNode('BOX').css({
-                        '--row-height': '',
-                        '--col-width': ''
-                    });
-                }
-            }
-
-            // 超小屏幕特殊处理
-            if (width < 480) {
-                root.addClass('formlayout-tiny');
-
-                // 进一步压缩间距
-                items.css({
-                    'padding': '2px 4px',
-                    'font-size': '0.8em'
-                });
-            } else {
-                root.removeClass('formlayout-tiny');
-
-                // 恢复正常间距
-                if (width >= 768) {
-                    items.css({
-                        'padding': '',
-                        'font-size': ''
-                    });
-                }
-            }
-
-            // 触发表格重新计算
-            if (profile.renderId && profile.box._resizeTable) {
-                var size = box.cssSize();
-                profile.box._resizeTable(profile, size, false, true);
-            }
-        });
-    },
-
-    // 增强可访问性支持
-    enhanceAccessibility: function () {
-        return this.each(function (profile) {
-            var root = profile.getRoot(),
-                box = profile.getSubNode('BOX'),
-                table = profile.getSubNode('TABLE'),
-                items = profile.getSubNode('ITEM', true),
-                holder = profile.getSubNode('HOLDER');
-
-            // 为容器添加ARIA属性
-            root.attr({
-                'role': 'grid',
-                'aria-label': '表单布局网格'
-            });
 
             // 为表格添加ARIA属性
             if (table && !table.isEmpty()) {
@@ -344,13 +176,13 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 left: 0,
                 top: 0,
                 'z-index': 1,
-                'border': '1px solid rgba(0,0,0,0.1)',
+                'border': '1px solid var(--ood-border-light)',
                 'border-radius': '6px',
-                'box-shadow': '0 2px 4px rgba(0,0,0,0.1)',
+                'box-shadow': 'var(--ood-shadow)',
                 transition: 'all 0.3s ease'
             },
             'BOX:hover': {
-                'box-shadow': '0 3px 6px rgba(0,0,0,0.15)'
+                'box-shadow': 'var(--ood-shadow-md)'
             },
             CBORDER: {
                 position: 'absolute',
@@ -390,7 +222,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             },
             "ITEM:empty:after": {
                 'text-align': 'center',
-                color: '#cccccc',
+                color: 'var(--ood-text-muted)',
                 content: 'attr(data-coord)',
                 position: 'absolute',
                 top: '0',
@@ -410,38 +242,38 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             },
             // {{ for read/write mode (layoutcell)
             "ITEM.layoutcell": {
-                "border-right": "1px solid rgba(0,0,0,0.1)",
-                "border-bottom": "1px solid rgba(0,0,0,0.1)",
+                "border-right": "1px solid var(--ood-border-light)",
+                "border-bottom": "1px solid var(--ood-border-light)",
                 "border-left": "none",
                 "border-top": "none",
                 transition: 'all 0.2s ease',
                 $order: 1
             },
             "ITEM.layoutcell:hover": {
-                'background-color': '#f8f9fa',
-                'box-shadow': '0 1px 3px rgba(0,0,0,0.1)'
+                'background-color': 'var(--ood-bg-light)',
+                'box-shadow': 'var(--ood-shadow)'
             },
             "ITEM.layoutcell.firstrow": {
-                "border-top": "1px solid rgba(0,0,0,0.1)",
+                "border-top": "1px solid var(--ood-border-light)",
                 $order: 2
             },
             "ITEM.layoutcell.firstcol": {
-                "border-left": "1px solid rgba(0,0,0,0.1)",
+                "border-left": "1px solid var(--ood-border-light)",
                 $order: 2
             },
             // "BOX.solidgridline ITEM.layoutcell": {
-            //     "border-right": "1px solid #007bff",
-            //     "border-bottom": "1px solid #007bff",
+            //     "border-right": "1px solid var(--ood-primary)",
+            //     "border-bottom": "1px solid var(--ood-primary)",
             //     "border-left": "none",
             //     "border-top": "none",
             //     $order: 3
             // },
             // "BOX.solidgridline ITEM.layoutcell.firstrow": {
-            //     "border-top": "1px solid #007bff",
+            //     "border-top": "1px solid var(--ood-primary)",
             //     $order: 4
             // },
             // "BOX.solidgridline ITEM.layoutcell.firstcol": {
-            //     "border-left": "1px solid #007bff",
+            //     "border-left": "1px solid var(--ood-primary)",
             //     $order: 4
             // },
             // }}
@@ -464,7 +296,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 transition: 'background-color 0.2s ease'
             },
             "KEY ITEM:hover": {
-                'background-color': 'rgba(0,123,255,0.1)'
+                'background-color': 'var(--ood-bg-hover)'
             },
             "KEY .handsontableInput": {
                 'line-height': '1.22'
@@ -477,18 +309,18 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 "border-top": "none"
             },
             "BOX.handsontable tr:first-child > td, BOX.handsontable tr:first-child > th": {
-                "border-top": "1px solid #dee2e6"
+                "border-top": "1px solid var(--ood-border-light)"
             },
             // for handsontable solid grid lines
             ".handsontable.solidgridline td": {
-                "border-right": "1px solid #007bff",
-                "border-bottom": "1px solid #007bff"
+                "border-right": "1px solid var(--ood-primary)",
+                "border-bottom": "1px solid var(--ood-primary)"
             },
             ".handsontable.solidgridline tr:first-child > td": {
-                "border-top": "1px solid #007bff"
+                "border-top": "1px solid var(--ood-primary)"
             },
             ".handsontable.solidgridline th:nth-child(2), .handsontable.solidgridline td:first-of-type, .handsontable.solidgridline .htNoFrame + th, .handsontable.solidgridline .htNoFrame + td": {
-                "border-left": "1px solid #007bff"
+                "border-left": "1px solid var(--ood-primary)"
             },
             ".handsontable.nogridline td": {
                 "border-right": "1px solid transparent",
@@ -514,21 +346,6 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             },
             'ITEM.layoutcell': {
                 className: 'formlayout-item'
-            },
-
-            // 移动端样式
-            'formlayout-mobile TABLE': {
-                'font-size': '0.9em'
-            },
-            'formlayout-mobile ITEM.layoutcell': {
-                'padding': '4px 6px',
-                'font-size': '0.9em'
-            },
-
-            // 小屏幕样式
-            'formlayout-tiny ITEM.layoutcell': {
-                'padding': '2px 4px',
-                'font-size': '0.8em'
             }
         },
         Templates: {
@@ -549,21 +366,8 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             ITEM: {}
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function (value) {
-                    this.boxing().setTheme(value);
-                },
                 caption: ood.getResText("DataModel.theme") || "主题"
-            },
-            responsive: {
-                ini: true,
-                action: function (value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 },
                 caption: ood.getResText("DataModel.responsive") || "响应式"
             },
@@ -581,7 +385,6 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             disableTips: null,
             disabled: null,
             renderer: null,
-            selectable: null,
             tips: null,
             autoTips: null,
             overflow: null,
@@ -620,7 +423,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 ini: '25em',
                 caption: ood.getResText("DataModel.height") || "高度"
             },
-            solidTreeGridlines: {
+            solidGridlines: {
                 ini: true,
                 action: function (value) {
                     var cls = value ? "solidgridline" : this.boxing()._isDesignMode() ? "" : "nogridline",
@@ -628,7 +431,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                     node.removeClass("solidgridline nogridline");
                     if (cls) node.addClass(cls);
                 },
-                caption: ood.getResText("DataModel.solidTreeGrid") || "实线网格"
+                caption: ood.getResText("DataModel.solidGrid") || "实线网格"
             },
             stretchHeight: {
                 ini: "none",
@@ -725,54 +528,6 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 ini: "/plugins/formlayout/handsontable.full.min.css",
                 caption: ood.getResText("DataModel.rendererCSS") || "渲染器CSS"
             }
-        },
-        RenderTrigger: function () {
-            var prf = this, prop = prf.properties, cls = prf.box;
-            if (prf.boxing()._isDesignMode()) {
-                if (window.Handsontable) cls._renderAsHandsontable(prf);
-                else {
-                    // prf.boxing().busy(false, "Loading table ...");
-                    var cssId = "ood.UI.HTable:Handsontable";
-                    ood.CSS.includeLink(prop.rendererCDNCSS, cssId);
-                    ood.include("Handsontable", prop.rendererCDNJS, function () {
-                        if (ood(cssId).get(0)) {
-                            //prf.boxing().free();
-                            cls._renderAsHandsontable(prf);
-                            var size = prf.getRoot().cssSize();
-                            ood.UI.$tryResize(prf, size.width, size.height);
-                        } else {
-                            ood.Thread.repeat(function () {
-                                if (ood(cssId).get(0)) {
-                                    //prf.boxing().free();
-                                    cls._renderAsHandsontable(prf);
-                                    var size = prf.getRoot().cssSize();
-                                    ood.UI.$tryResize(prf, size.width, size.height);
-
-                                    return false;
-                                }
-                            }, 200);
-                        }
-                    }, null, false, {cache: true});
-                }
-            } else {
-                cls._renderAsH5Table(prf);
-            }
-            // will be called in refresh()
-            prf.$handleCustomVars = function (d) {
-                if (!d) {
-                    ood.arr.each(prf.children, function (c) {
-                        delete c[0]._attached2cell;
-                        delete c[0]._autoexpand;
-                    });
-                }
-            }
-            prf.boxing().setSolidTreeGridlines(prop.solidTreeGridlines, true);
-
-            // 现代化功能初始化
-            var self = prf;
-            // ood.asyRun(function(){
-            //     self.boxing().FormLayoutTrigger();
-            // });
         },
 
 
@@ -876,7 +631,11 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
             return layoutData;
         },
         _renderAsH5Table: function (prf) {
-            var boxNode = prf.getSubNode("BOX"),
+            var _escapeHtml = function (str) {
+                    if (typeof str !== 'string') return str;
+                    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                },
+                boxNode = prf.getSubNode("BOX"),
                 elem = boxNode.get(0),
                 prop = prf.properties,
                 layoutData = prop.layoutData,
@@ -887,7 +646,7 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                     var data = prf.onGetCellData && prf.boxing().onGetCellData(prf, itemId, ood.get(layoutData, ["cells", itemId]), childrenMap[itemId]);
                     if (!ood.isSet(data)) {
                         if (!childrenMap[itemId]) {
-                            data = ood.get(layoutData, ["cells", itemId, "value"]);
+                            data = _escapeHtml(ood.get(layoutData, ["cells", itemId, "value"]));
                         } else {
                             var childPrf = childrenMap[itemId], ins = childPrf && childPrf.boxing();
                             if (childPrf.key == 'ood.UI.RichEditor' || childPrf.key == 'ood.UI.Image' || childPrf.key == 'ood.UI.Label') {
@@ -1462,8 +1221,8 @@ ood.Class("ood.UI.FormLayout", ["ood.UI", "ood.absList"], {
                 stretchH = prop.stretchH || 'all',
                 reCalculated = [], colWidths = [], fix = 0, count = 0, per, off, rc = 0, bW = 0;
 
-            if (colSize.length < 3) {
-                return colSize;
+            if (typeof colSize !== 'number' || colSize < 3) {
+                return typeof colSize === 'number' ? [colSize] : colSize;
             }
 
             if (stretchH == "all") {

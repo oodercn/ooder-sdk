@@ -1,6 +1,6 @@
 package net.ooder.agent.client.command.filter;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.filter.command.LocalCommandFilterImpl;
 import net.ooder.agent.client.command.filter.command.RemoteCommandFilterImpl;

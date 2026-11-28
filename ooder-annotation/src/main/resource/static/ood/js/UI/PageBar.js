@@ -152,37 +152,7 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
 
                 o.boxing().setUIValue(a.join(':'), false, false, 'settotal');
             });
-        },
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    first = profile.getSubNode('FIRST'),
-                    prev = profile.getSubNode('PREV'),
-                    prem = profile.getSubNode('PREM'),
-                    current = profile.getSubNode('CUR'),
-                    next = profile.getSubNode('NEXT'),
-                    nextm = profile.getSubNode('NEXTM'),
-                    last = profile.getSubNode('LAST'),
-                    input = profile.getSubNode('CUR'),
-                    label = profile.getSubNode('LABEL');
-                // 按钮样式
-                var buttons = [first, prev, prem, next, nextm, last];
-                // 移除所有主题类
-                root.removeClass('pagebar-dark pagebar-hc');
-
-                if (theme === 'dark') {
-                    // 暗黑模式样式
-                    root.addClass('pagebar-dark');
-
-                    // 输入框样式
-                    input.css({
-                        'background-color': 'var(--dark-bg-input)',
-                        'border-color': 'var(--dark-border)',
-                        'color': 'var(--dark-text)'
-                    });
+        });
 
                     // 标签样式
                     if (label && !label.isEmpty()) {
@@ -263,13 +233,7 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
                 // 保存主题设置
                 window.localStorage.setItem('pagebar-theme', theme);
             });
-        },
-
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('pagebar-theme') || 'light';
-        },
+        }
 
         // 切换所有主题
         toggleTheme: function() {
@@ -278,118 +242,9 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
                       current === 'dark' ? 'high-contrast' : 'light';
             this.setTheme(next);
             return this;
-        },
-
-
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('pagebar-theme') || 'light';
-        },
+        }
         
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    buttons = root.find('a.ood-ui-btn'),
-                    input = profile.getSubNode('CUR'),
-                    label = profile.getSubNode('LABEL'),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('pagebar-mobile');
-                    
-                    // 移动端调整
-                    buttons.css({
-                        'padding': '0.4em 0.6em',
-                        'font-size': '0.9em',
-                        'min-height': '36px'
-                    });
-                    
-                    input.css({
-                        'width': '3em',
-                        'height': '36px',
-                        'font-size': '0.9em'
-                    });
-                    
-                    label.css({
-                        'font-size': '0.9em'
-                    });
-                    
-                    // 在小屏幕上隐藏更多按钮文本
-                    if (width < 480) {
-                        profile.getSubNode('PREM').css('font-size', '0.8em');
-                        profile.getSubNode('NEXTM').css('font-size', '0.8em');
-                    }
-                } else {
-                    root.removeClass('pagebar-mobile');
-
-                    // 恢复桌面样式
-                    buttons.css({
-                        'padding': '',
-                        'font-size': '',
-                        'min-height': ''
-                    });
-                    
-                    input.css({
-                        'width': '',
-                        'height': '',
-                        'font-size': ''
-                    });
-                    
-                    label.css({
-                        'font-size': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('pagebar-tiny');
-                    
-                    // 优化小屏幕显示
-                    label.css({
-                        'font-size': '0.8em'
-                    });
-                    
-                    input.css({
-                        'width': '2.5em',
-                        'font-size': '0.8em'
-                    });
-                    
-                    // 简化按钮显示
-                    if (!prop.showMoreBtns) {
-                        profile.getSubNode('PREM').css('display', 'none');
-                        profile.getSubNode('NEXTM').css('display', 'none');
-                    }
-                } else {
-                    root.removeClass('pagebar-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    buttons = root.find('a.ood-ui-btn'),
-                    input = profile.getSubNode('CUR'),
-                    label = profile.getSubNode('LABEL'),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'navigation',
-                    'aria-label': '分页导航'
-                });
                 
                 // 为按钮添加ARIA属性
                 profile.getSubNode('FIRST').attr({
@@ -446,30 +301,6 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
             });
         },
         
-        PageBarTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('pagebar-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        }
     },
     Static: {
         Templates: {
@@ -583,17 +414,6 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
                 '--bg': 'var(--dark-bg)',
                 '--text': 'var(--dark-text)',
                 '--border': 'var(--dark-border)'
-            },
-            // 移动端样式
-            '.pagebar-mobile': {
-                'font-size': '0.9em',
-                '--spacing-xs': '0.4em',
-                '--spacing-sm': '0.6em'
-            },
-            '.pagebar-tiny': {
-                'font-size': '0.8em',
-                '--spacing-xs': '0.3em',
-                '--spacing-sm': '0.5em'
             }
         },
         Behaviors: {
@@ -715,20 +535,7 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -806,16 +613,6 @@ ood.Class("ood.UI.PageBar", ["ood.UI", "ood.absValue"], {
             },
             onPageSet: function (profile, page, start, count, eventType, opage, ostart) {
             }
-        },
-        RenderTrigger: function () {
-            var ns = this, p = ns.properties, a = ((p.value || "") + "").split(':');
-            if (p.readonly)
-                ns.boxing().setReadonly(true, true);
-            if (!ns.$inDesign)
-                ns.boxing().setPage(a[1] || a[0], true, 'inited');
-            
-            // 初始化现代化功能
-            ns.boxing().PageBarTrigger();
         },
         _ensureValue: function (profile, value) {
             value = value + '';

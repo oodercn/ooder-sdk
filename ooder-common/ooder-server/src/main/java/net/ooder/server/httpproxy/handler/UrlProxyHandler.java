@@ -63,7 +63,7 @@ public class UrlProxyHandler extends AbstractHandler {
         path = StringUtility.replace(path, ":", "");
 
 
-        File file = new File(JDSConfig.getServerHome() + "\\" + path);
+        File file = new File(JDSConfig.getServerHome() + File.separator + path);
         HttpGet get = new HttpGet("http://" + resource);
         org.apache.http.HttpResponse httpresoponse = HttpClients.createDefault().execute(get);
 

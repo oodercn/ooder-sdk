@@ -15,7 +15,7 @@
 package net.ooder.web.util;
 
 
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.annotation.AnnotationType;
 import net.ooder.annotation.ESDEntity;
 import net.ooder.common.util.ClassUtility;
@@ -104,6 +104,9 @@ public class MethodUtil {
     }
 
     public static Method getEqualMethod(Class clazz, String methodName, Class[] params) {
+        if (clazz == null) {
+            return null;
+        }
         for (Method method : clazz.getMethods()) {
             if (method.getName().equals(methodName) && checkParams(method.getParameterTypes(), params)) {
                 return method;
@@ -121,6 +124,9 @@ public class MethodUtil {
 
 
     public static Method getEqualMethod(Class clazz, Method ctmethod) {
+        if (clazz == null || ctmethod == null) {
+            return null;
+        }
         for (Method method : clazz.getMethods()) {
             if (method.getName().equals(ctmethod.getName()) && checkParams(method.getParameterTypes(), ctmethod.getParameterTypes())) {
                 return method;
@@ -270,6 +276,12 @@ public class MethodUtil {
         } else if (clazz.equals("void")) {
             return false;
         } else if (clazz.startsWith("java.lang")) {
+            return false;
+        } else if (clazz.startsWith("jdk.")) {
+            return false;
+        } else if (clazz.startsWith("sun.")) {
+            return false;
+        } else if (clazz.startsWith("com.sun.")) {
             return false;
         }
 
@@ -919,10 +931,17 @@ public class MethodUtil {
         Set<String> simpleImports = new LinkedHashSet();
         for (String className : imports) {
             if (className != null && className.indexOf(".") > -1) {
-                if (!className.endsWith("*")) {
-                    String packageName = className.substring(0, className.lastIndexOf("."));
-                    className = packageName + ".*";
+                if (className.endsWith(".*")) {
+                    if (!simpleImports.contains(className)) {
+                        simpleImports.add(className);
+                    }
+                    continue;
                 }
+                if (className.contains("*")) {
+                    continue;
+                }
+                String packageName = className.substring(0, className.lastIndexOf("."));
+                className = packageName + ".*";
                 if (!simpleImports.contains(className)) {
                     simpleImports.add(className);
                 }

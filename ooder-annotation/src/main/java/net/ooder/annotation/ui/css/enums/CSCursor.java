@@ -1,6 +1,6 @@
 package net.ooder.annotation.ui.css.enums;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 /**
  * CSS cursor属性枚举 - 定义鼠标指针样式

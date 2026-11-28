@@ -1,6 +1,6 @@
 package net.ooder.agent.client.iot.ct;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.agent.client.command.CommandFactory;
 import net.ooder.agent.client.home.client.CommandClient;
 import net.ooder.agent.client.iot.Area;

@@ -3,6 +3,7 @@ package net.ooder.agent.client.iot.client.impl;
 import net.ooder.agent.client.iot.*;
 import net.ooder.agent.client.iot.client.AppWebService;
 import net.ooder.agent.client.iot.json.*;
+import net.ooder.client.GetJDSClient;
 import  net.ooder.common.JDSException;
 import  net.ooder.config.ErrorResultModel;
 import  net.ooder.config.ResultModel;
@@ -716,7 +717,7 @@ public class AppWebServiceImpl implements AppWebService {
 	private AppClient getJDSClientService()throws HomeException {
 		AppClient appClient=null;
 		
-		JDSClientService client=(JDSClientService) JDSActionContext.getActionContext().Par("$JDSC");
+		JDSClientService client=(JDSClientService) JDSActionContext.getActionContext().Par(JDSClientService.class);
 		
 		if (client == null) {
 			throw new HomeException("not login!", 1005);

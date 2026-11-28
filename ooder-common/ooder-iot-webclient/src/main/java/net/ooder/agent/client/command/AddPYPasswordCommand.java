@@ -1,6 +1,7 @@
 package net.ooder.agent.client.command;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import  net.ooder.common.ContextType;
 import  net.ooder.agent.client.enums.CommandEnums;
 import  net.ooder.annotation.EsbBeanAnnotation;
@@ -40,7 +41,7 @@ public class AddPYPasswordCommand extends PasswordCommand {
         py.setSensorieee("00158d0001b66971");
         py.setPassId(9999);
         py.setInterval(new Integer(24 * 60 * 60 * 1000).toString());
-        String pyPassword = JSONObject.toJSON(py).toString();
+        String pyPassword = JSON.toJSON(py).toString();
         System.out.println(pyPassword);
 
     }

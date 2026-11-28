@@ -28,7 +28,17 @@ public enum ToolBarEventEnum implements EventKey {
     beforeDestroy("beforeDestroy", "销毁前", "profile"),
     afterDestroy("afterDestroy", "销毁后", "profile"),
     onShowTips("onShowTips", "显示提示", "profile", "node", "pos"),
-    onContextmenu("onContextmenu", "上下文菜单", "profile", "e", "src", "item", "pos");
+    onContextmenu("onContextmenu", "上下文菜单", "profile", "e", "src", "item", "pos"),
+
+    // ===== 流程按钮事件（CRUD编排模式新增） =====
+    onFlowSubmit("onFlowSubmit", "流程提交", "profile", "formData", "activityId"),
+    onFlowApprove("onFlowApprove", "审批通过", "profile", "formData", "activityId"),
+    onFlowReject("onFlowReject", "流程退回", "profile", "formData", "activityId"),
+    onFlowTransfer("onFlowTransfer", "转办", "profile", "formData", "assignee"),
+    onFlowSuspend("onFlowSuspend", "挂起", "profile", "instanceId"),
+    onFlowTerminate("onFlowTerminate", "终止", "profile", "instanceId"),
+    onFlowSaveDraft("onFlowSaveDraft", "保存草稿", "profile", "formData"),
+    onFlowView("onFlowView", "查看流程", "profile", "instanceId");
 
     private String event;
     private String[] params;

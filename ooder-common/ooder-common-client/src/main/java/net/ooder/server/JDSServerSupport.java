@@ -1,12 +1,13 @@
 package net.ooder.server;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.JDSException;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.config.scene.SceneConfig;
 import net.ooder.config.scene.SceneFactory;
 import net.ooder.config.scene.OrgSceneConfig;
-import net.ooder.org.conf.OrgConstants;
 import net.ooder.server.session.*;
 import net.ooder.server.session.admin.SessionAdminService;
 import net.ooder.server.session.admin.SessionAdminServiceImpl;
@@ -19,7 +20,7 @@ import java.util.Map;
 
 public class JDSServerSupport {
     
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), JDSServerSupport.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), JDSServerSupport.class);
     
     private static volatile JDSServerSupport instance;
     private static volatile boolean initialized = false;

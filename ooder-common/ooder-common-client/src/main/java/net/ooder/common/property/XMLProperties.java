@@ -28,6 +28,8 @@ import org.jdom2.Document;
 import org.jdom2.Element;
 import org.jdom2.input.SAXBuilder;
 import org.jdom2.output.XMLOutputter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.util.*;
@@ -62,6 +64,7 @@ import java.util.*;
  * @version 1.0
  */
 public class XMLProperties {
+    private static final Logger log = LoggerFactory.getLogger(XMLProperties.class);
 
     private File file;
     private Document doc;
@@ -106,7 +109,7 @@ public class XMLProperties {
             SAXBuilder builder = new SAXBuilder();
             doc = builder.build(reader);
         } catch (Exception e) {
-            System.out.println("Error parsing XML stream file.");
+            log.error("Error parsing XML stream file.");
             e.printStackTrace();
         } finally {
             try {
@@ -335,7 +338,7 @@ public class XMLProperties {
             error = false;
             // Delete the old file so we can replace it.
             if (file.exists() && !file.delete()) {
-                System.out.println("Error deleting property file: " + file.getAbsolutePath());
+                log.error("Error deleting property file: {}", file.getAbsolutePath());
                 return;
             }
             // Write out the new contents to the file.

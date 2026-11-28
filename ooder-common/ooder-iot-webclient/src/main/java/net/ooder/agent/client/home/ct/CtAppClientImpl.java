@@ -1,6 +1,7 @@
 package net.ooder.agent.client.home.ct;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.iot.*;
 import net.ooder.agent.client.iot.ct.CtIotCacheManager;
 import net.ooder.agent.client.iot.enums.*;
@@ -1146,7 +1147,7 @@ public class CtAppClientImpl implements AppClient {
 
     private boolean sendUDPMsg(UDPData udpdata) throws HomeException {
         boolean isSend = true;
-        String dataStr = JSONObject.toJSON(udpdata).toString();
+        String dataStr = JSON.toJSON(udpdata).toString();
 
         ConnectionHandle handle = this.client.getConnectionHandle();
         // try {

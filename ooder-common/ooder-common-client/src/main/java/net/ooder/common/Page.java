@@ -21,10 +21,23 @@ public class Page {
     Integer pageIndex = 1;
     Integer pageSize = 20;
 
+    /**
+     * ★ A3(2026-09-07) 显式分页标记: Page() 默认构造(paged=false)不视为显式分页 —— 引擎内部大量
+     * new BPMCondition() 默认即此, 若被误判分页会把全表查询截成默认 1/20; 仅显式 new Page(pageIndex,pageSize)
+     * 的调用(paged=true)才触发引擎 DAO 层 LIMIT 下沉。
+     */
+    boolean paged = false;
+
+    /**
+     * ★ A3(2026-09-07) 引擎分页后回填的满足条件的记录总数(供 web/客户端翻页展示, 替代远端 web 层全量拉取后的 size 计算)。
+     */
+    Integer recordCount = 0;
+
 
     public Page(int pageIndex, int pageSize) {
         this.pageIndex = pageIndex;
         this.pageSize = pageSize;
+        this.paged = true;
     }
 
 
@@ -43,6 +56,22 @@ public class Page {
             this.pageSize = Integer.valueOf(npageSize.toString());
 
         }
+    }
+
+    public boolean isPaged() {
+        return paged;
+    }
+
+    public void setPaged(boolean paged) {
+        this.paged = paged;
+    }
+
+    public Integer getRecordCount() {
+        return recordCount;
+    }
+
+    public void setRecordCount(Integer recordCount) {
+        this.recordCount = recordCount;
     }
 
     public Integer getPageIndex() {

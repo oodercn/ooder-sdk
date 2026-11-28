@@ -3,6 +3,9 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
         this.addTemplateKeys(['TOOLBARBTN']);
     },
     Instance: {
+        iniProp: {
+            labelSize: '2em', height: '26em', labelPos: 'top', caption: '$RAD.widgets.richText', labelHAlign: 'left'
+        },
         activate: function () {
             this.getEditorWin().focus();
             return this;
@@ -54,28 +57,7 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
             } else {
                 return profile.getSubNode("EDITOR").text();
             }
-        },
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    toolbar = profile.getSubNode('TOOLBAR'),
-                    editor = profile.getSubNode('EDITOR'),
-                    toolbarBtns = profile.getSubNode('TOOLBARBTN', true);
-
-                if (theme === 'dark') {
-                    // 暗黑模式样式
-                    root.addClass('richeditor-dark');
-                    
-                    // 工具栏暗黑样式
-                    if (toolbar && !toolbar.isEmpty()) {
-                        toolbar.css({
-                            'background': 'var(--ood-dark-gradient)',
-                            'border-color': 'var(--ood-dark-border)',
-                            'color': 'var(--ood-dark-text)'
-                        });
+        });
                     }
                     
                     // 编辑器区域暗黑样式
@@ -144,131 +126,11 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                 // 保存主题设置
                 localStorage.setItem('richeditor-theme', theme);
             });
-        },
-
-
-        RichEditorTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('richeditor-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('richeditor-theme') || 'light';
-        },
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
             var currentTheme = this.getTheme();
             this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
             return this;
         },
         
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    toolbar = profile.getSubNode('TOOLBAR'),
-                    editor = profile.getSubNode('EDITOR'),
-                    toolbarBtns = profile.getSubNode('TOOLBARBTN', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('richeditor-mobile');
-                    
-                    // 移动端工具栏按钮调整
-                    if (toolbarBtns && toolbarBtns.length > 0) {
-                        toolbarBtns.css({
-                            'min-width': '2.2em',
-                            'min-height': '2.2em',
-                            'font-size': '0.9em'
-                        });
-                    }
-                    
-                    // 移动端编辑器调整
-                    editor.css({
-                        'min-height': '8em',
-                        'font-size': '1em'
-                    });
-                } else {
-                    root.removeClass('richeditor-mobile');
-                    
-                    // 恢复桌面样式
-                    if (toolbarBtns && toolbarBtns.length > 0) {
-                        toolbarBtns.css({
-                            'min-width': '',
-                            'min-height': '',
-                            'font-size': ''
-                        });
-                    }
-                    
-                    editor.css({
-                        'min-height': '',
-                        'font-size': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('richeditor-tiny');
-                    
-                    // 隐藏部分不常用的工具栏按钮
-                    if (toolbarBtns && toolbarBtns.length > 0) {
-                        toolbarBtns.each(function(btn) {
-                            var btnId = ood(btn).id();
-                            if (btnId && (btnId.indexOf('fontname') > -1 || btnId.indexOf('fontsize') > -1)) {
-                                ood(btn).css('display', 'none');
-                            }
-                        });
-                    }
-                } else {
-                    root.removeClass('richeditor-tiny');
-                    
-                    // 恢复所有按钮显示
-                    if (toolbarBtns && toolbarBtns.length > 0) {
-                        toolbarBtns.css('display', '');
-                    }
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    toolbar = profile.getSubNode('TOOLBAR'),
-                    editor = profile.getSubNode('EDITOR'),
-                    toolbarBtns = profile.getSubNode('TOOLBARBTN', true),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'application',
-                    'aria-label': '富文本编辑器'
-                });
                 
                 // 为工具栏添加ARIA属性
                 if (toolbar && !toolbar.isEmpty()) {
@@ -334,20 +196,7 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -355,10 +204,7 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                 ini: '',
                 action: function () {
                 }
-            },
-            selectable: true,
-
-            value: {
+            },value: {
                 ini: '',
                 html: 1
             },
@@ -749,336 +595,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                 doc = null;
             }
         },
-        RenderTrigger: function () {
-            var self = this;
-
-            if (!self.properties.disabled && !self.properties.readonly)
-                self.box._iniToolBar(self);
-
-            if (!self.$inDesign) {
-                var div = self.getSubNode('EDITOR').get(0),
-                    domId = self.$domId,
-                    htmlTpl = self.properties.frameTemplate,
-                    style = self.properties.frameStyle,
-                    id = div.id;
-                if (style) {
-                    htmlTpl = htmlTpl.replace(/<\s*\/\s*head\s*>/, "<style>" + (style || "") + "</style></head>");
-                }
-                // rendered already
-                if (!self.$once) {
-                    self.$once = true;
-                    try {
-                        var iframe = self.$ifr = document.createElement("IFRAME");
-                    } catch (e) {
-                        var iframe = self.$ifr = document.createElement("<iframe name='" + id + "' id='" + id + "'></iframe>");
-                    }
-                    //_updateToolbar event
-                    var kprf = this,
-                        eventOutput = self._eventOutput = function (e) {
-                            if (kprf && (kprf.properties.disabled || kprf.properties.readonly)) return;
-                            if (kprf.onInnerEvent)
-                                return kprf.boxing().onInnerEvent(kprf, e.type, ood.Event.getSrc(e), e);
-                        },
-                        event = self._event = function (e) {
-                            if (kprf && (kprf.properties.disabled || kprf.properties.readonly)) return;
-                            var etype = e.type;
-                            if (etype !== "mouseover" && etype !== "mouseout") {
-                                ood.resetRun('RichEditor:' + domId, function () {
-                                    // destroyed
-                                    if (!kprf.box) return;
-                                    ood.UI.RichEditor._updateToolbar(domId, false, etype)
-                                }, 100);
-                                if (etype == 'mousedown') {
-                                    if (ood.browser.applewebkit && e.target.tagName == "IMG") {
-                                        var sel = self.$win.getSelection(), range = self.$doc.createRange();
-                                        range.selectNode(e.target);
-                                        sel.removeAllRanges();
-                                        sel.addRange(range);
-                                    }
-
-                                    //for BlurTrigger
-                                    ood.doc.onMousedown(true);
-                                }
-                            }
-                            if (kprf.onInnerEvent)
-                                return kprf.boxing().onInnerEvent(kprf, etype, ood.Event.getSrc(e), e);
-                        },
-                        event2 = self._event2 = function (e) {
-                            if (kprf && (kprf.properties.disabled || kprf.properties.readonly)) return;
-                            if (kprf.onInnerEvent) {
-                                var etype = e.type;
-                                ood.resetRun(kprf.$xid + ":frmInnerAsyEvent", function () {
-                                    if (kprf && !kprf.destroyed)
-                                        kprf.boxing().onInnerEvent(kprf, etype, ood.Event.getSrc(e), e);
-                                });
-                            }
-                        },
-                        _focus = function (e) {
-                            if (!kprf) return;
-                            if (kprf.properties.disabled || kprf.properties.readonly) return;
-                            kprf.box._onchange(kprf);
-                        },
-                        _blur = function (e) {
-                            if (!kprf) return;
-                            if (kprf.properties.disabled || kprf.properties.readonly) return;
-
-                            ood.resetRun('RichEditor:' + domId, function () {
-                                // destroyed
-                                if (!kprf.box) return;
-                                ood.UI.RichEditor._updateToolbar(domId, true, 'blur')
-                            }, 100);
-
-                            if (kprf._onchangethread) {
-                                clearInterval(kprf._onchangethread);
-                                kprf._onchangethread = null;
-                                // check again
-                                if (kprf && kprf.box)
-                                    kprf.box._checkc(kprf);
-                            }
-
-                            var v = kprf.boxing()._getCtrlValue();
-                            // here: dont trigger setCtrlValue
-                            kprf.boxing().setUIValue(v, null, true, 'blur');
-                        },
-                        gekfix = function (e) {
-                            // to fix firefox appendChid's bug: refresh iframe's document
-                            if (kprf) {
-                                var ins = kprf.boxing();
-                                ood.asyRun(function () {
-                                    // destroyed
-                                    if (!kprf.box) return;
-                                    ins.refresh();
-                                });
-                            }
-                        },
-                        doc, win,
-                        checkF = function () {
-                            ood.setTimeout(function () {
-                                // removed from DOM already
-                                if (!frames[id]) return;
-                                // not ready
-                                if (!frames[id].document) return;
-
-                                if (self.$win != frames[id].window) {
-                                    win = self.$win = frames[id].window;
-
-                                    doc = self.$doc = win.document;
-
-                                    doc.open();
-                                    doc.write(htmlTpl);
-                                    doc.close();
-
-                                    //if(ood.browser.isTouch && (ood.browser.isAndroid||||ood.browser.isBB)){
-                                    //    ood(doc.body).$touchscroll('xy');
-                                    //}
-
-                                    try {
-                                        doc.execCommand("styleWithCSS", 0, false)
-                                    } catch (e) {
-                                        try {
-                                            doc.execCommand("useCSS", 0, true)
-                                        } catch (e) {
-                                        }
-                                    }
-
-                                    var disabled = self.properties.disabled || self.properties.readonly;
-
-                                    if (doc.body.contentEditable != undefined && ood.browser.ie)
-                                        doc.body.contentEditable = disabled ? "false" : "true";
-                                    else
-                                        doc.designMode = disabled ? "off" : "on";
-
-                                    // ensure toolbar disable
-                                    if (disabled) {
-                                        self.box._iniToolBar(self, false);
-                                    }
-
-                                    win._gekfix = gekfix;
-
-                                    if (ood.browser.ie && doc.attachEvent) {
-                                    //    doc.attachEvent("unload", gekfix);
-
-                                        if (!disabled) {
-                                            doc.attachEvent("onmousedown", event);
-                                            doc.attachEvent("ondblclick", event);
-                                            doc.attachEvent("onclick", event);
-                                            doc.attachEvent("oncontextmenu", eventOutput);
-                                            doc.attachEvent("onkeyup", event);
-                                            doc.attachEvent("onkeydown", event);
-
-                                            doc.attachEvent("onmouseover", event);
-                                            doc.attachEvent("onmouseout", event);
-                                            doc.attachEvent("onmousemove", event2);
-
-                                            win.attachEvent("onfocus", _focus);
-                                            win.attachEvent("onblur", _blur);
-                                            (self.$beforeDestroy = (self.$beforeDestroy || {}))["ifmClearMem"] = function () {
-                                                var win = this.$win,
-                                                    doc = this.$doc,
-                                                    event = this._event,
-                                                    event2 = this._event2;
-                                                if (this._onchangethread) {
-                                                    clearInterval(this._onchangethread);
-                                                    this._onchangethread = null;
-                                                }
-
-                                                // crack for ie7/8 eat focus
-                                                // error raise in ie6
-                                                try {
-                                                    var status = doc.designMode;
-                                                    doc.designMode = "off";
-                                                    doc.designMode = "on";
-                                                    doc.designMode = status;
-                                                } catch (e) {
-                                                }
-
-                                                win._gekfix = undefined;
-
-
-                                                if (!this.properties.disabled && !this.properties.readonly) {
-                                                    doc.detachEvent("onmousedown", event);
-                                                    doc.detachEvent("ondblclick", event);
-                                                    doc.detachEvent("onclick", event);
-                                                    doc.detachEvent("oncontextmenu", eventOutput);
-                                                    doc.detachEvent("onkeyup", event);
-                                                    doc.detachEvent("onkeydown", event);
-
-                                                    doc.detachEvent("onmouseover", event);
-                                                    doc.detachEvent("onmouseout", event);
-                                                    doc.detachEvent("onmousemove", event2);
-
-                                                    win.detachEvent("onfocus", _focus);
-                                                    win.detachEvent("onblur", _blur);
-                                                }
-                                                win = doc = event = event2 = null;
-                                            };
-                                        }
-                                    } else {
-                                        var prf = self;
-                                        // for opera
-                                        if (ood.browser.opr || !win.addEventListener) {
-                                            prf.$repeatT = ood.Thread.repeat(function () {
-                                                if (!frames[id])
-                                                    return false;
-                                                else {
-                                                    if (!prf.$win.document || !prf.$win.document.defaultView)
-                                                        prf.boxing().refresh();
-                                                }
-                                            }, 99);
-                                        }
-                                        //else
-                                          //  win.addEventListener("unload", gekfix, false);
-
-                                        if (!disabled) {
-                                            doc.addEventListener("mousedown", event, false);
-                                            doc.addEventListener("dblclick", event, false);
-                                            doc.addEventListener("click", event, false);
-                                            doc.addEventListener("contextmenu", eventOutput, false);
-                                            doc.addEventListener("keyup", event, false);
-
-                                            doc.addEventListener("mouseover", event, false);
-                                            doc.addEventListener("mouseout", event, false);
-                                            doc.addEventListener("mousemove", event2, false);
-
-                                            if (ood.browser.gek || !win.addEventListener) {
-                                                doc.addEventListener("focus", _focus, false);
-                                                doc.addEventListener("blur", _blur, false);
-                                                doc.addEventListener("keypress", event, false);
-                                            } else {
-                                                win.addEventListener("focus", _focus, false);
-                                                win.addEventListener("blur", _blur, false);
-                                                doc.addEventListener("keydown", event, false);
-                                            }
-                                        }
-
-                                        //don't ues $ondestory, opera will set doc to null
-                                        (self.$beforeDestroy = (self.$beforeDestroy || {}))["ifmClearMem"] = function () {
-                                            var win = this.$win,
-                                                doc = this.$doc,
-                                                ifr = this.$ifr,
-                                                event = this._event,
-                                                event2 = this._event2;
-                                            // for opera
-                                            if (ood.browser.opr)
-                                                if (prf.$repeatT) prf.$repeatT.abort();
-
-                                            if (ifr.detachEvent) {
-                                                ifr.detachEvent('onload', checkF);
-                                            } else {
-                                                ifr.onload = null;
-                                            }
-
-                                            win._gekfix = undefined;
-
-                                            //for firefox
-                                            delete frames[this.$frameId];
-
-                                            if (!this.properties.disabled && !this.properties.readonly && doc.removeEventListener) {
-                                                doc.removeEventListener("mousedown", event, false);
-                                                doc.removeEventListener("dblclick", event, false);
-                                                doc.removeEventListener("click", event, false);
-                                                doc.removeEventListener("contextmenu", eventOutput, false);
-                                                doc.removeEventListener("keyup", event, false);
-
-                                                doc.removeEventListener("mouseover", event, false);
-                                                doc.removeEventListener("mouseout", event, false);
-                                                doc.removeEventListener("mousemove", event2, false);
-
-                                                if (ood.browser.gek || !win.removeEventListener) {
-                                                    doc.removeEventListener("focus", _focus, false);
-                                                    doc.removeEventListener("blur", _blur, false);
-                                                    doc.removeEventListener("keypress", event, false);
-                                                } else {
-                                                    win.removeEventListener("focus", _focus, false);
-                                                    win.removeEventListener("blur", _blur, false);
-                                                    doc.removeEventListener("keydown", event, false);
-                                                }
-                                            }
-                                            prf = gekfix = event = event2 = win = doc = null;
-                                        };
-                                    }
-
-                                    self.boxing()._setCtrlValue(self.properties.$UIvalue || "");
-
-                                    iframe.style.visibility = '';
-                                    iframe.style.overflow = 'auto';
-
-                                    if (self.onReady) self.boxing().onReady(self);
-                                }
-                            });
-                        };
-                    self.$frameId = id;
-                    iframe.id = iframe.name = id;
-                    iframe.className = div.className;
-                    iframe.src = "about:blank";
-                    iframe.frameBorder = 0;
-                    iframe.border = 0;
-                    iframe.scrolling = 'yes';
-                    iframe.marginWidth = 0;
-                    iframe.marginHeight = 0;
-                    iframe.tabIndex = -1;
-                    iframe.allowTransparency = "allowtransparency";
-                    iframe.style.visibility = 'hidden';
-
-                    //replace the original one
-                    ood.$cache.domPurgeData[iframe.$xid = div.$xid].element = iframe;
-                    div.parentNode.replaceChild(iframe, div);
-
-                    if (iframe.attachEvent) {
-                        iframe.attachEvent('onload', checkF);
-                    } else {
-                        iframe.onload = checkF;
-                    }
-                }
-            } else {
-                self.boxing()._setCtrlValue(self.properties.value || "");
-            }
-            
-            // 现代化功能初始化
-            ood.asyRun(function(){
-                self.boxing().RichEditorTrigger();
-            });
-        },
         
 
         _checkc: function (profile) {
@@ -1141,7 +657,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
 
                 //compose
                 t = new ood.UI.ToolBar({
-                    selectable: false,
                     handler: false,
                     items: items,
                     disabled: pro.disabled || pro.readonly
@@ -1184,7 +699,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                         if (!editor.$colorPicker) {
                             first = true;
                             editor.$colorPicker = (new ood.UI.ColorPicker({
-                                selectable: false,
                                 barDisplay: false
                             })).render(true);
                         }
@@ -1215,7 +729,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                                 });
                                 first = true;
                                 editor.$fontsizeList = (new ood.UI.List({
-                                    selectable: false,
                                     height: 'auto',
                                     items: items2,
                                     width: 150
@@ -1238,7 +751,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                                 });
                                 first = true;
                                 editor.$fontnameList = (new ood.UI.List({
-                                    selectable: false,
                                     height: 'auto',
                                     items: items2
                                 })).render(true);
@@ -1261,7 +773,6 @@ ood.Class("ood.UI.RichEditor", ["ood.UI", "ood.absValue"], {
                                 });
                                 first = true;
                                 editor.$formatblockList = (new ood.UI.List({
-                                    selectable: false,
                                     height: 'auto',
                                     items: items2
                                 })).render(true);

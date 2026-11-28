@@ -1,0 +1,231 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "description": "活动属性元数据 — 由 ooder-common-client 的 ActivityPropertyMetadata 加载，供 aiserver/ooder-pro/scene-engine 三工程共享。前端通过 GET /api/bpm/orchestration/activity-metadata 获取。",
+    "lastUpdated": "2026-07-14",
+    "maintainedBy": "EnumRegistry + ActivityPropertyMetadata"
+  },
+
+  "activityTypes": {
+    "START": {
+      "code": "START", "label": "开始活动", "category": "SYSTEM",
+      "description": "流程开始节点，标记流程启动点",
+      "properties": ["basic", "timing"]
+    },
+    "END": {
+      "code": "END", "label": "结束活动", "category": "SYSTEM",
+      "description": "流程结束节点，标记流程归档点",
+      "properties": ["basic"]
+    },
+    "SCHEDULED_TRIGGER": {
+      "code": "SCHEDULED_TRIGGER", "label": "定时触发", "category": "SYSTEM",
+      "description": "定时触发节点，按cron表达式启动流程",
+      "properties": ["basic", "timing"]
+    },
+    "TASK": {
+      "code": "TASK", "label": "任务活动", "category": "AGENT",
+      "description": "通用任务节点，编排多个Skill完成确定性任务。含原GATEWAY/LOOP的路由语义(由splitMode/joinMode承载)",
+      "properties": ["basic", "timing", "flow", "advanced"]
+    },
+    "SERVICE": {
+      "code": "SERVICE", "label": "服务任务", "category": "AGENT",
+      "description": "调用外部服务/REST API的任务节点",
+      "properties": ["basic", "timing", "service", "advanced"]
+    },
+    "SCRIPT": {
+      "code": "SCRIPT", "label": "脚本任务", "category": "AGENT",
+      "description": "执行脚本代码的任务节点",
+      "properties": ["basic", "timing", "advanced"]
+    },
+    "HUMAN_TASK": {
+      "code": "HUMAN_TASK", "label": "人工任务", "category": "HUMAN",
+      "description": "需要人工交互完成的任务节点",
+      "properties": ["basic", "timing", "flow", "right", "form", "advanced"]
+    },
+    "AGENT_TASK": {
+      "code": "AGENT_TASK", "label": "Agent任务", "category": "AGENT",
+      "description": "统一Agent任务节点，承载LLM/路由/MCP/协调/事件等语义。原LLM_AGENT/HUMAN_AGENT/AGENT_EVENT/LLM_CALL均映射到此类型",
+      "properties": ["basic", "timing", "agentConfig", "a2uiConfig", "llmConfig", "advanced"]
+    },
+    "SUBPROCESS": {
+      "code": "SUBPROCESS", "label": "子流程", "category": "SUBPROCESS",
+      "description": "子流程容器节点，引用嵌套的ProcessDefinition",
+      "properties": ["basic", "subFlow", "advanced"]
+    }
+  },
+
+  "activityCategories": {
+    "HUMAN": { "code": "HUMAN", "label": "人工活动", "description": "需要UI交互的人工活动" },
+    "AGENT": { "code": "AGENT", "label": "Agent活动", "description": "自动化执行的活动(含Agent/Service/Script)" },
+    "SYSTEM": { "code": "SYSTEM", "label": "系统活动", "description": "系统级活动(起止/定时器/网关)" },
+    "SUBPROCESS": { "code": "SUBPROCESS", "label": "子流程", "description": "子流程容器" }
+  },
+
+  "enums": {
+    "LlmProvider": [
+      { "code": "OPENAI", "label": "OpenAI", "description": "OpenAI GPT系列模型" },
+      { "code": "QIANWEN", "label": "通义千问", "description": "阿里云通义千问模型" },
+      { "code": "OLLAMA", "label": "Ollama", "description": "本地Ollama模型服务" },
+      { "code": "DEEPSEEK", "label": "DeepSeek", "description": "DeepSeek深度求索模型" },
+      { "code": "CLAUDE", "label": "Claude", "description": "Anthropic Claude模型" },
+      { "code": "GEMINI", "label": "Gemini", "description": "Google Gemini模型" }
+    ],
+    "RouteType": [
+      { "code": "SEQUENCE", "label": "顺序路由", "description": "按顺序执行，无条件判断" },
+      { "code": "XOR", "label": "排他路由", "description": "排他选择，仅一条出边被执行" },
+      { "code": "AND", "label": "并行路由", "description": "并行执行，所有出边同时触发" },
+      { "code": "OR", "label": "包容路由", "description": "条件并行，满足条件的出边同时执行" }
+    ],
+    "ConditionType": [
+      { "code": "EXPRESSION", "label": "表达式", "description": "使用表达式语言(如EL/SpEL)编写条件" },
+      { "code": "SCRIPT", "label": "脚本", "description": "使用脚本语言(如JavaScript/Groovy)编写条件" },
+      { "code": "RULE", "label": "规则", "description": "使用规则引擎(如Drools)定义条件" }
+    ],
+    "ProcessClassification": [
+      { "code": "pipeline", "label": "流水线", "description": "线性步骤驱动的流水线流程", "group": "ORCHESTRATION" },
+      { "code": "scenario", "label": "场景编排", "description": "场景驱动的编排流程", "group": "ORCHESTRATION" },
+      { "code": "build", "label": "构建流程", "description": "多阶段构建流水线", "group": "ORCHESTRATION" },
+      { "code": "bpm", "label": "标准BPM", "description": "标准业务流程管理(含人工任务/网关/路由)", "group": "ORCHESTRATION" },
+      { "code": "skill_orchestration", "label": "技能编排", "description": "Agent技能编排流程", "group": "ORCHESTRATION" },
+      { "code": "harness", "label": "闭环验证", "description": "闭环验证与重试流程", "group": "ORCHESTRATION" },
+      { "code": "crud", "label": "CRUD编排", "description": "附件/表单模板驱动的CRUD生成流程", "group": "ORCHESTRATION" },
+      { "code": "intent_dispatch", "label": "意图分发", "description": "NLP意图识别与分发流程", "group": "DOMAIN" },
+      { "code": "ui_design", "label": "UI设计", "description": "RAD界面设计与A2UI生成流程", "group": "DOMAIN" },
+      { "code": "deep_design", "label": "深度设计", "description": "深度设计与四分离合规检测流程", "group": "DOMAIN" },
+      { "code": "persistence_layer", "label": "持久层", "description": "持久层代码生成与SPI构建流程", "group": "DOMAIN" },
+      { "code": "patent_examination", "label": "专利审查", "description": "专利申请文件审查流程", "group": "DOMAIN" },
+      { "code": "page_debug", "label": "页面调试", "description": "页面运行时调试与诊断流程", "group": "DOMAIN" },
+      { "code": "config_management", "label": "配置管理", "description": "系统配置与环境管理流程", "group": "DOMAIN" },
+      { "code": "bpm_orchestration", "label": "BPM编排", "description": "BPM流程编排与设计流程", "group": "DOMAIN" }
+    ],
+    "Implementation": [
+      { "code": "IMPL_NO", "label": "无实现", "description": "纯占位节点，无执行逻辑" },
+      { "code": "IMPL_SERVICE", "label": "服务实现", "description": "调用外部服务/REST API" },
+      { "code": "IMPL_SCRIPT", "label": "脚本实现", "description": "执行脚本代码" },
+      { "code": "IMPL_LLM", "label": "LLM实现", "description": "调用大语言模型" },
+      { "code": "IMPL_AGENT", "label": "Agent实现", "description": "执行Agent任务(含工具调用)" }
+    ],
+    "DurationUnit": [
+      { "code": "D", "label": "天", "description": "天" },
+      { "code": "H", "label": "小时", "description": "小时" },
+      { "code": "m", "label": "分钟", "description": "分钟" },
+      { "code": "s", "label": "秒", "description": "秒" }
+    ],
+    "RightGroupStrategy": [
+      { "code": "ANY", "label": "任一满足", "description": "任一权限组满足即可执行" },
+      { "code": "ALL", "label": "全部满足", "description": "所有权限组都需满足" },
+      { "code": "MAJORITY", "label": "多数满足", "description": "多数权限组满足即可执行" }
+    ]
+  },
+
+  "propertyGroups": {
+    "basic": { "name": "基本信息", "icon": "ri-information-line", "priority": 10 },
+    "timing": { "name": "时限配置", "icon": "ri-time-line", "priority": 20 },
+    "flow": { "name": "流程控制", "icon": "ri-git-branch-line", "priority": 30 },
+    "right": { "name": "权限设置", "icon": "ri-shield-check-line", "priority": 40 },
+    "form": { "name": "表单配置", "icon": "ri-file-list-3-line", "priority": 50 },
+    "service": { "name": "服务配置", "icon": "ri-server-line", "priority": 60 },
+    "agentConfig": { "name": "Agent配置", "icon": "ri-robot-line", "priority": 15 },
+    "a2uiConfig": { "name": "A2UI配置", "icon": "ri-brain-line", "priority": 55 },
+    "llmConfig": { "name": "LLM配置", "icon": "ri-brain-line", "priority": 16 },
+    "subFlow": { "name": "子流程配置", "icon": "ri-flow-chart", "priority": 45 },
+    "advanced": { "name": "高级属性", "icon": "ri-settings-4-line", "priority": 70 }
+  },
+
+  "processTypePlugins": {
+    "pipeline": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "activity-timing", "agent-config", "agent-llm",
+      "activity-advanced", "pipeline-step"
+    ],
+    "scenario": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "scene-basic", "scene-control", "scene-params",
+      "activity-timing", "activity-advanced"
+    ],
+    "build": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "activity-timing", "agent-config", "agent-llm",
+      "activity-advanced", "pipeline-step"
+    ],
+    "bpm": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "activity-timing", "activity-flow", "activity-right", "activity-form",
+      "human-confirm", "human-task", "gateway-config", "activity-advanced",
+      "route-basic", "route-condition"
+    ],
+    "skill_orchestration": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "agent-config", "agent-a2ui", "agent-llm", "agent-event",
+      "activity-timing", "activity-advanced"
+    ],
+    "harness": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "agent-config", "agent-llm", "agent-event",
+      "harness-config", "activity-timing", "activity-advanced"
+    ],
+    "crud": [
+      "process-basic", "process-startEnd", "process-timing", "process-listeners",
+      "process-variables", "process-rightGroups",
+      "activity-basic", "activity-timing", "activity-flow", "activity-right", "activity-form",
+      "human-confirm", "human-task",
+      "agent-config", "agent-llm", "agent-event",
+      "gateway-config", "route-basic", "route-condition",
+      "crud-config", "attachment-config",
+      "activity-advanced"
+    ]
+  },
+
+  "typeMappings": {
+    "activityTypeMap": {
+      "PARALLEL_FORK": "TASK", "INCLUSIVE_FORK": "TASK", "MERGE_JOIN": "TASK",
+      "DECISION_GATE": "TASK", "QUALITY_GATE": "TASK", "VALIDATION_GATE": "TASK",
+      "APPROVAL_GATE": "TASK", "LLM_FALLBACK": "TASK",
+      "XOR_GATEWAY": "TASK", "AND_GATEWAY": "TASK", "OR_GATEWAY": "TASK",
+      "GATEWAY": "TASK", "LOOP": "TASK",
+      "REQUIREMENT_ANALYSIS": "AGENT_TASK", "INTENT_RECOGNITION": "AGENT_TASK",
+      "ENTITY_MODELING": "AGENT_TASK", "ENTITY_RESOLUTION": "AGENT_TASK",
+      "ARCHITECTURE_DESIGN": "AGENT_TASK", "FOUR_SEPARATION": "AGENT_TASK",
+      "DESIGN_ASSEMBLY": "AGENT_TASK", "CONFIG_GENERATION": "AGENT_TASK",
+      "SKILL_NAVIGATION": "AGENT_TASK", "DESIGN_BRIDGE": "AGENT_TASK",
+      "PROJECT_INTEGRATION": "AGENT_TASK", "MODULE_INTEGRATION": "AGENT_TASK",
+      "BUILD_SPI": "AGENT_TASK", "BUILD_VIEW": "AGENT_TASK",
+      "BUILD_REPOSITORY": "AGENT_TASK", "BUILD_AGGREGATE": "AGENT_TASK",
+      "BUILD_API": "AGENT_TASK", "BUILD_AGGROOT": "AGENT_TASK",
+      "SKILL_EXECUTION": "AGENT_TASK", "CONFIG_MODIFICATION": "AGENT_TASK",
+      "PAGE_DEBUG": "AGENT_TASK", "LLM_TASK": "AGENT_TASK",
+      "AGENT_LLM": "AGENT_TASK", "AGENT_ROUTE": "AGENT_TASK",
+      "AGENT_MCP": "AGENT_TASK", "AGENT_COORDINATOR": "AGENT_TASK",
+      "AGENT_EVENT": "AGENT_TASK", "COORDINATOR": "AGENT_TASK",
+      "LLM_AGENT": "AGENT_TASK", "HUMAN_AGENT": "AGENT_TASK",
+      "LLM_CALL": "AGENT_TASK",
+      "SUBFLOW": "SUBPROCESS",
+      "SCENE": "TASK", "EVENT": "TASK", "BLOCK": "TASK", "EXTERNAL": "TASK"
+    },
+    "activityCategoryMap": {
+      "BOUNDARY": "SYSTEM", "DECISION_GATE": "SYSTEM", "QUALITY_GATE": "SYSTEM",
+      "BUSINESS_TASK": "AGENT", "AGENT_TASK": "AGENT", "SCENE": "AGENT",
+      "TASK": "AGENT", "SERVICE": "AGENT", "SCRIPT": "AGENT"
+    },
+    "sceneToDesignerActivityType": {
+      "LLM_AGENT": "AGENT_TASK", "HUMAN_AGENT": "AGENT_TASK",
+      "AGENT_EVENT": "AGENT_TASK", "LLM_CALL": "AGENT_TASK",
+      "GATEWAY": "TASK", "LOOP": "TASK",
+      "TASK": "TASK", "HUMAN_TASK": "HUMAN_TASK",
+      "START": "START", "END": "END", "SUB_PROCESS": "SUBPROCESS"
+    },
+    "designerToSceneActivityType": {
+      "AGENT_TASK": "LLM_AGENT", "TASK": "TASK",
+      "HUMAN_TASK": "HUMAN_TASK", "START": "START",
+      "END": "END", "SUBPROCESS": "SUB_PROCESS",
+      "SERVICE": "TASK", "SCRIPT": "TASK",
+      "SCHEDULED_TRIGGER": "START"
+    }
+  }
+}

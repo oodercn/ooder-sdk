@@ -1,6 +1,6 @@
 package net.ooder.annotation.ui.css.enums;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 /**
  * CSS white-space属性枚举

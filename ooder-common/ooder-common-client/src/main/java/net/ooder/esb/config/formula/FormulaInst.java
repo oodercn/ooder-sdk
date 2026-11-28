@@ -14,7 +14,7 @@
  */
 package net.ooder.esb.config.formula;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.FormulaType;
 import net.ooder.common.JDSException;
 

@@ -4,6 +4,9 @@ package net.ooder.annotation;
 import net.ooder.annotation.event.CustomTreeEvent;
 import net.ooder.annotation.menu.TreeMenu;
 import net.ooder.annotation.ui.ComponentType;
+import net.ooder.annotation.CustomClass;
+import net.ooder.annotation.ui.CustomViewType;
+import net.ooder.annotation.ui.ModuleViewType;
 import net.ooder.annotation.ui.SelModeType;
 import net.ooder.annotation.NotNull;
 
@@ -11,7 +14,8 @@ import java.lang.annotation.*;
 
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.CONSTRUCTOR, ElementType.TYPE})
+@Target({ElementType.CONSTRUCTOR, ElementType.TYPE, ElementType.FIELD})
+@CustomClass(viewType = CustomViewType.COMPONENT, moduleType = ModuleViewType.TREECONFIG, componentType = ComponentType.TREEVIEW)
 public @interface TreeAnnotation {
     @NotNull
     boolean formField() default true;
@@ -75,7 +79,7 @@ public @interface TreeAnnotation {
 
     CustomTreeEvent[] event() default {};
 
-    ComponentType[] bindTypes() default {ComponentType.TREEBAR, ComponentType.TREEVIEW, ComponentType.MTREEVIEW};
+    ComponentType[] bindTypes() default {ComponentType.TREEBAR, ComponentType.TREEVIEW};
 
     @NotNull
     SelModeType selMode() default SelModeType.single;

@@ -20,220 +20,13 @@ ood.Class('ood.UI.DatePicker', ['ood.UI',"ood.absValue"], {
         },
         
         // Set theme
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    border = profile.getSubNode('BORDER'),
-                    bar = profile.getSubNode('BAR'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    btns = root.query('.oodfont'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    table = profile.getSubNode('BODY'),
-                    cells = root.query('.ood-node-td'),
-                    headers = root.query('.ood-node-th');
-
-                // Add base classes
-                root.addClass('datepicker-themed');
-                
-                // Add component specific classes
-                border.addClass('datepicker-border');
-                bar.addClass('datepicker-bar');
-                main.addClass('datepicker-main');
-                tail.addClass('datepicker-tail');
-                btns.addClass('datepicker-button');
-                inputs.addClass('datepicker-input');
-                cells.addClass('datepicker-cell');
-                headers.addClass('datepicker-header');
-                if (table && !table.isEmpty()) {
-                    table.addClass('datepicker-table');
-                }
-
-                // Apply theme class
-                root.removeClass('datepicker-dark');
-                if (theme === 'dark') {
-                    root.addClass('datepicker-dark');
-                }
-                
-                // Save theme settings
-                localStorage.setItem('datepicker-theme', theme);
-            });
-        },
         
         // Get current theme
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('datepicker-theme') || 'light';
-        },
         
         // Toggle dark mode
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         
-        // Responsive layout adjustment
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    bar = profile.getSubNode('BAR'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    btns = root.query('.oodfont'),
-                    prop = profile.properties;
-
-                // Adjust layout for small screens
-                if (width < 768) {
-                    root.addClass('datepicker-mobile');
-                    
-                    // Adjust button size for mobile
-                    btns.css({
-                        'min-width': '2.2em',
-                        'min-height': '2.2em',
-                        'font-size': '1.1em'
-                    });
-                    
-                    // Adjust inputs for mobile
-                    inputs.css({
-                        'min-height': '2em',
-                        'font-size': '0.9em',
-                        'padding': '0.3em'
-                    });
-                } else {
-                    root.removeClass('datepicker-mobile');
-                    
-                    // Restore desktop styles
-                    btns.css({
-                        'min-width': '',
-                        'min-height': '',
-                        'font-size': ''
-                    });
-                    
-                    inputs.css({
-                        'min-height': '',
-                        'font-size': '',
-                        'padding': ''
-                    });
-                }
-
-                // Special handling for extra small screens
-                if (width < 480) {
-                    root.addClass('datepicker-tiny');
-                    
-                    // Adjust calendar table display
-                    main.css({
-                        'font-size': '0.8em'
-                    });
-                    
-                    tail.css({
-                        'font-size': '0.8em'
-                    });
-                } else {
-                    root.removeClass('datepicker-tiny');
-                    
-                    main.css({
-                        'font-size': ''
-                    });
-                    
-                    tail.css({
-                        'font-size': ''
-                    });
-                }
-            });
-        },
         
         // Enhance accessibility support
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    bar = profile.getSubNode('BAR'),
-                    main = profile.getSubNode('MAIN'),
-                    tail = profile.getSubNode('TAIL'),
-                    inputs = root.query('.ood-ui-draggable'),
-                    btns = root.query('.oodfont'),
-                    cells = root.query('.ood-node-td'),
-                    headers = root.query('.ood-node-th'),
-                    properties = profile.properties;
-
-                // Add ARIA attributes to container
-                root.attr({
-                    'role': 'application',
-                    'aria-label': ood.getRes('UI.datepicker.label')
-                });
-                
-                // Add ARIA attributes to toolbar
-                if (bar && !bar.isEmpty()) {
-                    bar.attr({
-                        'role': 'toolbar',
-                        'aria-label': ood.getRes('UI.datepicker.toolbar')
-                    });
-                }
-                
-                // Add ARIA attributes to calendar grid
-                if (main && !main.isEmpty()) {
-                    main.attr({
-                        'role': 'grid',
-                        'aria-label': ood.getRes('UI.datepicker.calendar')
-                    });
-                }
-                
-                // Add ARIA attributes to navigation buttons
-                btns.each(function(btn) {
-                    var btnElement = ood(btn),
-                        btnClass = btnElement.attr('class') || '',
-                        btnLabel = ood.getRes('UI.datepicker.button');
-                    
-                    if (btnClass.indexOf('doubleleft') > -1) {
-                        btnLabel = ood.getRes('UI.datepicker.prevYear');
-                    } else if (btnClass.indexOf('singleleft') > -1) {
-                        btnLabel = ood.getRes('UI.datepicker.prevMonth');
-                    } else if (btnClass.indexOf('singleright') > -1) {
-                        btnLabel = ood.getRes('UI.datepicker.nextMonth');
-                    } else if (btnClass.indexOf('doubleright') > -1) {
-                        btnLabel = ood.getRes('UI.datepicker.nextYear');
-                    } else if (btnClass.indexOf('close') > -1) {
-                        btnLabel = ood.getRes('UI.datepicker.close');
-                    }
-                    
-                    btnElement.attr({
-                        'role': 'button',
-                        'aria-label': btnLabel,
-                        'tabindex': properties.disabled ? '-1' : '0'
-                    });
-                });
-                
-                // Add ARIA attributes to inputs
-                inputs.each(function(input) {
-                    var inputElement = ood(input);
-                    inputElement.attr({
-                        'role': 'spinbutton',
-                        'aria-label': ood.getRes('UI.datepicker.dateInput'),
-                        'tabindex': properties.disabled ? '-1' : '0'
-                    });
-                });
-                
-                // Add ARIA attributes to date cells
-                cells.each(function(cell) {
-                    var cellElement = ood(cell);
-                    cellElement.attr({
-                        'role': 'gridcell',
-                        'tabindex': properties.disabled ? '-1' : '0'
-                    });
-                });
-                
-                // Add ARIA attributes to headers
-                headers.each(function(header) {
-                    var headerElement = ood(header);
-                    headerElement.attr({
-                        'role': 'columnheader'
-                    });
-                });
-            });
-        }
     },
     Initialize:function(){
         var self=this,
@@ -493,12 +286,12 @@ ood.Class('ood.UI.DatePicker', ['ood.UI',"ood.absValue"], {
                 position:'absolute',
                 top:'.25em',
                 left:'.125em',
-                display:ood.$inlineBlock,
+                display:'inline-block',
                 cursor:'default'
             },
             'PRE,PRE2,NEXT,NEXT2,TPRE,TPRE2,TNEXT,TNEXT2':{
                 $order:0,
-                display:ood.$inlineBlock,
+                display:'inline-block',
                 position:'relative',
                 margin:'0 .25em',
                 'vertical-align': 'middle',
@@ -749,13 +542,7 @@ ood.Class('ood.UI.DatePicker', ['ood.UI',"ood.absValue"], {
                 action: function(value) {
                     this.boxing().setTheme(value);
                 }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -846,52 +633,7 @@ ood.Class('ood.UI.DatePicker', ['ood.UI',"ood.absValue"], {
             if(!profile.properties.timeInput)
                 d=ood.Date.getTimSpanStart(d,'d');
             return d;
-        },
-        RenderTrigger:function(){
-            var self=this, p=self.properties, o=self.boxing(), b=self.box;
-            b._setWeekLabel(self);
-            
-            var hash={yyyy:'YEAR',mm:'MONTH',dd:'DAY'},arr=p.dateInputFormat.split('-');
-            if(hash[arr[0]] && hash[arr[1]] && hash[arr[2]]){
-                self.getSubNode('YTXT').addPrev(self.getSubNode(hash[arr[0]]));
-                self.getSubNode('MTXT').addPrev(self.getSubNode(hash[arr[1]]));
-                self.getSubNode('MTXT').addNext(self.getSubNode(hash[arr[2]]));
-            }
-            
-//            self.getSubNode('YTXT').html(ood.wrapRes('date.Y'),false);
-//            self.getSubNode('MTXT').html(ood.wrapRes('date.M'),false);
-            
-            // Modern feature initialization
-            ood.asyRun(function(){
-                self.boxing().DatePickerTrigger();
-            });
-        },
-        
-        DatePickerTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // Initialize theme
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('datepicker-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // Initialize accessibility
-            boxing.enhanceAccessibility();
-        },
-        _getWeekNodes:function(profile){
+        }_getWeekNodes:function(profile){
             return profile.$weeks || (profile.$weeks=profile.getSubNode('W',true));
         },
         _getTDNodes:function(profile){

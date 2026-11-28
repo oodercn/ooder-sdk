@@ -34,7 +34,7 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
                     items.cssSize({width: 'auto', height: 'auto'});
 
                     hh = items.height() + (cb ? 0 : border._borderH());
-                    if (ood.browser.ie67 && hh % 2 == 1) hh += 1;
+                    
                     items.addClass(profile.getClass('ITEMS', '-inline'));
                     nodes.each(function (n) {
                         ww = Math.max(ww, n.offsetWidth);
@@ -241,28 +241,7 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
         _afterRemoveItems: function (profile) {
             if (!profile.renderId) return;
             profile.boxing().adjustSize();
-        },
-
-        // 设置主题
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    border = profile.getSubNode('BORDER'),
-                    box = profile.getSubNode('BOX'),
-                    items = profile.getSubNode('ITEM', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    icons = profile.getSubNode('ICON', true),
-                    bg = profile.getSubNode('BOXBGBAR');
-
-                if (theme === 'dark') {
-                    // 暗黑模式样式
-                    root.addClass('popmenu-dark');
-                    border.css({
-                        'background-color': 'var(--dark-bg-card)',
-                        'border-color': 'var(--dark-border)',
-                        'color': 'var(--dark-text)'
-                    });
+        });
                     box.css({
                         'background-color': 'var(--dark-bg)',
                         'color': 'var(--dark-text)'
@@ -313,127 +292,9 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
                 // 保存主题设置
                 localStorage.setItem('popmenu-theme', theme);
             });
-        },
+        }
 
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('popmenu-theme') || 'light';
-        },
-
-        PopMenuTrigger: function () {
-            var profile = this.get(0);
-            var prop = profile.properties;
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('popmenu-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        },
-
-        // 切换暗黑模式
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-
-        // 响应式布局调整
-        adjustLayout: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEM', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    icons = profile.getSubNode('ICON', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('popmenu-mobile');
-
-                    // 移动端调整
-                    items.css({
-                        'padding': '0.5em 0.8em',
-                        'min-height': '44px' // 更好的触摸体验
-                    });
-                    captions.css({
-                        'font-size': '0.9em'
-                    });
-                    icons.css({
-                        'font-size': '1.1em'
-                    });
-
-                    // 调整最大宽度以适应移动设备
-                    prop._maxWidth = Math.min(prop._maxWidth || 460, width - 40);
-                } else {
-                    root.removeClass('popmenu-mobile');
-
-                    // 恢复桌面样式
-                    items.css({
-                        'padding': '',
-                        'min-height': ''
-                    });
-                    captions.css({
-                        'font-size': ''
-                    });
-                    icons.css({
-                        'font-size': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('popmenu-tiny');
-
-                    // 优化小屏幕显示
-                    captions.css({
-                        'font-size': '0.8em'
-                    });
-                    // 在极小屏幕上隐藏图标以节省空间
-                    if (width < 320) {
-                        icons.css({
-                            'display': 'none'
-                        });
-                    }
-                } else {
-                    root.removeClass('popmenu-tiny');
-                }
-
-                // 重新调整尺寸
-                profile.boxing().adjustSize();
-            });
-        },
-
-        // 增强可访问性支持
-        enhanceAccessibility: function () {
-            return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEM', true),
-                    icons = profile.getSubNode('ICON', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'menu',
-                    'aria-label': '弹出菜单'
-                });
+        });
 
                 // 为每个菜单项添加ARIA属性
                 items.each(function (item, index) {
@@ -663,7 +524,7 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
             },
             'ITEMS-inline ITEM': {
                 $order: 5,
-                display: ood.$inlineBlock
+                display: 'inline-block'
             },
             ITEM: {
                 display: 'block',
@@ -778,26 +639,6 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
             },
             'popmenu-dark SUB': {
                 'color': 'var(--dark-text-muted) !important'
-            },
-
-            // 移动端样式
-            'popmenu-mobile ITEM': {
-                'padding': 'var(--spacing-sm) var(--spacing-md)',
-                'min-height': '44px'
-            },
-            'popmenu-mobile CAPTION': {
-                'font-size': 'var(--font-size-sm)'
-            },
-            'popmenu-mobile ICON': {
-                'font-size': '1.1em !important'
-            },
-
-            // 小屏幕样式
-            'popmenu-tiny CAPTION': {
-                'font-size': 'var(--font-size-xs)'
-            },
-            'popmenu-tiny ICON': {
-                'display': 'none !important'
             }
         },
         Behaviors: {
@@ -1105,20 +946,7 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
             }
         },
         DataModel: ({
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function (value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function (value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
 
@@ -1198,27 +1026,6 @@ ood.Class("ood.UI.PopMenu", ["ood.UI.Widget", "ood.absList"], {
         },
 
 
-        RenderTrigger: function () {
-            var prf = this;
-            prf.boxing().adjustSize();
-
-            // 初始化现代化功能
-            prf.boxing().PopMenuTrigger();
-
-            (prf.$beforeDestroy = (prf.$beforeDestroy || {}))["sub-pops"] = function (t) {
-                ood.each(prf.$allPops, function (pop) {
-                    if (pop && !pop.$noDestroyByParentMenu) {
-                        if (pop['ood.UI'] && !pop.isEmpty() && !pop.isDestroyed()) {
-                            pop.destroy();
-                        } else if (pop['ood.UIProfile'] && !pop.destroyed) {
-                            pop.__gc();
-                        } else if (pop['ood.Dom'] && !pop.isEmpty()) {
-                            pop.remove();
-                        }
-                    }
-                });
-            };
-        },
 
 
         _beforeSerialized: function (profile) {

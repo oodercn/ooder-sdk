@@ -14,7 +14,6 @@
  */
 package net.ooder.msg.mqtt.client;
 
-import net.ooder.common.JDSException;
 import net.ooder.msg.TopicMsg;
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
@@ -25,9 +24,12 @@ import java.util.Map;
 
 
 public class MsgSelfClient {
-    public static final String HOST = "ws://127.0.0.1:7019";
-    private static final String userName = "admin";
-    private static final String passWord = "admin";
+    public static final String DEFAULT_HOST = "ws://127.0.0.1:7019";
+
+    // ★ E4-6: 参数化 broker 连接（去硬编码），供各节点接入独立 broker（如 EMQX MESSAGE_AGENT）
+    private static volatile String host = DEFAULT_HOST;
+    private static volatile String userName = "admin";
+    private static volatile String passWord = "admin";
     MqttClient client = null;
     private static MsgSelfClient instance = null;
     private static Map<String, TopicMsg> topicMsgMap = new HashMap<>();
@@ -35,10 +37,32 @@ public class MsgSelfClient {
     private String sessionId = "";
 
     /**
-     * 取得JDSServer服务器的单例实现
+     * 配置 MQTT broker 连接参数（任一参数为 null/空时保持原值）。
+     *
+     * @param mqttHost broker 地址，如 {@code ws://127.0.0.1:8083} 或 {@code tcp://127.0.0.1:1883}
+     * @param mqttUser 账号
+     * @param mqttPwd  密码
+     */
+    public static void configure(String mqttHost, String mqttUser, String mqttPwd) {
+        if (mqttHost != null && !mqttHost.isEmpty()) {
+            host = mqttHost;
+        }
+        if (mqttUser != null) {
+            userName = mqttUser;
+        }
+        if (mqttPwd != null) {
+            passWord = mqttPwd;
+        }
+    }
+
+    public static String getConfiguredHost() {
+        return host;
+    }
+
+    /**
+     * 取得 MQTT 客户端的单例实现
      *
      * @return
-     * @throws JDSException
      */
     public static MsgSelfClient getInstance(String sessionId) {
         if (instance == null) {
@@ -83,7 +107,7 @@ public class MsgSelfClient {
 
         if (client == null || !client.isConnected()) {
             try {
-                client = new MqttClient(HOST, sessionId, new MemoryPersistence());
+                client = new MqttClient(host, sessionId, new MemoryPersistence());
                 MqttConnectOptions options = new MqttConnectOptions();
                 options.setCleanSession(false);
                 options.setUserName(userName);

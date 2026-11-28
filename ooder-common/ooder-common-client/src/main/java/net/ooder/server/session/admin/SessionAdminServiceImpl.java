@@ -1,10 +1,11 @@
 package net.ooder.server.session.admin;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.engine.ConnectInfo;
 import net.ooder.engine.JDSSessionHandle;
-import net.ooder.org.conf.OrgConstants;
 import net.ooder.server.session.*;
 
 import java.util.*;
@@ -12,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class SessionAdminServiceImpl implements SessionAdminService {
     
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), SessionAdminServiceImpl.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), SessionAdminServiceImpl.class);
     
     private final SessionCacheManager cacheManager;
     private final SessionManager sessionManager;

@@ -3,6 +3,7 @@ package net.ooder.annotation.view;
 import net.ooder.annotation.event.BindMenuItem;
 import net.ooder.annotation.event.CustomFormEvent;
 import net.ooder.annotation.ui.*;
+import net.ooder.annotation.CustomClass;
 import net.ooder.annotation.ui.CustomMenuItem;
 import net.ooder.annotation.ui.RequestPathEnum;
 import net.ooder.annotation.ui.ResponsePathEnum;
@@ -12,6 +13,7 @@ import java.lang.annotation.*;
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD})
+@CustomClass(viewType = CustomViewType.COMPONENT, moduleType = ModuleViewType.FORMCONFIG, componentType = ComponentType.FORMLAYOUT)
 public @interface FormViewAnnotation {
 
     String expression() default "";
@@ -36,6 +38,7 @@ public @interface FormViewAnnotation {
     String caption() default "";
 
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
 
     ;

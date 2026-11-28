@@ -26,7 +26,7 @@ public enum ViewType implements Enumstype {
     FORM("表单", "ri-file-text-line", ViewGroupType.VIEW, ResultModel.class),
     BLOCK("块容器", "ri-box-2-line", ViewGroupType.VIEW, ResultModel.class),
     PANEL("面板容器", "ri-window-line", ViewGroupType.VIEW, ResultModel.class),
-    GROUP("分组导航", "ri-group-line", ViewGroupType.VIEW, ResultModel.class),
+    GROUP("分组", "ri-group-line", ViewGroupType.VIEW, ResultModel.class),
     DIV("层容器", "ri-square-line", ViewGroupType.VIEW, ResultModel.class),
     TREE("数据树", "ri-tree-line", ViewGroupType.VIEW, TreeListResultModel.class),
     FCHARTS("FusionChartsXT", "ri-bar-chart-line", ViewGroupType.CHARTS, ResultModel.class),

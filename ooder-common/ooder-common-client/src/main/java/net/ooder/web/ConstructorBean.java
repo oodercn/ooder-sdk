@@ -14,14 +14,15 @@
  */
 package net.ooder.web;
 
-import com.alibaba.fastjson.annotation.JSONField;
-import com.alibaba.fastjson.util.TypeUtils;
+import net.ooder.common.ConfigCode;
+
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.alibaba.fastjson2.util.TypeUtils;
 import net.ooder.annotation.MethodChinaName;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.context.JDSActionContext;
-import net.ooder.org.conf.OrgConstants;
 import net.ooder.web.util.AnnotationUtil;
 import net.ooder.web.util.MethodUtil;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,7 +36,7 @@ import java.util.*;
 
 public class ConstructorBean<T> {
 
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), ConstructorBean.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), ConstructorBean.class);
 
     @JSONField(serialize = false)
     public Constructor constructor;
@@ -204,12 +205,12 @@ public class ConstructorBean<T> {
             if (obj.getClass().equals(fristParam.getParamClass()) || fristParam.getParamClass().isAssignableFrom(obj.getClass())) {
                 objectSet.add(obj);
             } else {
-                Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
+                Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(fristParam.getParamName()), fristParam.getParamClass());
                 objectSet.add(value);
             }
             for (RequestParamBean paramBean : requestParamBeans) {
                 if (!fristParam.equals(paramBean)) {
-                    Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
+                    Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
                     objectSet.add(value);
                 }
             }
@@ -232,11 +233,11 @@ public class ConstructorBean<T> {
                     if (object.getClass().equals(paramBean.getParamClass()) || paramBean.getParamClass().isAssignableFrom(object.getClass())) {
                         objectSet.add(object);
                     } else {
-                        Object value = TypeUtils.castToJavaBean(object, paramBean.getParamClass());
+                        Object value = TypeUtils.cast(object, paramBean.getParamClass());
                         objectSet.add(value);
                     }
                 } else {
-                    Object value = TypeUtils.castToJavaBean(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
+                    Object value = TypeUtils.cast(JDSActionContext.getActionContext().getParams(paramBean.getParamName()), paramBean.getParamClass());
                     objectSet.add(value);
                 }
                 k++;

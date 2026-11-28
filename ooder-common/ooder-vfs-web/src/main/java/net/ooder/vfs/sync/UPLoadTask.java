@@ -4,6 +4,7 @@ import  net.ooder.common.JDSConstants;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.logging.Log;
 import  net.ooder.common.logging.LogFactory;
+import  net.ooder.common.md5.MD5;
 import  net.ooder.context.JDSActionContext;
 import  net.ooder.context.JDSContext;
 import  net.ooder.server.context.MinServerActionContextImpl;
@@ -11,6 +12,7 @@ import  net.ooder.vfs.FileInfo;
 import  net.ooder.vfs.ct.CtVfsFactory;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -53,16 +55,8 @@ public class UPLoadTask<T extends TaskResult> implements Callable<T> {
         TaskResult<String> resultModel = new TaskResult<String>();
         if (file.isFile() && file.length() > 0) {
             try {
-                String localPath = SyncLocal.formartPath(fPath.toString(),true);
-                // String localPath = SyncLocal.formartPath(fPath.getParent().toString());
                 long time = System.currentTimeMillis();
-                String cpath = localPath;
-                if (localPath.indexOf("root/") > -1) {
-                    cpath = localPath.substring(localPath.indexOf("root/"));
-                } else {
-                    cpath = localPath.substring(localPath.indexOf(this.vfsPath));
-                }
-
+                String cpath = this.vfsPath;
 
                 FileInfo fileInfo = null;
                 try {
@@ -91,16 +85,24 @@ public class UPLoadTask<T extends TaskResult> implements Callable<T> {
                 if (fileInfo!=null){
                     String vfsHash = fileInfo.getCurrentVersonFileHash();
                     String md5 = null;
-//               try {
-                    //  md5 = MD5.getHashString(file);
-                    // if (vfsHash == null || !vfsHash.equals(md5)) {
-                    SyncLocal.updatetasksSize = SyncLocal.updatetasksSize + 1;
-                    CtVfsFactory.getCtVfsService().upload(vfsPath, file, null);
-                    logger.info("文件：" + vfsPath + "成功更新 ：" + file.length() + " 耗时：" + (System.currentTimeMillis() - time) + "ms" + "共更更新 ：" + SyncLocal.updatetasksSize);
-                    //}
-//                } catch (IOException e) {
-//                    e.printStackTrace();
-//                }
+                    try {
+                        md5 = MD5.getHashString(file);
+                        if (vfsHash == null || !vfsHash.equals(md5)) {
+                            SyncLocal.updatetasksSize = SyncLocal.updatetasksSize + 1;
+                            CtVfsFactory.getCtVfsService().upload(vfsPath, file, null);
+                            logger.info("文件：" + vfsPath + "成功更新 ：" + file.length() + " 耗时：" + (System.currentTimeMillis() - time) + "ms" + "共更更新 ：" + SyncLocal.updatetasksSize);
+                        } else {
+                            logger.info("文件：" + vfsPath + " MD5一致跳过上传，文件大小：" + file.length());
+                        }
+                    } catch (IOException e) {
+                        logger.error("MD5计算失败，强制上传：" + vfsPath, e);
+                        SyncLocal.updatetasksSize = SyncLocal.updatetasksSize + 1;
+                        try {
+                            CtVfsFactory.getCtVfsService().upload(vfsPath, file, null);
+                        } catch (JDSException ex) {
+                            logger.error("上传失败：" + vfsPath, ex);
+                        }
+                    }
                     SyncLocal.tasksSize = SyncLocal.tasksSize - 1;
                     logger.info("文件：" + vfsPath + "对比完成 完成！文件大小 ：" + file.length() + " 耗时：" + (System.currentTimeMillis() - time) + "ms" + "剩余：" + SyncLocal.tasksSize);
 

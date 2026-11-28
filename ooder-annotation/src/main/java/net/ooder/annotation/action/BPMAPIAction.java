@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
@@ -44,7 +44,7 @@ public enum BPMAPIAction implements ActionType, CustomAction, Enumstype {
     BPMAPIAction(String desc, String expression, String target, Boolean _return) {
         this.desc = desc;
         this.expression = expression;
-        this.target = this.name();
+        this.target = target;
         this.args = new String[]{"{" + target + "." + name() + ".invoke()}"};
         this._return = _return;
 

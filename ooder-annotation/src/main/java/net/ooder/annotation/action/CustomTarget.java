@@ -9,11 +9,11 @@ public enum CustomTarget implements Enumstype {
     PARENTMODULE("{page.parentModule}"),
     DYNCOMPONENTNAME("@{(this.moduleComponent!=null&&this.moduleComponent.navComponent!=null)?this.moduleComponent.navComponent.alias:(currComponent!=null?currComponent.alias)}"),
     TOPMODULE("@{TopModule.realClassName}"),
-    DYNADDMODULENAME("@{(this.moduleComponent!=null&&this.moduleComponent.addModule!=null)?this.moduleComponent.addModule.realClassName:this.moduleComponent.editorModule}"),
+    DYNADDMODULENAME("@{(this.moduleComponent!=null&&this.moduleComponent.addModule!=null)?this.moduleComponent.addModule.realClassName:(this.moduleComponent!=null?this.moduleComponent.editorModule:null)}"),
     ADDMODULEDIO("@{(this.moduleComponent!=null&&this.moduleComponent.addModule!=null)?this.moduleComponent.addModule.component.dio:true}"),
     EDITERMODULEDIO("@{(this.moduleComponent!=null&&this.moduleComponent.editorModule!=null)?this.moduleComponent.editorModule.component.dio:true}"),
     MOREMODULEDIO("@{(this.moduleComponent!=null&&this.moduleComponent.moreModule!=null)?this.moduleComponent.moreModule.component.dio:true}"),
-    DYNEDITORMODULETARGET("@{(this.moduleComponent!=null&&this.moduleComponent.editorModule!=null)?this.moduleComponent.editorModule.component.target:this.moduleComponent.target}"),
+    DYNEDITORMODULETARGET("@{(this.moduleComponent!=null&&this.moduleComponent.editorModule!=null)?this.moduleComponent.editorModule.component.target:(this.moduleComponent!=null?this.moduleComponent.target:null)}"),
     DYNEDITORMODULENAME("@{(this.moduleComponent!=null&&this.moduleComponent.editorModule!=null)?this.moduleComponent.editorModule.realClassName:CurrModule.realClassName}");
 
     private final String name;

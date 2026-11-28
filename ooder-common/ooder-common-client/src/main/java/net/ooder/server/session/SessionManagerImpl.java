@@ -1,11 +1,12 @@
 package net.ooder.server.session;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.JDSException;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.engine.ConnectInfo;
 import net.ooder.engine.JDSSessionHandle;
-import net.ooder.org.conf.OrgConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,7 @@ import java.util.UUID;
 
 public class SessionManagerImpl implements SessionManager {
     
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), SessionManagerImpl.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), SessionManagerImpl.class);
     
     private final SessionCacheManager cacheManager;
     private final SessionMetrics metrics;

@@ -8,7 +8,7 @@ ood.Class("ood.UI.Opinion", "ood.UI.List", {
                 {
                     "caption": "同意请执行！",
                     "createDateStr": "2024-01-15",
-                    "creatorName": "李文章",
+                    "creatorName": "架构师",
                     "department": "技术部",
                     "id": "opinion1"
                 },
@@ -154,8 +154,8 @@ ood.Class("ood.UI.Opinion", "ood.UI.List", {
                 'white-space': 'nowrap'
             },
             ITEM: {
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'inline-block',
+                
                 //   'background-image': 'url({_bgimg})',
                 position: 'relative',
                 cursor: 'pointer',
@@ -163,8 +163,8 @@ ood.Class("ood.UI.Opinion", "ood.UI.List", {
                 margin: 0
             },
             ITEMFRAME: {
-                display: ood.browser.ie67 ? ood.$inlineBlock : 'block',
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'block',
+                
                 position: 'relative',
                 overflow: 'hidden',
                 border: 0,
@@ -176,7 +176,7 @@ ood.Class("ood.UI.Opinion", "ood.UI.List", {
             },
             IBWRAP: {},
             IMAGE: {
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 zoom: ood.browser.ie6 ? 1 : null,
                 visibility: 'hidden',
                 'vertical-align': 'middle'
@@ -526,8 +526,5 @@ ood.Class("ood.UI.Opinion", "ood.UI.List", {
                 item._innerimgSize = (item.imgWidth ? ('width:' + item.imgWidth + ';') : '') + (!rows && item.imgHeight ? ('height:' + item.imgHeight) : '');
         }
         ,
-        RenderTrigger: function () {
-            this.boxing()._afterInsertItems(this);
-        }
     }
 });

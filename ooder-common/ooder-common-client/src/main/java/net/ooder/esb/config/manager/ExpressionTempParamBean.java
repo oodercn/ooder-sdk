@@ -14,7 +14,7 @@
  */
 package net.ooder.esb.config.manager;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.FormulaParams;
 import net.ooder.annotation.MethodChinaName;
 

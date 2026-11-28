@@ -1,6 +1,6 @@
 package net.ooder.annotation.svg;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import net.ooder.annotation.CustomClass;
 import net.ooder.annotation.ui.ComponentType;

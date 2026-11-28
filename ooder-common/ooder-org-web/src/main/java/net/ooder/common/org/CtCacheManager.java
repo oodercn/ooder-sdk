@@ -7,7 +7,6 @@ import net.ooder.common.cache.CacheManager;
 import net.ooder.common.cache.CacheManagerFactory;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
-import net.ooder.hsql.HsqlDbCacheManager;
 import net.ooder.org.*;
 import net.ooder.org.conf.OrgConstants;
 
@@ -90,37 +89,15 @@ public class CtCacheManager implements Serializable {
     }
 
 
-    /**
-     * Initializes all caches with the correct size and expiration time.
+    /*
+     * ★ P3-2e(2026-10-15)：原 `initHsqlCache()` 已删除 —— 它是**死代码**。
+     *   全仓取证：`initHsqlCache` 仅此一处出现（声明），**无任何调用点**；
+     *   构造函数（L88-90）调的是下面的 `initCache()`（经 `CacheManagerFactory` 配置驱动装载）。
+     *   删除后本类不再依赖 `net.ooder.hsql.HsqlDbCacheManager`。
+     *   注：`net.ooder.hsql` 模块**仍不可删** —— `ouc/ouc-core` 的 `EngineFactory`
+     *   （全仓 1500+ 处引用）对其为**活跃使用**（`hsqlCache` 字段 + loadCache/clearAllCache/dumpCache），
+     *   替换属 P4「过时技术替换」，需独立回归。
      */
-    private void initHsqlCache() {
-        cacheEnabled = HsqlDbCacheManager.isCacheEnabled();
-
-        roleCache = HsqlDbCacheManager.getCache(roleCacheName);
-        orgCache = HsqlDbCacheManager.getCache(orgCacheName);
-        personCache = HsqlDbCacheManager.getCache(personCacheName);
-        personAccountCache = HsqlDbCacheManager.getCache(personAccountCacheName);
-
-        orgLevelNameCache = HsqlDbCacheManager.getCache(orgLevelNameCacheName);
-
-        orgRoleNameCache = HsqlDbCacheManager.getCache(orgRoleNameCacheName);
-
-        personDutyNameCache = HsqlDbCacheManager.getCache(personDutyNameCacheName);
-
-        personGroupNameCache = HsqlDbCacheManager.getCache(personGroupNameCacheName);
-
-        personLevelNameCache = HsqlDbCacheManager.getCache(personLevelNameCacheName);
-        ;
-        personPositionNameCache = HsqlDbCacheManager.getCache(personPositionNameCacheName);
-
-        personRoleNameCache = HsqlDbCacheManager.getCache(personRoleNameCacheName);
-
-        idsCache = HsqlDbCacheManager.getCache(idsCacheName);
-
-        cacheMap = HsqlDbCacheManager.getAllCache();
-
-
-    }
 
 
     /**

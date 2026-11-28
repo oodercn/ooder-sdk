@@ -1,5 +1,18 @@
 ood.Class("ood.UI.Panel", "ood.UI.Div", {
     Instance: {
+        // 添加 iniProp 对象来存储默认值
+
+        iniProp: {
+            caption: '普通面板',
+            dock: 'none',
+            width: '18em',
+            height: '18em',
+            toggleBtn: true,
+            closeBtn: true,
+            refreshBtn: true
+        },
+
+
         activate: function () {
             var profile = this.get(0);
             profile.getSubNode('CAPTION').focus(true);
@@ -59,50 +72,14 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
         },
 
         // Set theme - 使用CSS类切换实现主题切换
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-                
-                // 移除所有主题类
-                root.removeClass('panel-dark panel-hc');
-                
-                // 应用选定的主题
-                if (theme === 'dark') {
-                    root.addClass('panel-dark');
-                } else if (theme === 'high-contrast') {
-                    root.addClass('panel-hc');
-                }
-                
-                // 检查响应式布局
-                profile.boxing()._checkResponsiveLayout();
-                
-                // 保存主题设置到本地存储
-                if (typeof localStorage !== 'undefined') {
-                    localStorage.setItem('panel-theme', theme);
-                }
-            });
-        },
 
         // Get current theme
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('panel-theme') || 'light';
-        },
 
 
         // Modern initialization trigger - 优化初始化流程
-        PanelTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var self = this;
 
-            this._initPanel();
-            return this;
-        },
-        
         // 私有初始化方法
-        _initPanel: function() {
+        _initPanel: function () {
             var profile = this.get(0);
             var prop = profile.properties;
             var self = this;
@@ -115,9 +92,9 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
             if (prop.responsive !== false) {
                 // 初始检查
                 this._checkResponsiveLayout();
-                
+
                 // 添加窗口大小变化监听
-                var resizeHandler = function() {
+                var resizeHandler = function () {
                     self._checkResponsiveLayout();
                 };
                 //
@@ -135,87 +112,14 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
         },
 
         // Toggle dark mode
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-        },
 
-        // 检查响应式布局 - 简化版本，使用CSS类实现响应式设计
-        _checkResponsiveLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width;
-                
-                // 移除所有响应式类
-                root.removeClass('panel-mobile panel-tiny');
-                
-                // 应用响应式类
-                if (width < 400) {
-                    root.addClass('panel-tiny');
-                } else if (width < 600) {
-                    root.addClass('panel-mobile');
-                }
+        _checkResponsiveLayout: function () {
+            return this.each(function (profile) {
             });
         },
-        
-        // Responsive layout adjustment - 保持向后兼容
-        adjustLayout: function() {
-            return this._checkResponsiveLayout();
-        },
+
 
         // Enhance accessibility support
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var caption = profile.getSubNode('CAPTION'),
-                    panel = profile.getSubNode('PANEL'),
-                    buttons = ['INFO', 'OPT', 'CLOSE', 'POP', 'REFRESH', 'TOGGLE'];
-
-                // Add ARIA attributes to panel
-                caption.attr({
-                    'role': 'heading',
-                    'aria-level': '2',
-                    'tabindex': '0'
-                });
-
-                panel.attr({
-                    'role': 'region',
-                    'aria-labelledby': caption.id()
-                });
-
-                // Add ARIA labels and keyboard support for buttons
-                ood.arr.each(buttons, function(btnName) {
-                    var btn = profile.getSubNode(btnName);
-                    if (btn && !btn.isEmpty()) {
-                        var label = btnName.toLowerCase();
-                        var ariaLabel = {
-                            'info': ood.getRes('UI.panel.showInfo'),
-                            'opt': ood.getRes('UI.panel.showOptions'),
-                            'close': ood.getRes('UI.panel.close'),
-                            'pop': ood.getRes('UI.panel.pop'),
-                            'refresh': ood.getRes('UI.panel.refresh'),
-                            'toggle': ood.getRes('UI.panel.toggle')
-                        }[label] || label + ' button';
-
-                        btn.attr({
-                            'role': 'button',
-                            'aria-label': ariaLabel,
-                            'tabindex': '0'
-                        });
-                    }
-                });
-
-             
-                caption.on('keydown', function(e) {
-                    if (e.keyCode === 13 || e.keyCode === 32) { // Enter or Space
-                        // Toggle panel expand/collapse state
-                        if (profile.properties.toggleBtn) {
-                            profile.getSubNode('TOGGLE').click();
-                        }
-                        e.preventDefault();
-                    }
-                });
-            });
-        }
     },
     Static: {
         Templates: {
@@ -366,6 +270,15 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
             },
             'KEY BORDER': {
                 zoom: ood.browser.ie6 ? 1 : null
+            },
+            'MIN:hover, MAX:hover,  INFO:hover, OPT:hover, REFRESH:hover, PIN:hover, LAND:hover': {
+                'background-color': 'var(--ood-bg-hover)',
+                'color': 'var(--ood-success)',
+                'transform': 'scale(1.1)'
+            },
+            'CLOSE:hover': {
+                'background-color': 'var(--ood-error)',
+                'color': 'var(--ood-text-inverse)'
             },
             PANEL: {
                 position: 'relative',
@@ -521,7 +434,7 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
             theme: {
                 ini: 'dark',
                 listbox: ['light', 'dark', 'high-contrast'],
-                action: function(v) {
+                action: function (v) {
                     this.boxing().setTheme(v);
                 },
                 caption: ood.getResText("DataModel.theme") || "主题"
@@ -529,7 +442,7 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
             // 响应式设计属性
             responsive: {
                 ini: true,
-                action: function(v) {
+                action: function (v) {
                     if (v) {
                         this.boxing().adjustLayout();
                         // 添加resize监听器
@@ -544,10 +457,6 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
             rotate: {
                 ini: null,
                 caption: ood.getResText("DataModel.rotation") || "旋转"
-            },
-            selectable: {
-                ini: true,
-                caption: ood.getResText("DataModel.selectable") || "可选"
             },
             dock: {
                 ini: 'fill',
@@ -703,29 +612,6 @@ ood.Class("ood.UI.Panel", "ood.UI.Div", {
                 },
                 caption: ood.getResText("DataModel.labelCommand") || "标签命令"
             }
-        },
-        RenderTrigger: function () {
-            var self = this;
-            
-            //force to resize
-            self.boxing().adjustSize();
-            
-            // 现代化功能初始化
-            self.boxing().PanelTrigger();
-        },
-        LayoutTrigger: function () {
-            var self = this, t = self.properties;
-            if (!t.toggle) {
-                self.box._toggle(self, false, true);
-            } else {
-                // for default expand container
-                self.boxing().iniPanelView();
-            }
-
-            // 现代化功能初始化
-            self.boxing().PanelTrigger();
-            
-
         },
 
         EventHandlers: {

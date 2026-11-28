@@ -1,8 +1,10 @@
 package net.ooder.agent.client.iot.ct;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.CommandFactory;
 import net.ooder.agent.client.command.DebugCommand;
@@ -46,6 +48,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 public class CtIotCacheManager implements Serializable {
+    private static final ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private static final JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
     private static CtIotCacheManager cacheManager;
 
     private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), CtIotCacheManager.class);
@@ -60,12 +64,6 @@ public class CtIotCacheManager implements Serializable {
     private static final String endpointIeeeCacheName = "CtEndPointIeeeCache";
     private static final String znodeCacheName = "CtZnodeCache";
     private static final String sceneCacheName = "CtSceneCache";
-
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
 
 
     public static CtIotCacheManager getInstance() {
@@ -1460,7 +1458,7 @@ public class CtIotCacheManager implements Serializable {
             gateway.setMainServerUrl(serverBean.getUrl());
             String commandServerUrl = StringUtility.replace(serverBean.getUrl(), "http://gw", "http://comet");
             gateway.setCommandServerUrl(commandServerUrl + HomeConstants.SYSTEM_COMMANDSERVERURL);
-            log.info("active返回结果:" + JSONObject.toJSONString(gateway,config));
+            log.debug("active返回结果 - gateway deviceId: " + gateway.getDeviceId() + ", keyword: " + gateway.getKeyword());
 
             if (gateway.getVersion() != null) {
                 device.setBatch(gateway.getVersion());

@@ -1,75 +1,16 @@
 ood.Class("ood.UI.ComboInput", "ood.UI.Input", {
+
     /*Instance*/
     Instance: {
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot(),
-                    frame = profile.getSubNode('FRAME'),
-                    border = profile.getSubNode('BORDER'),
-                    box = profile.getSubNode('BOX'),
-                    wrap = profile.getSubNode('WRAP'),
-                    input = profile.getSubNode('INPUT'),
-                    label = profile.getSubNode('LABEL'),
-                    arrow = profile.getSubNode('ARROW'),
-                    error = profile.getSubNode('ERROR');
-
-                // 添加基础类名
-                root.addClass('combo-input-themed');
-                
-                // 添加组件特定类名
-                frame.addClass('combo-input-frame');
-                border.addClass('combo-input-border');
-                box.addClass('combo-input-box');
-                wrap.addClass('combo-input-wrap');
-                input.addClass('combo-input-field');
-                label.addClass('combo-input-label');
-                arrow.addClass('combo-input-arrow');
-                error.addClass('combo-input-error');
-
-                // 应用主题属性
-                root.attr('data-theme', theme);
-                
-                // 保存主题设置
-                localStorage.setItem('combo-input-theme', theme);
-            });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            return this.properties.theme;
-        },
+        iniProp: {width: '18em', labelSize: '6em', caption: '$RAD.widgets.inputField', items: [
+                {id: 'option1', caption: '选项1', value: '1'},
+                {id: 'option2', caption: '选项2', value: '2'},
+                {id: 'option3', caption: '选项3', value: '3'},
+                {id: 'option4', caption: '选项4', value: '4', disabled: true}
+            ]});
+        }
 
         
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('combo-input-theme') || 'light';
-        },
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        _adjustV: function (v) {
-            var profile = this.get(0), p = profile.properties;
-            if (profile.$isNumber) {
-                v = ('' + v).replace(/[^\d.-]/g, '');
-                v = ood.isNumb(parseFloat(v)) ? ood.toFixedNumber(v, p.precision) : null;
-            } else if (profile.properties.type == 'date' || profile.properties.type == 'datetime') {
-                v = ood.isDate(v) ? v : ood.isFinite(v) ? new Date(parseInt(v, 10)) : null;
-
-
-                if (v && ood.isDate(v)) {
-                    v = v.getTime();
-                }
-
-            } else if (typeof v == "string" && v.indexOf("\r") != -1) {
-                v = v.replace(/(\r\n|\r)/g, "\n");
-            }
             return v;
         },
         getValue: function () {
@@ -347,104 +288,7 @@ ood.Class("ood.UI.ComboInput", "ood.UI.Input", {
             }
         },
 
-        ComboInputTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties
 
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('comboinput-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        },
-
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    input = profile.getSubNode('INPUT'),
-                    button = profile.getSubNode('BUTTON'),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('comboinput-mobile');
-                    
-                    // 移动端调整
-                    input.css({
-                        'padding': '0.6em 0.5em',
-                        'font-size': '16px' // 防止iOS缩放
-                    });
-                    if (button && !button.isEmpty()) {
-                        button.css({
-                            'min-width': '2.5em',
-                            'padding': '0.6em'
-                        });
-                    }
-                } else {
-                    root.removeClass('comboinput-mobile');
-                    
-                    // 恢复桌面样式
-                    input.css({
-                        'padding': '',
-                        'font-size': ''
-                    });
-                    if (button && !button.isEmpty()) {
-                        button.css({
-                            'min-width': '',
-                            'padding': ''
-                        });
-                    }
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('comboinput-tiny');
-                    
-                    // 调整下拉列表最大高度
-                    var dropList = profile.getSubNode('DROPLIST');
-                    if (dropList && !dropList.isEmpty()) {
-                        dropList.css({
-                            'max-height': '60vh'
-                        });
-                    }
-                } else {
-                    root.removeClass('comboinput-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var input = profile.getSubNode('INPUT'),
-                    button = profile.getSubNode('BUTTON'),
-                    dropList = profile.getSubNode('DROPLIST'),
-                    properties = profile.properties;
-
-                // 为输入框添加ARIA属性
-                if (input && !input.isEmpty()) {
-                    input.attr({
-                        'role': properties.type === 'combobox' ? 'combobox' : 'textbox',
-                        'aria-label': properties.tips || properties.labelText || '输入框',
-                        'aria-describedby': properties.tips ? profile.serialId + '_tips' : null,
-                        'aria-expanded': 'false'
-                    });
                     
                     if (properties.type === 'combobox' || properties.type === 'listbox') {
                         input.attr({
@@ -999,8 +843,8 @@ ood.Class("ood.UI.ComboInput", "ood.UI.Input", {
                 padding: '0 2px',
 
                 // for IE67
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'inline-block',
+                
                 width: (ood.browser.ie && ood.browser.ver <= 7) ? 'auto' : null,
                 'overflow': (ood.browser.ie && ood.browser.ver <= 7) ? 'visible' : null
             },
@@ -1473,22 +1317,7 @@ ood.Class("ood.UI.ComboInput", "ood.UI.Input", {
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                caption: ood.getResText("DataModel.theme") || "主题",
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                caption: ood.getResText("DataModel.responsive") || "响应式",
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -1762,25 +1591,6 @@ ood.Class("ood.UI.ComboInput", "ood.UI.Input", {
                 ini: false,
                 caption: ood.getResText("DataModel.multiple") || "允许多文件"
         }
-        },
-        RenderTrigger: function () {
-            var self = this,
-                instance = self.boxing(),
-                p = self.properties;
-            self.box._iniType(self);
-
-            if (p.readonly)
-                instance.setReadonly(true, true);
-            else if (p.inputReadonly){
-                instance.setInputReadonly(true, true);
-            }
-
-                
-            // 现代化功能初始化
-            ood.asyRun(function(){
-                self.boxing().ComboInputTrigger();
-            });
-
         },
         
 

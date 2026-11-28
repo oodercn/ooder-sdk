@@ -48,10 +48,27 @@
     --ood-bg-hover: #2a2d2e;          /* 悬停背景 */
     --ood-bg-active: #404040;         /* 激活背景 */
 
+    /* ★ 基础背景变量覆盖（2026-07-30 补）：BPMView.css 等组件使用 --ood-bg / --ood-bg-light /
+     * --ood-bg-lighter / --ood-bg-alt，若不在此覆盖则回退到 theme-vars.css 的 #ffffff 白色底色，
+     * 导致深色主题底色发白。 */
+    --ood-bg: #0d1117;
+    --ood-bg-light: #161b22;
+    --ood-bg-lighter: #21262d;
+    --ood-bg-alt: #21262d;            /* 交替背景（属性面板/列表条纹） */
+
     /* 边框颜色 */
     --ood-border-color: #30363d;      /* 边框颜色 */
     --ood-border-light: #484f58;      /* 浅色边框 */
     --ood-border-focus: #4dabf7;      /* 焦点边框 */
+
+    /* IOT 状态颜色 */
+    --ood-status-on: var(--ood-success);
+    --ood-status-off: var(--ood-text-muted);
+    --ood-status-neutral: var(--ood-info);
+    --ood-status-alarm: var(--ood-error);
+
+    /* 强调色 */
+    --ood-accent: var(--ood-warning);
 
     /* 图标颜色 */
     --ood-icon-color: #aaaaaa;        /* 图标颜色 */
@@ -1162,20 +1179,20 @@ body, html {
     font-weight: 600 !important;
 }
 
-.dialog-dark .ood-dialog-close,
-.dialog-dark .ood-dialog-max,
-.dialog-dark .ood-dialog-min,
-.dialog-dark .ood-dialog-restore {
-    color: var(--ood-text-secondary) !important;
-}
+/*.dialog-dark .ood-dialog-close,*/
+/*.dialog-dark .ood-dialog-max,*/
+/*.dialog-dark .ood-dialog-min,*/
+/*.dialog-dark .ood-dialog-restore {*/
+    /*color: var(--ood-text-secondary) !important;*/
+/*}*/
 
-.dialog-dark .ood-dialog-close:hover,
-.dialog-dark .ood-dialog-max:hover,
-.dialog-dark .ood-dialog-min:hover,
-.dialog-dark .ood-dialog-restore:hover {
-    color: var(--ood-text-primary) !important;
-    background-color: var(--ood-bg-hover) !important;
-}
+/*.dialog-dark .ood-dialog-close:hover,*/
+/*.dialog-dark .ood-dialog-max:hover,*/
+/*.dialog-dark .ood-dialog-min:hover,*/
+/*.dialog-dark .ood-dialog-restore:hover {*/
+    /*color: var(--ood-text-primary) !important;*/
+    /*background-color: var(--ood-bg-hover) !important;*/
+/*}*/
 
 /* ==========================================================================
  * Panel 组件样式

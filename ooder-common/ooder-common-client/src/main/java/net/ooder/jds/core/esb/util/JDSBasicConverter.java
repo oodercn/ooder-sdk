@@ -74,6 +74,8 @@ public class JDSBasicConverter extends DefaultTypeConverter {
             result = doConvertToNumber(context, value, toType);
         } else if (toType == Class.class) {
             result = doConvertToClass(value);
+        } else if (toType.isEnum()) {
+            result = doConvertToEnum(value, toType);
         }
 
         if (result == null) {
@@ -201,13 +203,34 @@ public class JDSBasicConverter extends DefaultTypeConverter {
                 try {
                     throw new OgnlException(e.getLocalizedMessage(), e);
                 } catch (OgnlException e1) {
-                    // TODO Auto-generated catch block
                     e1.printStackTrace();
                 }
             }
         }
 
         return clazz;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Object doConvertToEnum(Object value, Class toType) {
+        if (value instanceof String) {
+            String enumStr = (String) value;
+            if (enumStr.length() > 0) {
+                try {
+                    return Enum.valueOf(toType, enumStr);
+                } catch (IllegalArgumentException e) {
+                    for (Object enumConstant : toType.getEnumConstants()) {
+                        Enum enumVal = (Enum) enumConstant;
+                        if (enumVal.name().equalsIgnoreCase(enumStr)) {
+                            return enumVal;
+                        }
+                    }
+                }
+            }
+        } else if (toType.isInstance(value)) {
+            return value;
+        }
+        return null;
     }
 
     private Collection doConvertToCollection(Map context, Object o, Member member, String prop, Object value, Class toType) {

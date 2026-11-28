@@ -18,6 +18,7 @@ public @interface NavFoldingTreeViewAnnotation {
     String dataUrl() default "";
     @NotNull
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
     @NotNull
     ResponsePathTypeEnum itemType() default ResponsePathTypeEnum.TREEVIEW;
 

@@ -106,6 +106,13 @@ public abstract class AbstractAnnotationtExpressionTempManager implements Servic
      * @param clazz
      */
     public ServiceBean fillBean(Class clazz, Map valueMap) {
+        // ★ 2026-10-21：扫描结果可能含 null（扫描器/类加载降级），原实现会在
+        //   clazz.getAnnotations() 抛 NPE，随后 catch 里 clazz.getName() 再抛一次，
+        //   把真实原因吞掉并导致 EsbBeanFactory.init() 整体失败
+        //   （org-server 表现为 /api/org/orgManager/** 500，遗留 ESB 客户端全断）。
+        if (clazz == null) {
+            return null;
+        }
         ServiceBean bean = null;
         if (pathMap.containsKey(clazz)) {
             String path = pathMap.get(clazz);
@@ -127,7 +134,7 @@ public abstract class AbstractAnnotationtExpressionTempManager implements Servic
                     if (annotation instanceof EsbBeanAnnotation || (classMappingAnnotation != null && ServiceBean.class.isAssignableFrom(classMappingAnnotation.clazz()))) {
                         for (int k = 0; k < enumType.getDeclaredMethods().length; k++) {
                             Method method = enumType.getDeclaredMethods()[k];
-                            valueMap.put(method.getName(), method.invoke(annotation, null));
+                            valueMap.put(method.getName(), method.invoke(annotation));
                         }
                         if (classMappingAnnotation != null) {
                             bean = (ServiceBean) classMappingAnnotation.clazz().newInstance();
@@ -211,6 +218,10 @@ public abstract class AbstractAnnotationtExpressionTempManager implements Servic
 
                         if (this.idMap.containsKey(bean.getId())) {
                             ServiceBean oldBean = idMap.get(bean.getId());
+                            // ★ 2026-11-11：同一次扫描内的「同 id / 不同 dataType」冲突在此拦截。
+                            //   本方法随后会按 id 去重（version 相同则后者覆盖），addBean 拿到的
+                            //   已是去重后的列表，看不到冲突 —— 故断言必须放在去重之前。
+                            EsbBeanFactory.assertSameIdDataType(oldBean, bean);
                             if (bean.getVersion() > oldBean.getVersion()) {
                                 serviceBeanList.remove(this.idMap.get(bean.getId()));
                                 serviceBeanList.add(bean);
@@ -234,12 +245,18 @@ public abstract class AbstractAnnotationtExpressionTempManager implements Servic
                         //EsbUtil.getClassMap().put(clazz, (ExpressionTempBean) bean);
                     }
 
+                } catch (IllegalStateException e) {
+                    // ESB 服务 id 冲突（[ESB-CONFLICT]）属配置错误，必须穿透本方法的兜底
+                    throw e;
                 } catch (Throwable e) {
                     log.info("Error load  class==" + clazz.getName());
                     e.printStackTrace();
                 }
 
             }
+        } catch (IllegalStateException e) {
+            // ESB 服务 id 冲突（[ESB-CONFLICT]）属配置错误，必须穿透本方法的兜底
+            throw e;
         } catch (Throwable e) {
             log.info("Error load  class==" + clazz.getName());
             e.printStackTrace();
@@ -258,7 +275,15 @@ public abstract class AbstractAnnotationtExpressionTempManager implements Servic
     public Set<Class<?>> init() throws JDSBusException {
         String parma = esbBean.getPath();
         log.info("path====================================:" + parma);
-        if (parma == null) {
+        // ★ 2026-10-24（JDK25 启动失败根治）：空 path 必须显式跳过，不能落到下方分支。
+        //    JDK25 起 `new File("")` 的语义变了 —— 实测 JDK11: exists=false/listFiles=null；
+        //    JDK25: exists=true/isDirectory=true/listFiles=当前工作目录。于是"空 path"
+        //    会走到 `toFileNames(new File(""))`，把 cwd 下所有 jar（含自身 Spring Boot fat jar
+        //    AiServer.jar）纳入 ESB 扫描；旧 JarLoader 对 fat jar 的 BOOT-INF/classes 条目做
+        //    defineClass 抛 NoClassDefFoundError(wrong name)，且当时的 catch(Exception) 接不住 Error，
+        //    导致 EarlyJDSConfigInitializer → main 启动即退出并进入 systemd 崩溃循环。
+        //    这里与 JDK 无关地恢复"空 path = 不扫描"的原语义。
+        if (parma == null || parma.trim().isEmpty()) {
             return new HashSet<>();
         }
         String[] pathArr = parma.split(";");

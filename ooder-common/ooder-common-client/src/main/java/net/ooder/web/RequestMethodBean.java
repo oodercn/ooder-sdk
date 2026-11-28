@@ -14,9 +14,11 @@
  */
 package net.ooder.web;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.annotation.JSONField;
-import com.alibaba.fastjson.util.TypeUtils;
+import net.ooder.common.ConfigCode;
+
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.alibaba.fastjson2.util.TypeUtils;
 import javassist.CtMethod;
 import javassist.Modifier;
 import javassist.NotFoundException;
@@ -30,7 +32,6 @@ import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.context.JDSActionContext;
 import net.ooder.jds.core.esb.EsbUtil;
-import net.ooder.org.conf.OrgConstants;
 import net.ooder.web.util.AnnotationUtil;
 import net.ooder.web.util.JSONGenUtil;
 import ognl.OgnlContext;
@@ -79,7 +80,7 @@ public class RequestMethodBean {
     public MethodChinaName methodChinaName;
     public Map<String, PathVariable> pathVariables = new HashMap<String, PathVariable>();
 
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), RequestMethodBean.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), RequestMethodBean.class);
 
     public RequestMethodBean(String methodName, String returnClassName, List<RequestParamBean> params) {
         this.methodName = methodName;
@@ -192,8 +193,6 @@ public class RequestMethodBean {
                     String fileName = method.getName().substring(3, method.getName().length());
                     if (fileName.length() > 0) {
                         fileName = fileName.substring(0, 1).toLowerCase() + fileName.substring(1, fileName.length());
-                    } else {
-                        System.out.println(method.getName() + method);
                     }
                     paramsMap.put(fileName, method.getReturnType().getName());
                 }
@@ -282,8 +281,6 @@ public class RequestMethodBean {
                             String fileName = method.getName().substring(3, method.getName().length());
                             if (fileName.length() > 0) {
                                 fileName = fileName.substring(0, 1).toLowerCase() + fileName.substring(1, fileName.length());
-                            } else {
-                                System.out.println(method.getName() + method);
                             }
                             paramsMap.put(fileName, method.getReturnType().getName());
                         }
@@ -394,7 +391,6 @@ public class RequestMethodBean {
                         } else if (cmethod.getParameters().length == paramSet.size()) {
                             method = cmethod;
                         }
-
                     }
                 }
 
@@ -440,7 +436,7 @@ public class RequestMethodBean {
         for (Field field : clazz.getDeclaredFields()) {
             if (allParamsMap.get(field.getName()) != null) {
                 try {
-                    OgnlRuntime.setProperty(onglContext, service, field.getName(), TypeUtils.castToJavaBean(allParamsMap.get(field.getName()), field.getType()));
+                    OgnlRuntime.setProperty(onglContext, service, field.getName(), TypeUtils.cast(allParamsMap.get(field.getName()), field.getType()));
                 } catch (OgnlException e) {
                 }
             }
@@ -479,8 +475,10 @@ public class RequestMethodBean {
         if (service == null) {
             if (clazz.isInterface()) {
                 Aggregation aggregation = (Aggregation) clazz.getAnnotation(Aggregation.class);
-                if (aggregation != null && !aggregation.rootClass().equals(Void.class) && !aggregation.rootClass().equals(clazz)) {
-                    clazz = aggregation.rootClass();
+                // ★ 2026-10-27（N1）：rootClass 语义归一为"实现锚点"，统一经 AggregationSupport 读取
+                Class<?> port = net.ooder.annotation.AggregationSupport.servicePort(aggregation);
+                if (port != null && !port.equals(clazz)) {
+                    clazz = port;
                     service = getRealService(clazz, onglContext);
                 }
             } else {
@@ -520,7 +518,7 @@ public class RequestMethodBean {
                     if (paramBean.getJsonData()) {
                         value = JSONObject.parseObject(JSONObject.toJSONString(allParamsMap.get(key)), paramBean.getParamClass());
                     } else {
-                        value = TypeUtils.castToJavaBean(allParamsMap.get(key), iClass);
+                        value = TypeUtils.cast(allParamsMap.get(key), iClass);
                     }
                     contextMap.put(key, value);
                 }
@@ -531,8 +529,7 @@ public class RequestMethodBean {
         } else {
             RequestParamBean requestParamBean = keySet.iterator().next();
             JSONObject jsonObject = new JSONObject(allParamsMap);
-            JSONObject.toJavaObject(jsonObject, requestParamBean.getParamClass());
-            objects[0] = TypeUtils.castToJavaBean(allParamsMap, requestParamBean.getParamClass());
+            objects[0] = jsonObject.toJavaObject(requestParamBean.getParamClass());
         }
 
 
@@ -714,3 +711,4 @@ public class RequestMethodBean {
         return methodName;
     }
 }
+

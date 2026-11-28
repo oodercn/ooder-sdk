@@ -1,6 +1,6 @@
 package net.ooder.agent.client.home.engine;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import  net.ooder.cluster.udp.ClusterCommand;
 import  net.ooder.common.JDSCommand;
 import  net.ooder.common.JDSConstants;

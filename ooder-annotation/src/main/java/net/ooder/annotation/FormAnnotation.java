@@ -45,6 +45,9 @@ public @interface FormAnnotation {
 
     String background() default "#FFFFFF";
 
+    // ★ B07：成员名历史上写成大写 Overflow()，与 Bean 字段 overflow 不匹配会被静默丢弃；
+    //   已由 AnnotationUtil 做名称归一化兼容。补 @NotNull 让默认值也参与填充（与其它成员一致）。
+    @NotNull
     OverflowType Overflow() default OverflowType.hidden;
 
     String showEffects() default "Flip V";

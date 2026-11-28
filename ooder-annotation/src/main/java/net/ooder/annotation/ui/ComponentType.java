@@ -3,6 +3,9 @@ package net.ooder.annotation.ui;
 
 import net.ooder.annotation.IconEnumstype;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +26,7 @@ public enum ComponentType implements IconEnumstype {
     CHECKBOX("ood.UI.CheckBox", "CheckBoxUIComponent", "单选框", new ComponentBaseType[]{ComponentBaseType.absValue}, "ri-checkbox-line", ComponentType.UI),
     RADIOBOX("ood.UI.RadioBox", "RadioBoxUIComponent", "多选框", new ComponentBaseType[]{}, "ri-radio-button-line", ComponentType.LIST),
     MULTILINES("ood.UI.Input", "InputUIComponent", "多行输入框", new ComponentBaseType[]{ComponentBaseType.Widget, ComponentBaseType.absValue}, "ri-align-left"),
+    TEXTAREA("ood.UI.TextArea", "InputUIComponent", "多行文本域", new ComponentBaseType[]{ComponentBaseType.Widget, ComponentBaseType.absValue}, "ri-align-left", ComponentType.INPUT),
     RICHEDITOR("ood.UI.RichEditor", "RichEditorUIComponent", "富文本编辑", new ComponentBaseType[]{ComponentBaseType.absValue}, "ri-edit-line", ComponentType.UI),
     CODEEDITOR("RAD.expression.CodeEditor", "CodeEditorUIComponent", "代码编辑器", new ComponentBaseType[]{ComponentBaseType.Widget, ComponentBaseType.absValue}, "ri-code-line"),
     JAVAEDITOR("RAD.expression.JavaEditor", "JavaEditorUIComponent", "Java Editor", new ComponentBaseType[]{ComponentBaseType.Widget, ComponentBaseType.absValue}, "ri-code-line"),
@@ -42,16 +46,13 @@ public enum ComponentType implements IconEnumstype {
     COLORPICKER("ood.UI.ColorPicker", "ColorPickerUIComponent", "颜色选择器", new ComponentBaseType[]{}, "ri-palette-line", ComponentType.UI),
     DATEPICKER("ood.UI.DatePicker", "DatePickerUIComponent", "日期选择框", new ComponentBaseType[]{}, "ri-calendar-line", ComponentType.UI),
     FORMLAYOUT("ood.UI.FormLayout", "FormLayoutUIComponent", "计算表格", new ComponentBaseType[]{ComponentBaseType.absList}, "ri-layout-3-line", ComponentType.UI),
-    MFORMLAYOUT("ood.UI.MFormLayout", "MFormLayoutUIComponent", "计算表格", new ComponentBaseType[]{ComponentBaseType.absList}, "ri-layout-3-line", ComponentType.UI),
     STATUSBUTTONS("ood.UI.StatusButtons", "StatusButtonsUIComponent", "状态按钮", new ComponentBaseType[]{ComponentBaseType.absList}, "ri-toggle-line", ComponentType.BAR),
     AUDIO("ood.UI.Audio", "AudioUIComponent", "音频播放", new ComponentBaseType[]{}, "ri-volume-up-line", ComponentType.UI),
     OPINION("ood.UI.Opinion", "OpinionUIComponent", "意见框", new ComponentBaseType[]{}, "ri-chat-3-line", ComponentType.LIST),
     MODULEPLACEHOLDER("ood.UI.ModulePlaceHolder", "ModulePlaceHolder", "Module Placeholder", new ComponentBaseType[]{}, "ri-box-2-line", ComponentType.COMBOINPUT),
     BUTTONVIEWS("ood.UI.ButtonViews", "ButtonViewsUIComponent", "Button Views", new ComponentBaseType[]{}, "ri-grid-line", ComponentType.TABS),
-    MBUTTONVIEWS("ood.UI.MTabs", "MButtonViewsUIComponent", "Mobile Tabs", new ComponentBaseType[]{}, "ri-grid-line", ComponentType.TABS),
     PAGEBAR("ood.UI.PageBar", "PageBarUIComponent", "翻页栏", new ComponentBaseType[]{}, "ri-skip-left-line", ComponentType.UI),
     DIALOG("ood.UI.Dialog", "DialogUIComponent", "弹出框", new ComponentBaseType[]{ComponentBaseType.Widget}, "ri-window-line"),
-    MDIALOG("ood.UI.MDialog", "MDialogUIComponent", "弹出框", new ComponentBaseType[]{ComponentBaseType.Widget}, "ri-window-line"),
     IMAGE("ood.UI.Image", "ImageUIComponent", "图片", new ComponentBaseType[]{}, "ri-image-line", ComponentType.UI),
     MENUBAR("ood.UI.MenuBar", "MenuBarUIComponent", "菜单", new ComponentBaseType[]{ComponentBaseType.absList}, "ri-menu-line", ComponentType.BAR),
     POPMENU("ood.UI.PopMenu", "PopMenuUIComponent", "弹出菜单", new ComponentBaseType[]{ComponentBaseType.Widget, ComponentBaseType.absList}, "ri-more-fill", ComponentType.BAR),
@@ -65,7 +66,6 @@ public enum ComponentType implements IconEnumstype {
     BLOCK("ood.UI.Block", "BlockUIComponent", "块容器", new ComponentBaseType[]{ComponentBaseType.Widget}, "ri-layout-5-line"),
     GROUP("ood.UI.Group", "GroupUIComponent", "组容器", new ComponentBaseType[]{}, "ri-group-line", ComponentType.UI),
     TREEVIEW("ood.UI.TreeView", "TreeViewUIComponent", "Tree数据导航", new ComponentBaseType[]{}, "ri-file-list-line", ComponentType.TREEBAR),
-    MTREEVIEW("ood.UI.MTreeView", "MTreeViewUIComponent", "树形视图", new ComponentBaseType[]{}, "ri-file-list-line", ComponentType.TREEBAR),
     LAYOUT("ood.UI.Layout", "LayoutUIComponent", "布局容器", new ComponentBaseType[]{ComponentBaseType.absList}, "ri-layout-4-line", ComponentType.UI),
     DATABINDER("ood.DataBinder", "DataBinderUIComponent", "数据绑定器", new ComponentBaseType[]{ComponentBaseType.absObj}, "ri-link"),
     MQTT("ood.MQTT", "MQTTUIComponent", "MQTT通讯", new ComponentBaseType[]{ComponentBaseType.absObj}, "ri-message-2-line"),
@@ -96,7 +96,6 @@ public enum ComponentType implements IconEnumstype {
     TITLEBLOCK("ood.UI.TitleBlock", "TitleBlockUIComponent", "磁贴布局", new ComponentBaseType[]{}, "ri-grid-line", ComponentType.LIST),
     CONTENTBLOCK("ood.UI.ContentBlock", "ContentBlockUIComponent", "内容列表", new ComponentBaseType[]{}, "ri-list-ordered", ComponentType.LIST),
     TREEGRID("ood.UI.TreeGrid", "TreeGridUIComponent", "列表视图", new ComponentBaseType[]{}, "ri-table-line",ComponentType.LIST),
-    MTREEGRID("ood.UI.MTreeGrid", "MTreeGridUIComponent", "树形列表", new ComponentBaseType[]{}, "ri-table-line", ComponentType.TREEGRID),
     FOLDINGTABS("ood.UI.FoldingTabs", "FoldingTabsUIComponent", "FoldingTAB容器", new ComponentBaseType[]{}, "ri-layout-2-line", ComponentType.TABS),
 
 
@@ -128,6 +127,7 @@ public enum ComponentType implements IconEnumstype {
 
 
     // 默认包路径 - 使用常量字符串避免枚举初始化问题
+    private static final Logger log = LoggerFactory.getLogger(ComponentType.class);
     private static final String DEFAULT_COMPONENT_PACKAGE = "net.ooder.ui.component.";
     
     // 包路径配置 - 用于多包查找
@@ -191,34 +191,71 @@ public enum ComponentType implements IconEnumstype {
     }
 
     public Class getClazz() {
-        // 首先检查缓存
-        Class<?> cachedClass = classCache.get(componentClassName);
+        Class<?> cachedClass = classCache.get(this.name());
         if (cachedClass != null) {
             return cachedClass;
         }
         
-        // 首先尝试从默认包加载
+        try {
+            net.ooder.annotation.spi.ComponentTypeRegistrySPI spi = 
+                net.ooder.annotation.spi.ComponentTypeRegistrySPI.getInstance();
+            Class<?> spiClass = spi.getComponentClass(this);
+            if (spiClass != null) {
+                classCache.put(this.name(), spiClass);
+                return spiClass;
+            }
+        } catch (Exception e) {
+            log.error("[ComponentType] SPI failed for {}: {}", this.name(), e.getMessage());
+        }
+        
         try {
             Class<?> clazz = Class.forName(componentClassName);
-            classCache.put(componentClassName, clazz);
+            classCache.put(this.name(), clazz);
             return clazz;
         } catch (ClassNotFoundException ignored) {
         }
         
-        // 如果默认包加载失败，尝试从其他包加载
         String simpleClassName = componentClassName.substring(componentClassName.lastIndexOf('.') + 1);
         for (String packageName : COMPONENT_PACKAGES) {
             String fullClassName = packageName + simpleClassName;
             try {
                 Class<?> clazz = Class.forName(fullClassName);
-                classCache.put(componentClassName, clazz);
+                classCache.put(this.name(), clazz);
                 return clazz;
             } catch (ClassNotFoundException ignored) {
             }
         }
         
-        // 所有包都尝试失败，打印错误并返回null
-        System.err.println("无法找到组件类: " + componentClassName + "，已尝试以下包: " + String.join(", ", COMPONENT_PACKAGES));
+        log.error("无法找到组件类: {}，已尝试以下包: {}", componentClassName, String.join(", ", COMPONENT_PACKAGES));
+        return null;
+    }
+
+    private static final Map<String, Class<?>> baseClassCache = new ConcurrentHashMap<>();
+
+    public Class getBaseClazz() {
+        Class<?> cachedClass = baseClassCache.get(this.name());
+        if (cachedClass != null) {
+            return cachedClass;
+        }
+
+        try {
+            Class<?> clazz = Class.forName(componentClassName);
+            baseClassCache.put(this.name(), clazz);
+            return clazz;
+        } catch (ClassNotFoundException ignored) {
+        }
+
+        String simpleClassName = componentClassName.substring(componentClassName.lastIndexOf('.') + 1);
+        for (String packageName : COMPONENT_PACKAGES) {
+            String fullClassName = packageName + simpleClassName;
+            try {
+                Class<?> clazz = Class.forName(fullClassName);
+                baseClassCache.put(this.name(), clazz);
+                return clazz;
+            } catch (ClassNotFoundException ignored) {
+            }
+        }
+
         return null;
     }
 
@@ -231,12 +268,15 @@ public enum ComponentType implements IconEnumstype {
         return Arrays.asList(baseType).contains(ComponentBaseType.absList);
     }
 
+    private static final Set<ComponentType> BAR_COMPONENT_SET = new HashSet<>(Arrays.asList(getBarComponents()));
+    private static final Set<ComponentType> UI_COMPONENT_SET = new HashSet<>(Arrays.asList(getUIComponents()));
+
     public Boolean isAbsUI() {
-        return Arrays.asList(getUIComponents()).contains(this);
+        return UI_COMPONENT_SET.contains(this);
     }
 
     public Boolean isBar() {
-        return Arrays.asList(getBarComponents()).contains(this);
+        return BAR_COMPONENT_SET.contains(this);
     }
 
 
@@ -257,33 +297,52 @@ public enum ComponentType implements IconEnumstype {
     }
 
     public Boolean isDataObj() {
-        ComponentType[] dataType = getCustomDataComponents();
-        return Arrays.asList(dataType).contains(this);
+        return CUSTOM_DATA_SET.contains(this);
     }
 
+    private static final ComponentType[] CUSTOM_DATA_COMPONENTS = new ComponentType[]{
+            COMBOINPUT, RICHEDITOR, HIDDENINPUT, CODEEDITOR, LABEL, IMAGE, INPUT, MODULE, GALLERY, GROUP, TREEBAR, TREEVIEW, TREEGRID, TABS, BUTTONLAYOUT, BLOCK, DIV, PANEL, BUTTONVIEWS, SVGPAPER, FCHART, ECHARTS
+    };
+
+    private static final ComponentType[] CUSTOM_API_COMPONENTS = new ComponentType[]{
+            APICALLER, MQTT, MESSAGESERVICE, CSSBOX, TIMER, ANIMBINDER
+    };
+
+    private static final ComponentType[] CONTAINER_COMPONENTS = new ComponentType[]{
+            PANEL, DIV, BLOCK, FORMLAYOUT
+    };
+
+    private static final ComponentType[] CUSTOM_CONN_COMPONENTS = new ComponentType[]{
+            PANEL, DIV, BLOCK, GROUP, TIMER, ANIMBINDER
+    };
+
+    private static final Set<ComponentType> CUSTOM_API_SET = new HashSet<>(Arrays.asList(CUSTOM_API_COMPONENTS));
+    private static final Set<ComponentType> CONTAINER_SET = new HashSet<>(Arrays.asList(CONTAINER_COMPONENTS));
+    private static final Set<ComponentType> CUSTOM_DATA_SET = new HashSet<>(Arrays.asList(CUSTOM_DATA_COMPONENTS));
+
     public static ComponentType[] getCustomDataComponents() {
-        return new ComponentType[]{
-                COMBOINPUT, RICHEDITOR, HIDDENINPUT, CODEEDITOR, LABEL, IMAGE, INPUT, MODULE, GALLERY, GROUP, TREEBAR, TREEVIEW, TREEGRID, TABS, BUTTONLAYOUT, BLOCK, DIV, PANEL, BUTTONVIEWS, SVGPAPER, FCHART, ECHARTS
-        };
+        return CUSTOM_DATA_COMPONENTS;
     }
 
     public static ComponentType[] getCustomAPIComponents() {
-        return new ComponentType[]{
-                APICALLER, MQTT, MESSAGESERVICE, CSSBOX, TIMER, ANIMBINDER
-        };
+        return CUSTOM_API_COMPONENTS;
+    }
+
+    public static boolean isCustomAPIComponent(ComponentType type) {
+        return CUSTOM_API_SET.contains(type);
+    }
+
+    public static boolean isContainerComponent(ComponentType type) {
+        return CONTAINER_SET.contains(type);
     }
 
     public static ComponentType[] getContainerComponents() {
-        return new ComponentType[]{
-                PANEL, DIV, BLOCK, FORMLAYOUT
-        };
+        return CONTAINER_COMPONENTS;
     }
 
 
     public static ComponentType[] getCustomConnComponents() {
-        return new ComponentType[]{
-                PANEL, DIV, BLOCK, GROUP, TIMER, ANIMBINDER
-        };
+        return CUSTOM_CONN_COMPONENTS;
     }
 
 

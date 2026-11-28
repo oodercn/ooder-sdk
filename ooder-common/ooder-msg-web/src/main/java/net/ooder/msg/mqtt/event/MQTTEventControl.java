@@ -15,8 +15,8 @@
  */
 package net.ooder.msg.mqtt.event;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.cluster.udp.ClusterCommand;
 import net.ooder.cluster.udp.ClusterEvent;
 import net.ooder.common.*;
@@ -108,19 +108,19 @@ public class MQTTEventControl implements JDSEventDispatcher {
             case MQTTCommandEvent:
                 JSONObject obj = JSONObject.parseObject(objStr);
                 String commandStr = obj.getString("command");
-                MQTTCommand command = JSONObject.toJavaObject(obj, MQTTCommandEnums.fromByName(commandStr).getCommand());
+                MQTTCommand command = obj.toJavaObject(MQTTCommandEnums.fromByName(commandStr).getCommand());
                 MQTTCommandEvent commandEvent = new MQTTCommandEvent(command, null, CommandEventEnums.fromMethod(event), systemCode);
                 this.dispatchCommandEvent(commandEvent);
                 break;
             case P2PEvent:
                 obj = JSONObject.parseObject(objStr);
-                CtRMsg msg = JSONObject.toJavaObject(obj, CtRMsg.class);
+                CtRMsg msg = obj.toJavaObject(CtRMsg.class);
                 P2PEvent p2pEvent = new P2PEvent<Msg>(msg, null, P2PEnums.fromMethod(event), systemCode);
                 this.dispatchP2PEvent(p2pEvent);
                 break;
             case TopicEvent:
                 obj = JSONObject.parseObject(objStr);
-                CtRMsg topic = JSONObject.toJavaObject(obj, CtRMsg.class);
+                CtRMsg topic = obj.toJavaObject(CtRMsg.class);
                 TopicEvent topicEvent = new TopicEvent<TopicMsg>(topic, null, TopicEnums.fromMethod(event), systemCode);
                 this.dispatchTopicEvent(topicEvent);
             default:

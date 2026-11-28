@@ -15,6 +15,8 @@
 package net.ooder.ai.example;
 
 import net.ooder.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
@@ -34,6 +36,7 @@ import java.util.List;
     @AgentCapability(name = "entity-recognition", version = "1.8.0", provider = "StanfordNLP", isCore = true)
 })
 public class NLPAgent {
+    private static final Logger log = LoggerFactory.getLogger(NLPAgent.class);
     
     /**
      * 文本分类方法
@@ -77,7 +80,7 @@ public class NLPAgent {
     @AgentLifecycle(phase = LifecyclePhase.INIT, order = 1, value = Stage.INIT)
 
     public void initialize() {
-        System.out.println("NLPAgent初始化: 加载模型配置...");
+        log.info("NLPAgent初始化: 加载模型配置...");
         // 初始化逻辑：加载配置、建立连接等
     }
     
@@ -86,7 +89,7 @@ public class NLPAgent {
      */
     @AgentLifecycle(phase = LifecyclePhase.START, order = 2)
     public void start() {
-        System.out.println("NLPAgent启动: 加载AI模型...");
+        log.info("NLPAgent启动: 加载AI模型...");
         // 启动逻辑：加载模型、预热服务等
     }
     
@@ -95,7 +98,7 @@ public class NLPAgent {
      */
     @AgentLifecycle(phase = LifecyclePhase.DESTROY, order = 1, value = Stage.DESTROY)
     public void destroy() {
-        System.out.println("NLPAgent销毁: 释放模型资源...");
+        log.info("NLPAgent销毁: 释放模型资源...");
         // 销毁逻辑：释放资源、关闭连接等
     }
 }

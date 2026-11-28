@@ -11,6 +11,7 @@ import java.lang.annotation.*;
 public @interface NavGroupViewAnnotation {
     @NotNull
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
     String saveUrl() default "";
 

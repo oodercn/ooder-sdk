@@ -7,6 +7,7 @@ import net.ooder.jds.core.esb.util.ActionContext;
 import net.ooder.jds.core.esb.util.JDSConverter;
 import net.ooder.jds.core.esb.util.OgnlValueStack;
 import net.ooder.server.JDSServer;
+import ognl.Ognl;
 import ognl.OgnlContext;
 import ognl.OgnlRuntime;
 import org.springframework.web.context.WebApplicationContext;
@@ -38,8 +39,7 @@ public class SpringMvcContextImpl extends JDSActionContext {
         if (ognlContext == null && request != null) {
             Map<String, Object> objectMap = this.getContext();
             OgnlRuntime.clearCache();
-            ognlContext = new OgnlContext(null, OgnlValueStack.getAccessor(), JDSConverter.getInstance(), objectMap);
-
+            ognlContext = (OgnlContext) Ognl.createDefaultContext(objectMap, OgnlValueStack.getAccessor(), JDSConverter.getInstance());
         }
         return ognlContext;
     }
@@ -205,11 +205,17 @@ public class SpringMvcContextImpl extends JDSActionContext {
     @Override
     public <T> T Par(Class<T> clazz) {
         final T o = EsbFactory.par(clazz);
-        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        if (requestAttributes != null) {
-            final HttpServletRequest request = requestAttributes.getRequest();
-            WebApplicationContext webApplicationContext = WebApplicationContextUtils.getWebApplicationContext(request.getServletContext());
-            webApplicationContext.getAutowireCapableBeanFactory().autowireBean(o);
+        // ★ 2026-10-07(4-B-7 修复 B)：补 null 保护 —— 与同文件 Par(String, Class, Object) 口径一致。
+        //   原实现对 o==null 仍调 autowireBean(o)，Spring 的 ClassUtils.getUserClass 会抛
+        //   IllegalArgumentException("Instance must not be null")，把"ESB 表达式取不到实例"
+        //   伪装成与业务无关的参数异常，掩盖真实原因（实测：$JDSC 取不到 JDSClient 时即如此）。
+        if (o != null) {
+            ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (requestAttributes != null) {
+                final HttpServletRequest request = requestAttributes.getRequest();
+                WebApplicationContext webApplicationContext = WebApplicationContextUtils.getWebApplicationContext(request.getServletContext());
+                webApplicationContext.getAutowireCapableBeanFactory().autowireBean(o);
+            }
         }
         return o;
     }

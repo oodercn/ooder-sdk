@@ -6,8 +6,10 @@ import net.ooder.annotation.event.CustomTabsEvent;
 import net.ooder.annotation.menu.CustomFormMenu;
 import net.ooder.annotation.menu.TreeRowMenu;
 import net.ooder.annotation.ui.*;
+import net.ooder.annotation.CustomClass;
 import net.ooder.annotation.NotNull;
 import net.ooder.annotation.ui.*;
+import net.ooder.annotation.CustomClass;
 
 import java.lang.annotation.*;
 
@@ -65,7 +67,7 @@ public @interface MButtonViewsViewAnnotation {
 
     Class[] customBottombarService() default {};
 
-    ComponentType[] bindTypes() default {ComponentType.BUTTONVIEWS, ComponentType.TABS, ComponentType.STACKS, ComponentType.FOLDINGTABS, ComponentType.MBUTTONVIEWS};
+    ComponentType[] bindTypes() default {ComponentType.BUTTONVIEWS, ComponentType.TABS, ComponentType.STACKS, ComponentType.FOLDINGTABS};
 
 
 }

@@ -153,6 +153,8 @@ public class HikariCPConnectionProvider implements ConnectionProvider {
     public void start() {
         synchronized (initLock) {
             dataSource = createDataSource();
+            // getConnection() 仅检查 dataSource == null；createDataSource 内部已对
+            // jdbcUrl / driver 为空及驱动加载失败打日志并返回 null。
         }
     }
 

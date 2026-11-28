@@ -10,11 +10,11 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                     ]
                 }, {
                     id: 'node2',
-                    iniFold: false
+                    initFold: false
                 }],
             theme: 'dark',
             responsive: true,
-            iniFold: true,
+            initFold: true,
             animCollapse: true,
             dock: 'fill',
             group: false,
@@ -187,7 +187,7 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                     }
                     // try to open parent node
                     else if (profile.getItemByItemId(pid)._inited) {
-                        if (!(('iniFold' in k) ? k.iniFold : profile.properties.iniFold))
+                        if (!(('initFold' in k) ? k.initFold : profile.properties.initFold))
                             profile.boxing()._toggleNodes(data, true, true, true);
                     }
                 }
@@ -213,7 +213,7 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
             f = function (items, expand, recursive, init) {
                 if (ood.isArr(items)) {
                     ood.arr.each(items, function (o) {
-                        if (init && (ood.isBool(o.iniFold) ? o.iniFold : pro.iniFold)) return;
+                        if (init && (ood.isBool(o.initFold) ? o.initFold : pro.initFold)) return;
                         self.toggleNode(o.id, expand, false, recursive);
                         if (recursive && o.sub && ood.isArr(o.sub) && o.sub.length)
                             f(o.sub, expand, true, init);
@@ -245,34 +245,6 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
 
 
         // 新增主题设置方法
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                var root = profile.getRoot();
-
-                // 动态加载主题CSS
-                if (!document.getElementById('treebar-theme-css')) {
-                    var link = document.createElement('link');
-                    link.id = 'treebar-theme-css';
-                    link.rel = 'stylesheet';
-                    link.href = 'ood/css/treebar-themes.css';
-                    document.head.appendChild(link);
-                }
-
-                // 应用主题类
-                root.removeClass('treebar-dark treebar-hc');
-                if (theme === 'dark') root.addClass('treebar-dark');
-                else if (theme === 'high-contrast') root.addClass('treebar-hc');
-
-                // 保存主题设置
-                localStorage.setItem('treebar-theme', theme);
-            });
-        },
-
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('treebar-theme') || 'light';
-        },
 
 
         /**
@@ -498,139 +470,11 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
          * Adjust layout based on screen size and current theme
          * @returns {Object} 当前实例
          */
-        adjustLayout: function () {
-            var profile = this.get(0);
-            if (!profile) return this;
-
-            var box = profile.getRoot(),
-                width = box.width(),
-                currentTheme = this.getTheme();
-
-            // Remove responsive classes
-            box.removeClass('ood-treebar-mobile ood-treebar-tiny');
-
-            // 根据宽度添加响应式类
-            if (width < 320) {
-                box.addClass('ood-treebar-mobile ood-treebar-tiny');
-            } else if (width < 480) {
-                box.addClass('ood-treebar-mobile');
-            }
-
-            // 根据主题和设备类型应用不同的CSS变量
-            var cssVars = {};
-
-            // 基于主题和屏幕尺寸设置变量
-            if (width < 480) { // 移动设备
-                switch (currentTheme) {
-                    case 'dark':
-                        cssVars = {
-                            '--item-height': '2.2em',
-                            '--font-size': '0.9em',
-                            '--icon-size': '1.2em',
-                            '--padding': '0.5em'
-                        };
-                        break;
-                    case 'high-contrast':
-                        cssVars = {
-                            '--item-height': '2.4em',
-                            '--font-size': '1em',
-                            '--icon-size': '1.4em',
-                            '--padding': '0.6em'
-                        };
-                        break;
-                    default: // light
-                        cssVars = {
-                            '--item-height': '2.2em',
-                            '--font-size': '0.9em',
-                            '--icon-size': '1.2em',
-                            '--padding': '0.5em'
-                        };
-                }
-            } else { // 桌面设备
-                switch (currentTheme) {
-                    case 'dark':
-                        cssVars = {
-                            '--item-height': '2em',
-                            '--font-size': '1em',
-                            '--icon-size': '1.4em',
-                            '--padding': '0.4em'
-                        };
-                        break;
-                    case 'high-contrast':
-                        cssVars = {
-                            '--item-height': '2.2em',
-                            '--font-size': '1.1em',
-                            '--icon-size': '1.6em',
-                            '--padding': '0.5em'
-                        };
-                        break;
-                    default: // light
-                        cssVars = {
-                            '--item-height': '2em',
-                            '--font-size': '1em',
-                            '--icon-size': '1.4em',
-                            '--padding': '0.4em'
-                        };
-                }
-            }
-
-            // 应用CSS变量到根元素
-            for (var prop in cssVars) {
-                if (cssVars.hasOwnProperty(prop)) {
-                    box.css(prop, cssVars[prop]);
-                }
-            }
-
-            return this;
-        },
 
         /**
          * Enhance accessibility
          * @returns {Object} 当前实例
          */
-        enhanceAccessibility: function () {
-            var profile = this.get(0);
-            if (!profile) return this;
-
-            // Add ARIA attributes to all nodes
-            profile.boxing().getSubNode('ITEMS', true).each(function (item) {
-                var itemNode = ood(item);
-                if (itemNode) {
-                    // Set role
-                    itemNode.attr({'role': 'treeitem'});
-
-                    // If has child nodes, add expanded state
-                    if (item.children) {
-                        var isExpanded = !itemNode.hasClass('ood-ui-item-fold');
-                        itemNode.attr({
-                            'aria-expanded': isExpanded ? 'true' : 'false',
-                            'aria-level': (item._deep || 0) + 1
-                        });
-                    }
-                }
-            });
-
-            // 为切换按钮添加ARIA属性
-            profile.boxing().getSubNode('TOGGLE', true).each(function (toggle) {
-                var toggleNode = ood(toggle);
-                toggleNode.attr({
-                    'role': 'button',
-                    'aria-label': 'Expand/collapse node',
-                    'tabindex': '0'
-                });
-            });
-
-            // 为条目添加键盘导航属性
-            profile.boxing().getSubNode('BAR', true).each(function (bar) {
-                var barNode = ood(bar);
-                barNode.attr({
-                    'tabindex': '0',
-                    'role': 'treeitem'
-                });
-            });
-
-            return this;
-        },
 
         /**
          * Export tree structure data
@@ -780,7 +624,7 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                 position: 'relative',
                 clear: "both",
                 'border-radius': '8px',
-                'box-shadow': '0 2px 8px rgba(0,0,0,0.08)',
+                'box-shadow': 'var(--ood-shadow-light)',
                 transition: 'all 0.3s ease'
             },
 
@@ -803,21 +647,21 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                 display: 'block',
                 'outline-offset': '-1px',
                 '-moz-outline-offset': (ood.browser.gek && ood.browser.ver < 3) ? '-1px !important' : null,
-                'background': 'var(--bg-card, var(--bg-secondary, #ffffff))',
-                'border-radius': 'var(--radius-md, 4px)',
+                'background': 'var(--treebar-bg)',
+                'border-radius': 'var(--treebar-radius)',
                 'margin': '1px 0',
                 transition: 'all var(--ood-transition-fast)',
                 cursor: 'pointer'
             },
             'BAR:hover': {
-                'background': 'var(--bg-hover, #f0f0f0)',
-                'color': 'var(--text-secondary, #666666)',
-                'box-shadow': 'var(--shadow-md, 0 2px 4px rgba(0,0,0,0.1))'
+                'background': 'var(--treebar-bg-hover)',
+                'color': 'var(--treebar-text-hover)',
+                'box-shadow': 'var(--treebar-shadow-hover)'
             },
 
             'BAR-checked:hover, BAR-active:hover': {
-                'background': 'var(--primary-active, #0078d4)',
-                'box-shadow': 'var(--shadow-lg, 0 4px 8px rgba(0,0,0,0.15))'
+                'background': 'var(--treebar-primary-active)',
+                'box-shadow': 'var(--treebar-shadow-active)'
             },
             'BAR-disabled': {
                 'opacity': '0.6',
@@ -839,13 +683,13 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
             MARK: {
                 cursor: 'pointer',
                 'vertical-align': 'middle',
-                'color': 'var(--mark-color, #1890ff)'
+                'color': 'var(--treebar-mark-color)'
             },
             'BAR-group': {
                 $order: 4,
                 border: 'none',
                 'font-weight': '500',
-                'background': 'var(--group-bg, rgba(0,0,0,0.02))'
+                'background': 'var(--treebar-group-bg)'
             },
             ITEMCAPTION: {
                 'vertical-align': 'middle',
@@ -893,21 +737,6 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                 transition: 'all 0.2s ease',
                 "padding": '.25em',
                 'vertical-align': 'middle'
-            },
-
-
-            // Mobile styles
-            'treebar-mobile BAR': {
-                'height': '2.2em',
-                'font-size': '0.9em',
-                'padding': '.3em .6em'
-            },
-            'treebar-mobile ITEMCAPTION': {
-                'font-size': '0.9em'
-            },
-            // Small screen styles
-            'treebar-tiny ITEMICON': {
-                'display': 'none'
             }
         },
         Behaviors: {
@@ -1036,14 +865,7 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                 action: function (value) {
                     this.boxing().setTheme(value);
                 }
-            },
-            responsive: {
-                ini: true,
-                caption: ood.getResText("DataModel.responsive") || "响应式",
-                action: function (value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             expression: {
@@ -1089,7 +911,7 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                 $spaceunit: 1,
                 ini: 'auto'
             },
-            iniFold: true,
+            initFold: true,
             animCollapse: true,
             dock: 'fill',
             group: {
@@ -1149,9 +971,6 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
                     box.removeClass(new RegExp(cls + '[\w]*')).addClass(profile.getClass('ITEMS', '-tagcmd' + v));
                 }
             }
-        },
-        RenderTrigger: function () {
-            this.boxing()._toggleNodes(this.properties.items, true, true, true);
         },
 
 
@@ -1444,9 +1263,9 @@ ood.Class("ood.UI.TreeBar", ["ood.UI", "ood.absList", "ood.absValue"], {
             })
 
             // Enhance accessibility
-            setTimeout(function () {
-                profile.boxing().enhanceAccessibility();
-            }, 0);
+            // setTimeout(function () {
+            //     profile.boxing().enhanceAccessibility();
+            // }, 0);
 
             return data;
         },

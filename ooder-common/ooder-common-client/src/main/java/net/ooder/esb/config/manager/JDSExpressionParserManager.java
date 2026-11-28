@@ -25,6 +25,7 @@
  */
 package net.ooder.esb.config.manager;
 
+import net.ooder.annotation.EsbBeanAnnotation;
 import net.ooder.common.ContextType;
 import net.ooder.common.expression.ExpressionParser;
 import net.ooder.common.expression.ExpressionParserManager;
@@ -188,7 +189,7 @@ public class JDSExpressionParserManager {
         if (obj == null) {
             if (constructor == null || constructor.getParameterTypes().length == 0) {
                 try {
-                    obj = clazz.getDeclaredConstructor(null).newInstance(arguments);
+                    obj = clazz.getDeclaredConstructor().newInstance(arguments);
                 } catch (Exception e) {
                     obj = constructor.newInstance(arguments);
                 }
@@ -211,6 +212,27 @@ public class JDSExpressionParserManager {
         } catch (Throwable e) {
             log.warn("when EsbBus load static " + className + " not found '" + bean.getId() + "[" + bean.getClazz() + "]'in path '" + bean + "'");
             return;
+        }
+        // ★ 2026-10-31（8014 BPM 基线修复）：B 层 @EsbBeanAnnotation(clazz="...") 支持。
+        //   旧 host 的 fullBean 只认 bean.getClazz()（注解所在接口），把无构造函数的接口
+        //   传给 DefaultFunction ⇒ ArrayIndexOutOfBounds(Index 0 out of bounds for length 0)。
+        //   当 clazz 是接口且注解显式给出 clazz 实现类时，切到实现类再注册函数。
+        if (clazz != null && clazz.isInterface()) {
+            EsbBeanAnnotation ann = (EsbBeanAnnotation) clazz.getAnnotation(EsbBeanAnnotation.class);
+            if (ann != null && ann.clazz() != null && !ann.clazz().trim().isEmpty()) {
+                try {
+                    Class impl = ClassUtility.loadClass(ann.clazz().trim());
+                    if (impl != null) {
+                        clazz = impl;
+                        bean.setClazz(impl.getName());
+                        log.info("when EsbBus resolve B-layer clazz: " + bean.getId()
+                                + " interface=" + className + " -> impl=" + impl.getName());
+                    }
+                } catch (Throwable ignore) {
+                    log.warn("when EsbBus resolve B-layer clazz failed: " + bean.getId()
+                            + " clazz=" + ann.clazz() + " err=" + ignore.getMessage());
+                }
+            }
         }
         try {
 
@@ -299,7 +321,20 @@ public class JDSExpressionParserManager {
             List<ExpressionTempBean> tempBeans = new ArrayList<ExpressionTempBean>();
             for (ServiceBean bean : expressionList) {
                 if (bean instanceof ExpressionTempBean) {
-                    fullBean((ExpressionTempBean) bean);
+                    // ★ 2026-09-15 健壮性修复(P0): 单个 bean 的 fullBean 失败不得中断整体载入。
+                    //   fullBean 内部仅 catch(Exception)，而类解析失败抛的是 NoClassDefFoundError /
+                    //   ExceptionInInitializerError 这类 Error —— 原先会一路逃逸出 loadStaticAllData
+                    //   → EsbFactory.initBus → EsbUtil.parExpression，冒泡到业务流程。
+                    //   实证: DBDataEngine 方法签名引用 WorkflowClientService 时反射解析失败，
+                    //   连带 VFS 读取 /api/html2cls/workflow/definition 500。
+                    //   现逐个隔离: 失败仅告警并跳过该 bean，其余 bean（含 VFS*）照常载入。
+                    try {
+                        fullBean((ExpressionTempBean) bean);
+                    } catch (Throwable t) {
+                        log.warn("skip expression bean (load error): id=" + bean.getId()
+                            + ", clazz=" + bean.getClazz() + " — "
+                            + t.getClass().getSimpleName() + ": " + t.getMessage());
+                    }
                 }
             }
 

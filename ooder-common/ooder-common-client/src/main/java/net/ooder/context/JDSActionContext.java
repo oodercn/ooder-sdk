@@ -47,9 +47,6 @@ JDSActionContext implements JDSContext {
     }
 
 
-
-
-
     @Override
     public void setOgnlContext(OgnlContext ognlContext) {
         this.ognlContext = ognlContext;
@@ -111,13 +108,15 @@ JDSActionContext implements JDSContext {
         String syscode = (String) getSystemCode();
 
         ConfigCode configCode = ConfigCode.fromType(syscode);
-        if (configCode == null && JDSServer.getClusterClient().getSystem(syscode) != null) {
-            configCode = JDSServer.getClusterClient().getSystem(syscode).getConfigname();
-        } else {
-            try {
-                configCode = JDSServer.getInstance().getCurrServerBean().getConfigCode();
-            } catch (JDSException e) {
-                e.printStackTrace();
+        if (configCode == null) {
+            if (JDSServer.getClusterClient().getSystem(syscode) != null) {
+                configCode = JDSServer.getClusterClient().getSystem(syscode).getConfigname();
+            } else {
+                try {
+                    configCode = JDSServer.getInstance().getCurrServerBean().getConfigCode();
+                } catch (JDSException e) {
+                    e.printStackTrace();
+                }
             }
         }
 

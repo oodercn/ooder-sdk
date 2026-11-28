@@ -1,6 +1,6 @@
 package net.ooder.agent.client.command.filter;
 
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSON;
 import  net.ooder.common.ConfigCode;
 import  net.ooder.common.JDSConstants;
 import  net.ooder.common.logging.Log;

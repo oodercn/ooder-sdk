@@ -14,10 +14,11 @@
  */
 package net.ooder.server;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.common.JDSException;
 import net.ooder.config.UserBean;
+import net.ooder.web.EsbHttpClients;
 import org.apache.http.client.fluent.Async;
 import org.apache.http.client.fluent.Content;
 import org.apache.http.client.fluent.Request;
@@ -58,7 +59,7 @@ public class LocalOrgManagerFactory extends OrgManagerFactory {
     private SubSystem getRemoteSystem(String systemCode) throws JDSException {
         String url = GetSubSystemInfoURL;
         final Request request = Request.Post(UserBean.getInstance().getServerUrl() + url + "?systemCode=" + systemCode);
-        Future<Content> future = Async.newInstance().execute(request);
+        Future<Content> future = Async.newInstance().use(EsbHttpClients.executor()).execute(request);
         SubSystem system = null;
         String json = "";
         try {
@@ -84,7 +85,7 @@ public class LocalOrgManagerFactory extends OrgManagerFactory {
     private List<SubSystem> getRemoteAllSystem() throws JDSException {
         String url = APPLICATION_GETALLSYSTEMURL;
         final Request request = Request.Post(UserBean.getInstance().getServerUrl() + url);
-        Future<Content> future = Async.newInstance().execute(request, new FutureCallback<Content>() {
+        Future<Content> future = Async.newInstance().use(EsbHttpClients.executor()).execute(request, new FutureCallback<Content>() {
             public void failed(final Exception ex) {
                 ex.printStackTrace();
             }

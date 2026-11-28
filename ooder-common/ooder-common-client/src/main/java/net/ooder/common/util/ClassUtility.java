@@ -306,6 +306,12 @@ public final class ClassUtility {
         }
         Class theClass = null;
 
+        // ★ 优先检查dynClassMap，无论isDebug()的值如何
+        // 动态编译的类必须优先从dynClassMap获取，否则BridgeClassLoader无法发现它们
+        theClass = dynClassMap.get(className);
+        if (theClass != null) {
+            return theClass;
+        }
 
         if (!CompileJava.isDebug()) {
             theClass = fileClassMap.get(className);
@@ -387,7 +393,7 @@ public final class ClassUtility {
 
             if (theClass == null) {
                 if (System.currentTimeMillis() - start > 5) {
-                    System.out.println("end EsbBeanFactory.findClass= " + className + " times=" + (System.currentTimeMillis() - start));
+                    logger.info("end EsbBeanFactory.findClass= {} times={}", className, (System.currentTimeMillis() - start));
                 }
                 disableClass.add(className);
                 throw new ClassNotFoundException("class " + className + "  NotFound!");

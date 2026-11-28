@@ -1,6 +1,6 @@
 package net.ooder.agent.client.home.ct;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.*;
 import net.ooder.agent.client.iot.AppLockPassword;
 import net.ooder.agent.client.iot.Device;

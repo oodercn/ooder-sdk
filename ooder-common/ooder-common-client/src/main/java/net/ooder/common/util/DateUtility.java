@@ -14,6 +14,9 @@
  */
 package net.ooder.common.util;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.ParsePosition;
@@ -32,6 +35,9 @@ import java.util.Date;
  */
 
 public class DateUtility {
+
+    private static final Logger log = LoggerFactory.getLogger(DateUtility.class);
+
     /**
      * 构造函数
      */
@@ -53,10 +59,10 @@ public class DateUtility {
             date1 = dateFormat.parse(sDate1);
             date2 = dateFormat.parse(sDate2);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in compareDate()");
-            System.err.println("sDate1:" + sDate1);
-            System.err.println("sDate2:" + sDate2);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in compareDate()");
+            log.error("sDate1:{}", sDate1);
+            log.error("sDate2:{}", sDate2);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return 0;
         }
@@ -151,8 +157,8 @@ public class DateUtility {
         // Validate
         if (periodType != 0 && periodType != 1) {
             // Error period type
-            System.err.println("Error period type in DateUtil.getDate().");
-            System.err.println("Period type(0-1):" + periodType);
+            log.error("Error period type in DateUtil.getDate().");
+            log.error("Period type(0-1):{}", periodType);
             return dates;
         }
 
@@ -160,13 +166,13 @@ public class DateUtility {
         try {
             intYear = Integer.parseInt(year);
             if (intYear < 1900 || intYear > 3000) {
-                System.err.println("Invalid year in DateUtility.getDate().");
-                System.err.println("Year(1900-3000):" + year);
+                log.error("Invalid year in DateUtility.getDate().");
+                log.error("Year(1900-3000):{}", year);
                 return dates;
             }
         } catch (NumberFormatException e) {
-            System.err.println("Invalid year in DateUtility.getDate().");
-            System.err.println("Year:" + year);
+            log.error("Invalid year in DateUtility.getDate().");
+            log.error("Year:{}", year);
             return dates;
         }
 
@@ -176,21 +182,21 @@ public class DateUtility {
             if (periodType == 0) {
                 // Season
                 if (intPeriod < 1 || intPeriod > 4) {
-                    System.err.println("Invalid season in DateUtility.getDate().");
-                    System.err.println("Season(1-4):" + period);
+                    log.error("Invalid season in DateUtility.getDate().");
+                    log.error("Season(1-4):{}", period);
                     return dates;
                 }
             } else {
                 // Month
                 if (intPeriod < 1 || intPeriod > 12) {
-                    System.err.println("Invalid month in DateUtility.getDate().");
-                    System.err.println("Month(1-12):" + period);
+                    log.error("Invalid month in DateUtility.getDate().");
+                    log.error("Month(1-12):{}", period);
                     return dates;
                 }
             }
         } catch (NumberFormatException e) {
-            System.err.println("Invalid period in DateUtility.getDate().");
-            System.err.println("Period:" + period);
+            log.error("Invalid period in DateUtility.getDate().");
+            log.error("Period:{}", period);
             return dates;
         }
 
@@ -340,7 +346,7 @@ public class DateUtility {
             dateFormat.parse(dateString);
         } catch (ParseException e) {
             valid = false;
-            System.err.println("Invalid date format:" + dateString);
+            log.error("Invalid date format:{}", dateString);
             e.printStackTrace();
         }
 
@@ -386,9 +392,9 @@ public class DateUtility {
         try {
             date1 = dateFormat.parse(month);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in getQuarterByDay()");
-            System.err.println("sDate1:" + month);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in getQuarterByDay()");
+            log.error("sDate1:{}", month);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return "";
         }
@@ -439,9 +445,9 @@ public class DateUtility {
         try {
             date = dateFormat.parse(aimDate);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in getDate()");
-            System.err.println("aDate:" + aimDate);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in getDate()");
+            log.error("aDate:{}", aimDate);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -466,9 +472,9 @@ public class DateUtility {
         try {
             date1 = dateFormat.parse(aimDate);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in getDateBeforeAMonth(String)");
-            System.err.println("aDate:" + aimDate);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in getDateBeforeAMonth(String)");
+            log.error("aDate:{}", aimDate);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -495,9 +501,9 @@ public class DateUtility {
         try {
             date1 = dateFormat.parse(aimDate);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in getDateBeforeAMonth(String)");
-            System.err.println("aDate:" + aimDate);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in getDateBeforeAMonth(String)");
+            log.error("aDate:{}", aimDate);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -523,9 +529,9 @@ public class DateUtility {
         try {
             date1 = dateFormat.parse(aimDate);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in getDateBeforeAMonth(String)");
-            System.err.println("aDate:" + aimDate);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in getDateBeforeAMonth(String)");
+            log.error("aDate:{}", aimDate);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -555,7 +561,7 @@ public class DateUtility {
         } catch (ParseException e) {
         }
         year = calendar.get(Calendar.YEAR);
-        System.out.println(calendar.get(Calendar.MONTH));
+        log.info("{}", calendar.get(Calendar.MONTH));
         switch (calendar.get(Calendar.MONTH) + 1) {
             case 1:
                 dates = "31";
@@ -643,9 +649,8 @@ public class DateUtility {
         try {
             temp = df.parse(oldValue);
         } catch (ParseException e) {
-            System.err.println(
-                    "Catch invalid date format in method changeDateFormat(String oldValue) in class DateUtility.");
-            System.err.println("Your input parameter:oldValue(" + oldValue + ")");
+            log.error("Catch invalid date format in method changeDateFormat(String oldValue) in class DateUtility.");
+            log.error("Your input parameter:oldValue({})", oldValue);
         }
         newValue = sdf.format(temp);
         return newValue;
@@ -671,14 +676,14 @@ public class DateUtility {
             minute = Integer.parseInt(aMinute);
             second = Integer.parseInt(aSecond);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println("aDay:" + aDay);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("aDay:{}", aDay);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         } catch (NumberFormatException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -721,14 +726,14 @@ public class DateUtility {
             minute = Integer.parseInt(aMinute);
             second = Integer.parseInt(aSecond);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println("aDay:" + aDay);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("aDay:{}", aDay);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         } catch (NumberFormatException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -767,14 +772,14 @@ public class DateUtility {
             minute = Integer.parseInt(aDate2[1]);
             second = Integer.parseInt(aDate2[2]);
         } catch (ParseException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println("aTime:" + aTime);
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("aTime:{}", aTime);
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         } catch (NumberFormatException e) {
-            System.err.println("Application log:Catch Exception in DateUtility");
-            System.err.println(e.getMessage());
+            log.error("Application log:Catch Exception in DateUtility");
+            log.error("{}", e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -814,7 +819,7 @@ public class DateUtility {
         try {
             uDate = dateFormat.parse(getFirstDateOfMonth());
         } catch (ParseException e) {
-            System.err.println("Application log: Catch Exception in DateUtility");
+            log.error("Application log: Catch Exception in DateUtility");
         }
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(uDate);

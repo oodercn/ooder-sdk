@@ -90,7 +90,7 @@ public class FtlResourceHandler extends AbstractHandler implements Handler {
 
         try {
             String path = JDSUtil.getJdsRealPath();
-            path = path + "/ftl/";
+            path = path + File.separator + "ftl" + File.separator;
 
             configuration.setDirectoryForTemplateLoading(new File(path));
         } catch (IOException e) {

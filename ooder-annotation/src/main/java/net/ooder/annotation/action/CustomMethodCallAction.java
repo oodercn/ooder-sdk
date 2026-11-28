@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
@@ -15,7 +15,7 @@ import java.lang.annotation.Annotation;
 public enum CustomMethodCallAction implements ActionType, CustomAction, Enumstype {
 
 
-    show2("弹出新窗口", null, new String[]{"{ood.showModule2()}", null, null, "{args[1].euClassName}", "maincontent", "main", "{args[1].tagVar}", "{page.getData()}"}, "other:callback:call", "true",true),
+    show2("弹出新窗口", null, new String[]{"{ood.showModule2()}", null, null, "{args[1].uiClassName}", "maincontent", "main", "{args[1].tagVar}", "{page.getData()}"}, "other:callback:call", "true",true),
     CheckValid("校验表单", "callback", new String[]{"{page.checkValid()}", null, null, "{true}"}, CustomGlobalMethod.call.getType(), "true", false),
     Print("打印", null, new String[]{"{global.print}", null, null, "{page}"}, CustomGlobalMethod.call.getType(), "true", false);
 
@@ -52,10 +52,8 @@ public enum CustomMethodCallAction implements ActionType, CustomAction, Enumstyp
         this.redirection = redirection;
         this.expression = expression;
         this.target = target;
-        this.method = method;
         this.args = args;
         this._return = _return;
-
     }
     @Override
     public String script() {

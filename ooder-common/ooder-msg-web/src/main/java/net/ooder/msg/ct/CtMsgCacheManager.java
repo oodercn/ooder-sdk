@@ -14,8 +14,9 @@
  */
 package net.ooder.msg.ct;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.parser.Feature;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONReader;
 import net.ooder.annotation.JLuceneIndex;
 import net.ooder.annotation.JoinOperator;
 import net.ooder.annotation.Operator;
@@ -478,8 +479,8 @@ public class CtMsgCacheManager implements Serializable {
 
 
         String text = "{\"times\":1,\"receiver\":\"29c2badc-0d52-48f4-95e4-22b36449e4a9\",\"systemCode\":\"org\",\"arrivedTime\":1552716967176,\"resultCode\":\"COMMANDINIT\",\"id\":\"cb25f7c8-1fad-479e-a04c-42c903d675ee\",\"type\":\"COMMAND\",\"event\":\"InitGateway\",\"gatewayId\":\"00D6FFFFE6AA528\"}";
-        RMsg rmsg = JSONObject.parseObject(text, RMsg.class, Feature.DisableSpecialKeyDetect);
-        System.out.println(JSONObject.toJSON(rmsg) + rmsg.getModeId());
+        RMsg rmsg = JSON.parseObject(text, RMsg.class);
+        System.out.println(JSON.toJSON(rmsg) + rmsg.getModeId());
     }
 }
 

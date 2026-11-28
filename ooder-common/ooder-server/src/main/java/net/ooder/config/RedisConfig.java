@@ -1,100 +1,52 @@
 package net.ooder.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Redis 配置类
- * 配置Redis连接池参数，用于缓存管理和会话存储
- * 
- * @author ooder team
- * @version 2.0
- * @since 2025-08-25
+ * Redis 连接配置（M4 前置修复，2026-09-08）
+ *
+ * <p>原为无任何接线的纯 POJO。现从 Spring 配置入口 {@code spring.data.redis.*} 注入
+ * （与 bpm/org/vfs/aiserver-mysql profile 现有配置键一致），字段命名与 Spring Boot
+ * 绑定语义一致（host/port/password/database）。本类只做配置持有与读取，不创建连接，
+ * 连接/池/哨兵由各使用方按需构建（im-ai 走档 0 本地缓存，暂不消费；vfs 走 CommonConfig 键）。</p>
  */
-@Configuration()
+@Configuration
 public class RedisConfig {
-    String serverURL;
-    String port;
-    String password;
-    String maxTotal;
-    String maxIdle;
-    String maxWaitMillis;
-    String testOnReturn;
-    String testWhileIdle;
-    String timeout;
 
-    public RedisConfig() {
+    @Value("${spring.data.redis.host:127.0.0.1}")
+    private String host;
 
+    @Value("${spring.data.redis.port:9379}")
+    private int port;
+
+    @Value("${spring.data.redis.password:}")
+    private String password;
+
+    @Value("${spring.data.redis.database:0}")
+    private int database;
+
+    @Value("${spring.data.redis.timeout:3000ms}")
+    private String timeout;
+
+    /** Redis 服务地址（含可选哨兵地址，分号分隔的节点列表请走连接层配置） */
+    public String getHost() {
+        return host;
     }
 
-    public String getServerURL() {
-        return serverURL;
-    }
-
-    public void setServerURL(String serverURL) {
-        this.serverURL = serverURL;
-    }
-
-    public String getPort() {
+    public int getPort() {
         return port;
-    }
-
-    public void setPort(String port) {
-        this.port = port;
     }
 
     public String getPassword() {
         return password;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getMaxTotal() {
-        return maxTotal;
-    }
-
-    public void setMaxTotal(String maxTotal) {
-        this.maxTotal = maxTotal;
-    }
-
-    public String getMaxIdle() {
-        return maxIdle;
-    }
-
-    public void setMaxIdle(String maxIdle) {
-        this.maxIdle = maxIdle;
-    }
-
-    public String getMaxWaitMillis() {
-        return maxWaitMillis;
-    }
-
-    public void setMaxWaitMillis(String maxWaitMillis) {
-        this.maxWaitMillis = maxWaitMillis;
-    }
-
-    public String getTestOnReturn() {
-        return testOnReturn;
-    }
-
-    public void setTestOnReturn(String testOnReturn) {
-        this.testOnReturn = testOnReturn;
-    }
-
-    public String getTestWhileIdle() {
-        return testWhileIdle;
-    }
-
-    public void setTestWhileIdle(String testWhileIdle) {
-        this.testWhileIdle = testWhileIdle;
+    public int getDatabase() {
+        return database;
     }
 
     public String getTimeout() {
         return timeout;
-    }
-
-    public void setTimeout(String timeout) {
-        this.timeout = timeout;
     }
 }

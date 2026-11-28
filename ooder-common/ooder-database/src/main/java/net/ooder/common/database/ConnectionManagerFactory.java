@@ -85,20 +85,30 @@ public class ConnectionManagerFactory {
     public void updateProviderConfig(ProviderConfig config) {
 
         providerConfigMap.put(config.getConfigKey().trim(), config);
-        providerConfigMap.put(config.getServerURL().trim(), config);
+        if (config.getServerURL() != null && !config.getServerURL().trim().isEmpty()) {
+            providerConfigMap.put(config.getServerURL().trim(), config);
+        }
 
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                ConnectionManager con = getConnectionManager(config);
-                MetadataFactory metadataFactory = MetadataFactory.getInstance(config.getConfigKey());
-                metadataFactory.clearAll();
-                if (con != null) {
-                    con.clearRecordedConnection();
-                }
+        // ★ 2026-08-24 修复: 同步初始化连接池，避免异步竞态。
+        //   原实现用 new Thread().start() 异步创建 ConnectionManager，
+        //   导致注册后首次 getConnection("default") 时 providerConfigMap 已写入但
+        //   connectionManagers 尚未 put、或 ConnectionManager 的 provider 未 start，
+        //   走 new ConnectionManager(configKey) 构造出 serverURL=null 的连接池 →
+        //   getConnection 返回 null → Repository 获取失败、CRUD 空降级。
+        ConnectionManager con = getConnectionManager(config);
+        try {
+            // 触发连接池初始化（getConnectionProvider 首次调用会 setConnectionProvider → start）
+            if (con != null) {
+                con.getConnectionProvider();
+                con.clearRecordedConnection();
             }
-        }).start();
-
+        } catch (Exception ignored) {
+            // 连接池初始化失败不阻塞注册（如数据库暂不可达），后续按需重试
+        }
+        try {
+            MetadataFactory metadataFactory = MetadataFactory.getInstance(config.getConfigKey());
+            metadataFactory.clearAll();
+        } catch (Exception ignored) {}
     }
 
 

@@ -30,6 +30,7 @@ public @interface ContentBlockViewAnnotation {
     boolean cache() default true;
 
     boolean autoSave() default false;
+    int autoSaveDelay() default 0;
 
     String itemCaption() default "";
 

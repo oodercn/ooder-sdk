@@ -1,6 +1,5 @@
 ood.Class("ood.UI.Gallery", "ood.UI.List", {
     Instance: {
-        // 添加 iniProp 对象来存储默认值
         iniProp: {
             items: [{id: 'a', caption: 'item 1', imageClass: 'ri-number-1'}, {id: 'b', caption: 'item 2', imageClass: 'ri-number-2'}, {id: 'c', caption: 'item 3', imageClass: 'ri-number-3'}, {id: 'd', caption: 'item 4', imageClass: 'ri-number-4', disabled: true}],
             value: 'a',
@@ -12,31 +11,26 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             var item = this.get(0).getItemByItemId(id);
             return (item && item._status) || 'ini';
         },
-      _afterInsertItems: function (profile) {
+
+        _afterInsertItems: function (profile) {
             profile.getSubNodes("IMAGE", true).each(function (o) {
                 if (o.src == ood.ini.img_bg) {
-                    // bug fix for firefox
-                    if (ood.browser.isFF) o.src = '';
                     o.src = o.title;
                     o.title = '';
                 }
             });
         },
+
         updateItemData: function (profile, item) {
-            this.get(0).box._prepareItem( this.get(0), item);
+            this.get(0).box._prepareItem(this.get(0), item);
             this.get(0).boxing().refresh();
         }
-
     },
     Initialize: function () {
-        //modify default template fro shell
         var t = this.getTemplate();
-        t.$submap = {
-
-        };
+        t.$submap = {};
         this.setTemplate(t);
 
-        // compitable
         ood.UI.IconList = ood.UI.Gallery;
         var key = "ood.UI.IconList";
         ood.absBox.$type[key.replace("ood.UI.", "")] = ood.absBox.$type[key] = key;
@@ -53,37 +47,50 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             ITEMS: {
                 position: 'relative',
                 overflow: 'auto',
-                'overflow-x': 'hidden',
-                zoom: ood.browser.ie6 ? 1 : null
+                'overflow-x': 'hidden'
             },
             'ITEMS-nowrap': {
                 'white-space': 'nowrap'
             },
             ITEM: {
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie67 ? 1 : null,
-                //   'background-image': 'url({_bgimg})',
+                display: 'inline-block',
                 position: 'relative',
                 cursor: 'pointer',
                 'vertical-align': 'top',
-                margin: 0
+                margin: 'var(--ood-spacing-xs)',
+                'background-color': 'var(--ood-bg-card)',
+                'border-radius': 'var(--ood-radius-md)',
+                'box-shadow': 'var(--ood-shadow-sm)',
+                transition: 'all 0.2s ease'
+            },
+            'ITEM:hover': {
+                'box-shadow': 'var(--ood-shadow-md)',
+                'transform': 'translateY(-2px)'
+            },
+            'ITEM-selected': {
+                'box-shadow': '0 0 0 2px var(--ood-primary)',
+                'background-color': 'var(--ood-bg-active)'
+            },
+            'ITEM-active': {
+                'transform': 'scale(0.97)',
+                'box-shadow': 'var(--ood-shadow-sm)'
+            },
+            'ITEM-focus': {
+                'outline': '2px solid var(--ood-primary)',
+                'outline-offset': '2px'
             },
             ITEMFRAME: {
-                display: ood.browser.ie67 ? ood.$inlineBlock : 'block',
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'block',
                 position: 'relative',
                 overflow: 'hidden',
                 border: 0,
                 padding: 0,
                 margin: 0,
-//                width:'100%',
-//                height:'100%',
-                '-moz-box-flex': '1'
+                'flex': '1'
             },
             IBWRAP: {},
             IMAGE: {
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie6 ? 1 : null,
+                display: 'inline-block',
                 visibility: 'hidden',
                 'vertical-align': 'middle'
             },
@@ -92,32 +99,34 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 overflow: 'hidden',
                 'white-space': 'nowrap',
                 'font-weight': 'bold',
-                "font-size": "var(--ood-font-lg)",
-                "margin-top": "var(--ood-spacing-md)",
-                "height": "35px",
+                "font-size": "var(--ood-font-size-lg)",
+                "margin-top": "var(--ood-spacing-sm)",
+                "padding": "0 var(--ood-spacing-xs)",
+                "height": "auto",
                 "color": "var(--ood-text-primary)"
             },
             CONTENT: {
                 'text-align': 'center',
                 'white-space': 'nowrap',
                 'background-repeat': 'no-repeat',
-                //  'background-position': 'center center',
-                'font-size': 'var(--ood-font-base)',
-                "color": "var(--ood-text-secondary)"
+                'font-size': 'var(--ood-font-size-base)',
+                'color': 'var(--ood-text-secondary)',
+                'min-height': '2em',
+                'padding': 'var(--ood-spacing-xs)'
             },
             COMMENT: {
                 display: 'block',
                 margin: 'var(--ood-spacing-xs)',
                 'text-align': 'center',
-                'font-size': 'var(--ood-font-sm)',
-                "color": "var(--ood-text-tertiary)"
+                'font-size': 'var(--ood-font-size-sm)',
+                'color': 'var(--ood-text-muted)'
             },
             FLAG: {
                 'width': "2em",
                 "height": "2em",
-                'right': "var(--ood-spacing-lg)",
+                'right': "var(--ood-spacing-sm)",
                 'top': "var(--ood-spacing-sm)",
-                'font-size': "var(--ood-font-md)",
+                'font-size': "var(--ood-font-size-sm)",
                 'color': "var(--ood-accent)",
                 'position': 'absolute',
                 'z-index': 10
@@ -143,14 +152,12 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                         }
 
                         icon.removeClass('ood-icon-loading');
-                        // hide
                         if (!item.iconFontCode && !item.imageClass && !item.icon) {
                             icon.addClass("ood-display-none");
                         }
                         nn.onLoad(null).onError(null).$removeEventHandler('load').$removeEventHandler('error');
 
                         item._status = 'loaded';
-                        // don't show img_blank
                         if (ood.ini.img_blank == path) {
                             node.style.visibility = "hidden";
                             node.style.display = "none";
@@ -190,10 +197,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
         },
         DataModel: {
             tagCmds: null,
-            expression:{
-                ini:'',
+            expression: {
+                ini: '',
                 caption: ood.getResText("DataModel.expression") || "表达式",
-                action:function () {
+                action: function () {
                 }
             },
             bgimg: null,
@@ -307,7 +314,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             return d;
         },
 
-
         _prepareItem: function (profile, item) {
             var p = profile.properties,
                 cols = p.columns,
@@ -334,24 +340,22 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     item._position = 'background-position: right center';
                     item._color = ' color:var(--ood-status-on)';
                     break;
-                case  'off' :
+                case 'off':
                     item._position = 'background-position: left center';
                     item._color = ' color:var(--ood-status-off)';
                     break;
-                case  'none' :
+                case 'none':
                     item._position = 'background-position: center center';
                     item._color = ' color:var(--ood-status-neutral)';
                     break;
-                case  'alarm' :
+                case 'alarm':
                     item._position = 'background-position: center center';
                     item._color = ' color:var(--ood-status-alarm)';
                     break;
-                default :
+                default:
                     item._position = ' ';
                     item._color = ' ';
             }
-            ;
-
 
             if (item.bgimg) item._bgimg = "background-image: url(/" + item.bgimg + ")";
 
@@ -386,10 +390,7 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 (!rows && item.itemHeight ? ('height:' + item.itemHeight) : '');
             if (!auto2)
                 item._innerimgSize = (item.imgWidth ? ('width:' + item.imgWidth + ';') : '') + (!rows && item.imgHeight ? ('height:' + item.imgHeight) : '');
-        }
-        ,
-        RenderTrigger: function () {
-            this.boxing()._afterInsertItems(this);
-        }
+        },
+
     }
 });

@@ -49,15 +49,19 @@ public class ResourceHandler extends AbstractHandler implements Handler {
         }
         String mimeType = getMimeType(filePath);
 
-        File file = new File(JDSUtil.getJdsRealPath() + resourceMount + "/" + filePath);
+        String mountPath = resourceMount;
+        if (!File.separator.equals("/")) {
+            mountPath = resourceMount.replace("/", File.separator);
+        }
+        File file = new File(JDSUtil.getJdsRealPath() + mountPath + filePath);
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + resourceMount + "/" + projectName + "/" + filePath);
+            file = new File(JDSUtil.getJdsRealPath() + mountPath + projectName + File.separator + filePath);
         }
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + "export/" + projectName + "/" + filePath);
+            file = new File(JDSUtil.getJdsRealPath() + File.separator + "export" + File.separator + projectName + File.separator + filePath);
         }
         if (!file.exists()) {
-            file = new File(JDSUtil.getJdsRealPath() + "webapp/" + projectName + "/" + filePath);
+            file = new File(JDSUtil.getJdsRealPath() + File.separator + "webapp" + File.separator + projectName + File.separator + filePath);
         }
 
         log.info(file.getAbsolutePath());

@@ -24,6 +24,7 @@
  */
 package net.ooder.engine.event;
 
+import net.ooder.common.EsbFlowType;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.JDSEvent;
 import net.ooder.common.JDSException;
@@ -31,11 +32,10 @@ import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.config.JDSConfig;
+import net.ooder.esb.config.manager.EsbBeanFactory;
+import net.ooder.esb.config.manager.ServiceBean;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
 
 /**
  * <p>
@@ -83,12 +83,10 @@ public class EventControl implements JDSEventDispatcher {
     }
 
 
-
     /**
      * 分发核心服务器事件
      *
-     * @param event
-     *            核心服务器事件
+     * @param event 核心服务器事件
      */
     private void dispatchCoreServerEvent(final EIServerEvent event)
             throws JDSException {
@@ -162,13 +160,17 @@ public class EventControl implements JDSEventDispatcher {
     protected void initCoreListeners() {
         String[] serverListeners = JDSConfig
                 .getValues("event.ServerEventListeners.listener");
+        Set<String> serverListenerSet = new HashSet<String>(Arrays.asList(serverListeners));
 
+        List<? extends ServiceBean> list = EsbBeanFactory.getInstance().getServiceBeanByFlowType(EsbFlowType.listener);
+        for (ServiceBean bean : list) {
+            serverListenerSet.add(bean.getClazz());
+        }
 
-        String listener;
         // 装载服务器事件监听器
         if (serverListeners != null)
             for (int i = 0; i < serverListeners.length; i++) {
-                listener = serverListeners[i];
+                String listener = serverListeners[i];
                 try {
                     EIServerListener serverListener = (EIServerListener) ClassUtility
                             .loadClass(listener).newInstance();
@@ -179,7 +181,7 @@ public class EventControl implements JDSEventDispatcher {
             }
 
 
-        coreServerEventListeners = Collections .unmodifiableList(coreServerEventListeners);
+        coreServerEventListeners = Collections.unmodifiableList(coreServerEventListeners);
 
     }
 
@@ -187,8 +189,7 @@ public class EventControl implements JDSEventDispatcher {
     /**
      * 事件分发方法，所有的SERVER事件都通过该方法进行分发
      *
-     * @param event
-     *            SERVER事件
+     * @param event SERVER事件
      */
     public void dispatchEvent(JDSEvent event) throws JDSException {
         if (event != null) {

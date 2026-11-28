@@ -1,7 +1,7 @@
 package net.ooder.annotation.event;
 
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.action.CustomMsgAction;
 import net.ooder.annotation.action.CustomPageAction;
@@ -18,7 +18,7 @@ public enum CustomOnExecueSuccess implements APIEvent {
 
     MESSAGE(APIEventEnum.onExecuteSuccess, "操作成功", new CustomAction[]{CustomMsgAction.SUCCESSMSG}),
 
-    SAVE(APIEventEnum.beforeData, "保存表单", new CustomAction[]{CustomFormAction.SAVE}),
+    SAVE(APIEventEnum.onExecuteSuccess, "保存表单", new CustomAction[]{CustomFormAction.SAVE}),
 
     RELOADPARENT(APIEventEnum.onExecuteSuccess, "刷新父级页面", new CustomAction[]{CustomPageAction.RELOADPARENT}),
 
@@ -44,6 +44,7 @@ public enum CustomOnExecueSuccess implements APIEvent {
         this.event = event.event();
         this.actions = event.actions();
         this.desc = event.desc();
+        this.eventReturn = event.eventReturn();
     }
     @Override
     public String eventName() {
@@ -59,7 +60,7 @@ public enum CustomOnExecueSuccess implements APIEvent {
 
     @Override
     public boolean _return() {
-        return true;
+        return _return;
     }
 
     public String getEventReturn() {

@@ -30,7 +30,7 @@ public @interface JavaEditorAnnotation {
 
     String cmdFilter() default "";
 
-    String codeType() default "js";
+    String codeType() default "java";
 
     String labelGap() default "4.0em";
 

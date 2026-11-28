@@ -1,12 +1,11 @@
 ood.Class("ood.UI.Gallery", "ood.UI.List", {
     Instance: {
-        // 添加 iniProp 对象来存储默认值
         iniProp: {
             items: [
-                {id: 'item1', caption: '图片顷1', imageClass: 'ri ri-image-line', desc: '这是第一张图片'},
-                {id: 'item2', caption: '图片顷2', imageClass: 'ri ri-image-2-line', desc: '这是第二张图片'},
-                {id: 'item3', caption: '图片顷3', imageClass: 'ri ri-image-add-line', desc: '这是第三张图片'},
-                {id: 'item4', caption: '图片顷4', imageClass: 'ri ri-gallery-line', desc: '这是第四张图片'}
+                {id: 'item1', caption: '图片1', imageClass: 'ri ri-image-line', desc: '这是第一张图片'},
+                {id: 'item2', caption: '图片2', imageClass: 'ri ri-image-2-line', desc: '这是第二张图片'},
+                {id: 'item3', caption: '图片3', imageClass: 'ri ri-image-add-line', desc: '这是第三张图片'},
+                {id: 'item4', caption: '图片4', imageClass: 'ri ri-gallery-line', desc: '这是第四张图片'}
             ],
             value: 'item1',
             width: '32em',
@@ -17,11 +16,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             var item = this.get(0).getItemByItemId(id);
             return (item && item._status) || 'ini';
         },
+
         _afterInsertItems: function (profile) {
             profile.getSubNodes("IMAGE", true).each(function (o) {
                 if (o.src == ood.ini.img_bg) {
-                    // bug fix for firefox
-                    if (ood.browser.isFF) o.src = '';
                     o.src = o.title;
                     o.title = '';
                 }
@@ -31,156 +29,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
         updateItemData: function (profile, item) {
             this.get(0).box._prepareItem(this.get(0), item);
             this.get(0).boxing().refresh();
-        },
-
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                var p = profile.properties;
-                p.theme = theme;
-                
-                var root = profile.getRoot();
-                // 移除所有主题类
-                root.removeClass('gallery-light gallery-dark gallery-highcontrast');
-                // 添加当前主题类
-                root.addClass('gallery-' + theme);
-                
-                // 更新data-theme属性以支持CSS变量
-                root.attr('data-theme', theme);
-                
-                // 保存主题设置
-                localStorage.setItem('gallery-theme', theme);
-            });
-        },
-
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('gallery-theme') || 'light';
-        },
-
-        GalleryTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties
-
-            // 初始化现代化功能
-            // 初始化主题
-            if (prop.theme) {
-                this.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('gallery-theme');
-                if (savedTheme) {
-                    this.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                this.adjustLayout();
-            }
-
-            // 初始化可访问性
-            this.enhanceAccessibility();
-        },
-
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEM', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    comments = profile.getSubNode('COMMENT', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('gallery-mobile');
-                } else {
-                    root.removeClass('gallery-mobile');
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('gallery-tiny');
-
-                    // 调整列数（如果使用自动列数）
-                    if (prop.autoColumns) {
-                        var newCols = Math.max(2, Math.floor(width / 120)); // 最小2列
-                        if (newCols !== prop.columns) {
-                            profile.boxing().updateItem('columns', newCols);
-                        }
-                    }
-                } else {
-                    root.removeClass('gallery-tiny');
-                }
-            });
-        },
-
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEM', true),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'grid',
-                    'aria-label': properties.caption || '图片库'
-                });
-
-                // 为每个图片项目添加ARIA属性
-                items.each(function(item, index) {
-                    var itemNode = ood(item);
-                    var itemId = itemNode.id();
-                    if (itemId) {
-                        var itemData = profile.getItemByDom(item);
-                        if (itemData) {
-                            itemNode.attr({
-                                'role': 'gridcell',
-                                'aria-label': itemData.caption || itemData.comment || itemData.id,
-                                'tabindex': index === 0 ? '0' : '-1', // 仅第一个可焦点
-                                'aria-describedby': itemData.comment ? itemId + '_comment' : null
-                            });
-
-                            // 为评论添加ID
-                            if (itemData.comment) {
-                                var commentNode = profile.getSubNodeByItemId('COMMENT', itemData.id);
-                                if (commentNode && !commentNode.isEmpty()) {
-                                    commentNode.attr('id', itemId + '_comment');
-                                }
-                            }
-                        }
-                    }
-                });
-
-                // 为图标添加ARIA属性
-                var icons = profile.getSubNode('ICON', true);
-                icons.each(function(icon) {
-                    var iconNode = ood(icon);
-                    iconNode.attr({
-                        'aria-hidden': 'true' // 隐藏装饰性图标
-                    });
-                });
-            });
         }
-
     },
     Initialize: function () {
-        //modify default template fro shell
-
-
         var t = this.getTemplate();
-
         t.$submap = {
             items: {
                 ITEM: {
@@ -203,7 +55,7 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                             style: '{_loadbg}',
                             ICON: {
                                 className: 'oodfont {_imageClass}',
-                                style: "{_fontSize};{_iconColor};{_icon};{_position};}",
+                                style: '{_fontSize};{_iconColor};{_icon};{_position}',
                                 text: '{iconFontCode}'
                             },
                             IMAGE: {
@@ -220,7 +72,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                             text: '{caption}',
                             $order: 0
                         }
-
                     },
                     FLAG: {
                         $order: 20,
@@ -237,10 +88,12 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
         };
         this.setTemplate(t);
 
-        // compitable
         ood.UI.IconList = ood.UI.Gallery;
+        ood.UI.InfoBlock = ood.UI.Gallery;
         var key = "ood.UI.IconList";
         ood.absBox.$type[key.replace("ood.UI.", "")] = ood.absBox.$type[key] = key;
+        var key2 = "ood.UI.InfoBlock";
+        ood.absBox.$type[key2.replace("ood.UI.", "")] = ood.absBox.$type[key2] = key2;
     },
     Static: {
         IMGNODE: 1,
@@ -254,15 +107,13 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             ITEMS: {
                 position: 'relative',
                 overflow: 'auto',
-                'overflow-x': 'hidden',
-                zoom: ood.browser.ie6 ? 1 : null
+                'overflow-x': 'hidden'
             },
             'ITEMS-nowrap': {
                 'white-space': 'nowrap'
             },
             ITEM: {
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'inline-block',
                 position: 'relative',
                 cursor: 'pointer',
                 'vertical-align': 'top',
@@ -276,22 +127,30 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 'box-shadow': 'var(--ood-shadow-md)',
                 'transform': 'translateY(-2px)'
             },
+            'ITEM-selected': {
+                'box-shadow': '0 0 0 2px var(--ood-primary)',
+                'background-color': 'var(--ood-bg-active)'
+            },
+            'ITEM-active': {
+                'transform': 'scale(0.97)',
+                'box-shadow': 'var(--ood-shadow-sm)'
+            },
+            'ITEM-focus': {
+                'outline': '2px solid var(--ood-primary)',
+                'outline-offset': '2px'
+            },
             ITEMFRAME: {
-                display: ood.browser.ie67 ? ood.$inlineBlock : 'block',
-                zoom: ood.browser.ie67 ? 1 : null,
+                display: 'block',
                 position: 'relative',
                 overflow: 'hidden',
                 border: 0,
                 padding: 0,
                 margin: 0,
-//                width:'100%',
-//                height:'100%',
-                '-moz-box-flex': '1'
+                'flex': '1'
             },
             IBWRAP: {},
             IMAGE: {
-                display: ood.$inlineBlock,
-                zoom: ood.browser.ie6 ? 1 : null,
+                display: 'inline-block',
                 visibility: 'hidden',
                 'vertical-align': 'middle'
             },
@@ -301,16 +160,19 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 'white-space': 'nowrap',
                 'font-weight': 'bold',
                 "font-size": "var(--ood-font-size-lg)",
-                "margin-top": "var(--ood-spacing-md)",
+                "margin-top": "var(--ood-spacing-sm)",
+                "padding": "0 var(--ood-spacing-xs)",
                 "height": "auto",
-                "color": "var(--ood-text-heading)"
+                "color": "var(--ood-text-primary)"
             },
             CONTENT: {
                 'text-align': 'center',
                 'white-space': 'nowrap',
                 'background-repeat': 'no-repeat',
                 'font-size': 'var(--ood-font-size-base)',
-                'color': 'var(--ood-text-body)'
+                'color': 'var(--ood-text-secondary)',
+                'min-height': '2em',
+                'padding': 'var(--ood-spacing-xs)'
             },
             COMMENT: {
                 display: 'block',
@@ -322,9 +184,9 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             FLAG: {
                 'width': "2em",
                 "height": "2em",
-                'right': "5em",
-                'top': "1em",
-                'font-size': "16px",
+                'right': "var(--ood-spacing-sm)",
+                'top': "var(--ood-spacing-sm)",
+                'font-size': "var(--ood-font-size-sm)",
                 'color': "var(--ood-warning)",
                 'position': 'absolute',
                 'z-index': 10
@@ -350,14 +212,12 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                         }
 
                         icon.removeClass('ood-icon-loading');
-                        // hide
                         if (!item.iconFontCode && !item.imageClass && !item.icon) {
                             icon.addClass("ood-display-none");
                         }
                         nn.onLoad(null).onError(null).$removeEventHandler('load').$removeEventHandler('error');
 
                         item._status = 'loaded';
-                        // don't show img_blank
                         if (ood.ini.img_blank == path) {
                             node.style.visibility = "hidden";
                             node.style.display = "none";
@@ -383,255 +243,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     item._status = 'error';
                 }
             },
-            ITEMS: {
-                swipeleft: function (profile, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swipeleft) {
-                        box.swipeleft(profile, item, e, src);
-                        return false;
-                    }
-                },
-                swiperight: function (profile, item, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swiperight) {
-                        box.swipeleft(profile, item, e, src);
-                        return false;
-                    }
-                },
-                // 添加PC版对应的键盘事件支持
-                onKeyDown: function (profile, e, src) {
-                    var keyCode = e.keyCode || e.which;
-                    var items = profile.getSubNode('ITEM', true);
-                    var currentFocus = document.activeElement;
-                    var currentIndex = -1;
-                    
-                    // 找到当前焦点项的索引
-                    items.each(function(item, index) {
-                        if (item === currentFocus) {
-                            currentIndex = index;
-                            return false;
-                        }
-                    });
-                    
-                    // 处理方向键导航
-                    switch (keyCode) {
-                        case 37: // 左箭头
-                            if (currentIndex > 0) {
-                                items.get(currentIndex - 1).focus();
-                            }
-                            e.preventDefault();
-                            break;
-                        case 39: // 右箭头
-                            if (currentIndex < items.length - 1) {
-                                items.get(currentIndex + 1).focus();
-                            }
-                            e.preventDefault();
-                            break;
-                        case 13: // 回车键
-                        case 32: // 空格键
-                            if (currentFocus) {
-                                // 触发点击事件
-                                var clickEvent = new MouseEvent('click', {
-                                    view: window,
-                                    bubbles: true,
-                                    cancelable: true
-                                });
-                                currentFocus.dispatchEvent(clickEvent);
-                            }
-                            e.preventDefault();
-                            break;
-                    }
-                },
-                // 添加PC版鼠标事件支持
-                onMouseOver: function (profile, e, src) {
-                    // 为容器添加悬停状态
-                    var container = ood.use(src);
-                    container.addClass('ood-items-hover');
-                },
-                onMouseOut: function (profile, e, src) {
-                    // 移除容器悬停状态
-                    var container = ood.use(src);
-                    container.removeClass('ood-items-hover');
-                }
-            },
-
-            ITEM: {
-                // 添加PC版对应的鼠标事件支持
-                onMouseOver: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var itemNode = ood.use(src);
-                    
-                    // 添加悬停效果
-                    itemNode.addClass('ood-uitem-hover');
-                    
-                    // 触发自定义悬停事件
-                    if (profile.onItemHover) {
-                        profile.boxing().onItemHover(profile, item, e, src);
-                    }
-                },
-                
-                onMouseOut: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var itemNode = ood.use(src);
-                    
-                    // 移除悬停效果
-                    itemNode.removeClass('ood-uitem-hover');
-                    
-                    // 触发自定义离开事件
-                    if (profile.onItemLeave) {
-                        profile.boxing().onItemLeave(profile, item, e, src);
-                    }
-                },
-
-                swipeleft: function (profile, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swipeleft) {
-                        box.swipeleft(profile, item, e, src);
-                        return false;
-                    }
-                },
-
-                swiperight: function (profile, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swiperight) {
-                        box.swiperight(profile, item, e, src);
-                        return false;
-                    }
-                },
-                swipedown: function (profile, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swipedown) {
-                        box.swipedown(profile, item, e, src);
-                        return false;
-                    }
-                },
-                swipeup: function (profile, e, src) {
-                    var item = profile.getItemByDom(src),
-                        box = profile.boxing();
-
-                    if (profile.swipeup) {
-                        box.swipeup(profile, item, e, src);
-                        return false;
-                    }
-                },
-                
-                // 添加PC版对应的键盘事件支持
-                onKeyDown: function (profile, e, src) {
-                    var keyCode = e.keyCode || e.which;
-                    var item = profile.getItemByDom(src);
-                    
-                    // 处理回车键和空格键触发点击
-                    if (keyCode === 13 || keyCode === 32) {
-                        // 触发点击事件
-                        var clickEvent = new MouseEvent('click', {
-                            view: window,
-                            bubbles: true,
-                            cancelable: true
-                        });
-                        src.dispatchEvent(clickEvent);
-                        e.preventDefault();
-                    }
-                    
-                    // 处理方向键导航
-                    switch (keyCode) {
-                        case 37: // 左箭头
-                        case 38: // 上箭头
-                            // 导航到前一个项目
-                            var items = profile.getSubNode('ITEM', true);
-                            var currentIndex = -1;
-                            items.each(function(item, index) {
-                                if (item === src) {
-                                    currentIndex = index;
-                                    return false;
-                                }
-                            });
-                            
-                            if (currentIndex > 0) {
-                                items.get(currentIndex - 1).focus();
-                            }
-                            e.preventDefault();
-                            break;
-                            
-                        case 39: // 右箭头
-                        case 40: // 下箭头
-                            // 导航到后一个项目
-                            var items = profile.getSubNode('ITEM', true);
-                            var currentIndex = -1;
-                            items.each(function(item, index) {
-                                if (item === src) {
-                                    currentIndex = index;
-                                    return false;
-                                }
-                            });
-                            
-                            if (currentIndex < items.length - 1) {
-                                items.get(currentIndex + 1).focus();
-                            }
-                            e.preventDefault();
-                            break;
-                    }
-                },
-                
-                // 添加PC版对应的焦点事件支持
-                onFocus: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var itemNode = ood.use(src);
-                    
-                    // 添加焦点样式
-                    itemNode.addClass('ood-uitem-focus');
-                    
-                    // 触发自定义焦点事件
-                    if (profile.onItemFocus) {
-                        profile.boxing().onItemFocus(profile, item, e, src);
-                    }
-                },
-                
-                onBlur: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var itemNode = ood.use(src);
-                    
-                    // 移除焦点样式
-                    itemNode.removeClass('ood-uitem-focus');
-                    
-                    // 触发自定义失焦事件
-                    if (profile.onItemBlur) {
-                        profile.boxing().onItemBlur(profile, item, e, src);
-                    }
-                },
-                
-                // 添加PC版双击事件支持
-                onDblclick: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var box = profile.boxing();
-                    
-                    // 触发自定义双击事件
-                    if (profile.onItemDblClick) {
-                        box.onItemDblClick(profile, item, e, src);
-                    }
-                },
-                
-                // 添加PC版右键菜单事件支持
-                onContextmenu: function (profile, e, src) {
-                    var item = profile.getItemByDom(src);
-                    var box = profile.boxing();
-                    
-                    // 触发自定义右键菜单事件
-                    if (profile.onItemContextmenu) {
-                        return box.onItemContextmenu(profile, item, e, src) !== false;
-                    }
-                }
-            },
-
             FLAG: {
                 onClick: function (profile, e, src) {
                     var item = profile.getItemByDom(src),
@@ -641,47 +252,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                         box.onFlagClick(profile, item, e, src);
                         return false;
                     }
-                },
-                // 添加PC版鼠标事件支持
-                onMouseOver: function (profile, e, src) {
-                    var flag = ood.use(src);
-                    flag.addClass('ood-flag-hover');
-                },
-                onMouseOut: function (profile, e, src) {
-                    var flag = ood.use(src);
-                    flag.removeClass('ood-flag-hover');
                 }
             }
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                caption: ood.getResText("DataModel.theme") || "主题",
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                caption: ood.getResText("DataModel.responsive") || "响应式",
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
-                }
-            },
-            autoColumns: {
-                ini: false,
-                caption: ood.getResText("DataModel.autoColumns") || "自动列数",
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
-                }
-            },
-
             tagCmds: {
                 ini: null,
                 caption: ood.getResText("DataModel.tagCommands") || "标签命令"
@@ -716,7 +290,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 ini: null,
                 caption: ood.getResText("DataModel.markStyle") || "标记样式"
             },
-
             iconColors: {
                 ini: null,
                 caption: ood.getResText("DataModel.iconColors") || "图标颜色列表"
@@ -729,17 +302,16 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 ini: null,
                 caption: ood.getResText("DataModel.fontColors") || "字体颜色列表"
             },
-
             autoFontColor: {
                 ini: false,
-                caption:ood.getResText("DataModel.autoFontColor") || "自动填充颜色",
+                caption: ood.getResText("DataModel.autoFontColor") || "自动填充颜色",
                 action: function () {
                     this.boxing().refresh();
                 }
             },
             autoIconColor: {
                 ini: true,
-                caption: ood.getResText("DataModel.autoIconColor")|| "自动图标颜色",
+                caption: ood.getResText("DataModel.autoIconColor") || "自动图标颜色",
                 action: function () {
                     this.boxing().refresh();
                 }
@@ -751,8 +323,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     this.boxing().refresh();
                 }
             },
-
-
             autoImgSize: {
                 ini: false,
                 caption: ood.getResText("DataModel.autoImgSize") || "自动图片大小",
@@ -781,7 +351,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     this.getSubNode('ICON', true).css('font-size', v);
                 }
             },
-
             backgroundColor: {
                 ini: '',
                 type: "color",
@@ -790,7 +359,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     this.getSubNode('ITEMS', true).css('background-color', value);
                 }
             },
-
             itemMargin: {
                 ini: 6,
                 caption: ood.getResText("DataModel.itemSpacing") || "项目间距",
@@ -837,12 +405,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             },
             width: {
                 $spaceunit: 1,
-                ini: '16rem',
                 caption: ood.getResText("DataModel.width") || "宽度"
             },
             height: {
                 $spaceunit: 1,
-                ini: '16rem',
                 caption: ood.getResText("DataModel.height") || "高度"
             },
             columns: {
@@ -852,8 +418,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     this.boxing().refresh();
                 }
             },
-
-
             rows: {
                 ini: 0,
                 caption: ood.getResText("DataModel.rows") || "行数",
@@ -864,41 +428,12 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
         },
         EventHandlers: {
             onCmd: null,
-
             onFlagClick: function (profile, item, e, src) {
-            },
-            touchstart: function (profile, item, e, src) {
-            },
-            touchmove: function (profile, item, e, src) {
-            },
-            touchend: function (profile, item, e, src) {
-            },
-            touchcancel: function (profile, item, e, src) {
-            },
-
-            swipe: function (profile, item, e, src) {
-            },
-            swipeleft: function (profile, item, e, src) {
-            },
-            swiperight: function (profile, item, e, src) {
-            },
-            swipeup: function (profile, item, e, src) {
-            },
-            swipedown: function (profile, item, e, src) {
-            },
-
-
-            press: function (profile, item, e, src) {
-            },
-            pressup: function (profile, item, e, src) {
             }
-
-
         },
         _prepareData: function (profile) {
             var d = arguments.callee.upper.call(this, profile), p = profile.properties, ns = this;
             if (p.cols) d._itemscls1 = profile.getClass('ITEMS', '-nowrap');
-
 
             ood.arr.each(d.items, function (item) {
                 var index = item.index;
@@ -906,12 +441,10 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                     index = ood.arr.indexOf(d.items, item);
                 }
                 profile.boxing()._autoColor(item, index, p);
-            })
-
+            });
 
             return d;
         },
-
 
         _prepareItem: function (profile, item, oitem, pid, index, len) {
             var p = profile.properties,
@@ -937,7 +470,6 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 item.flagText = p.flagText;
             }
 
-
             item.itemWidth = (!auto1 && (t = item.itemWidth)) ? profile.$forceu(t) : '';
             item.itemHeight = (!auto1 && (t = item.itemHeight)) ? profile.$forceu(t) : '';
             item.itemMargin = (t = item.itemMargin) ? profile.$forceu(t) : 0;
@@ -946,25 +478,21 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
             item.imgHeight = (!auto2 && (t = item.imgHeight)) ? profile.$forceu(t) : '';
             item._tabindex = p.tabindex;
 
-            if (item.fontColor) item._fontColor = "color:"+ item.fontColor ;
-            if (item.iconColor) item._iconColor = "color:" + item.iconColor ;
-            if (item.itemColor) item._iconColor = "color:" + item.itemColor ;
+            if (item.fontColor) item._fontColor = "color:" + item.fontColor;
+            if (item.iconColor) item._iconColor = "color:" + item.iconColor;
+            if (item.itemColor) item._iconColor = "color:" + item.itemColor;
             if (item.icon) item._icon = "background-image: url(" + item.icon + ")";
             if (item.position) item._position = "background-position:" + item.position;
-
             if (item.bgimg) item._bgimg = "background-image: url(/" + item.bgimg + ")";
-
             if (t = item.iconFontSize) item._fontSize = "font-size:" + t;
 
             item._imageClass = '';
             if (!item.iconFontCode && !item.imageClass) item._imageClass += 'ood-icon-loading';
-
             if (item.imageClass) {
                 item._imageClass += ' ' + item.imageClass;
             } else {
                 item._imageClass = ' icon1';
             }
-
 
             if (item.flagText || item.flagClass) item._flagStyle = 'display:block';
             if (!item.flagClass) item.flagClass = 'ood-uiflag-1';
@@ -986,26 +514,7 @@ ood.Class("ood.UI.Gallery", "ood.UI.List", {
                 (!rows && item.itemHeight ? ('height:' + item.itemHeight) : '');
             if (!auto2)
                 item._innerimgSize = (item.imgWidth ? ('width:' + item.imgWidth + ';') : '') + (!rows && item.imgHeight ? ('height:' + item.imgHeight) : '');
-        }
-        ,
-        RenderTrigger: function () {
-            var profile = this,
-                p = profile.properties;
-            if (p.backgroundColor) {
-                if (!p.autoItemColor){
-                    profile.getSubNode('ITEMS', true).css('background-color', p.backgroundColor);
-                }
-            }
-
-            this.boxing()._afterInsertItems(this);
-            
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().GalleryTrigger();
-            });
-        }
-        
+        },
 
     }
 });

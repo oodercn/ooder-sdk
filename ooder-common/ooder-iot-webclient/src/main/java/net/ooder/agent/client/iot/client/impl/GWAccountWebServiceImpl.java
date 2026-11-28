@@ -1,7 +1,7 @@
 package net.ooder.agent.client.iot.client.impl;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.agent.client.command.Command;
 import net.ooder.agent.client.command.CommandFactory;
 import net.ooder.agent.client.command.task.SersorReportCommandTask;
@@ -14,6 +14,7 @@ import net.ooder.agent.client.iot.enums.DeviceEventEnums;
 import net.ooder.agent.client.iot.json.device.GWUser;
 import net.ooder.agent.client.iot.json.device.Gateway;
 import net.ooder.agent.client.iot.json.device.GatewayErrorReport;
+import net.ooder.client.GetJDSClient;
 import  net.ooder.client.JDSSessionFactory;
 import net.ooder.cluster.ServerNode;
 import  net.ooder.common.ConfigCode;
@@ -277,7 +278,7 @@ public class GWAccountWebServiceImpl implements GWAccountWebService {
             JDSActionContext.getActionContext().getSession().clear();
 
             final JDSSessionFactory factory = new JDSSessionFactory(JDSActionContext.getActionContext());
-            JDSClientService client = (JDSClientService) JDSActionContext.getActionContext().Par("$JDSC");
+            JDSClientService client = (JDSClientService) JDSActionContext.getActionContext().Par(JDSClientService.class);
             if (client != null) {
                 client.disconnect();
             }

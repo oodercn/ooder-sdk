@@ -1,6 +1,6 @@
 package net.ooder.agent.client.command;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import  net.ooder.annotation.Enumstype;
 
 public enum CmdRule implements Enumstype {

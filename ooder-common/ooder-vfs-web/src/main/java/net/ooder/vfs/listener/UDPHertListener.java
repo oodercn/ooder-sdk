@@ -9,7 +9,6 @@ import  net.ooder.engine.event.EIServerEvent;
 import  net.ooder.server.JDSServer;
 
 @EsbBeanAnnotation(id = "UDPHertListener", name = "UDP客户端启动", expressionArr = "UDPHertListener()", flowType = EsbFlowType.listener, desc = "UDP客户端启动")
-
 public class UDPHertListener extends EIServerAdapter {
 
 

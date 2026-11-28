@@ -1,6 +1,6 @@
 package net.ooder.annotation.action;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.Enumstype;
 import net.ooder.annotation.CustomAction;
 import net.ooder.annotation.CustomCondition;
@@ -11,10 +11,10 @@ import net.ooder.annotation.event.*;
 import java.lang.annotation.Annotation;
 
 public enum CustomLoadClassAction implements ActionType, CustomAction, Enumstype {
-    tabShow("{args[1].euClassName}", "maincontent", "{args[1].id}"),
-    show2("{args[1].euClassName}", "maincontent", "main"),
-    IndexShow("{args[1].euClassName}", "maincontent", "main"),
-    GalleryShow("{args[1].euClassName}", "maincontent", "main"),
+    tabShow("{args[1].uiClassName}", "maincontent", "{args[1].id}"),
+    show2("{args[1].uiClassName}", "maincontent", "main"),
+    IndexShow("{args[1].uiClassName}", "maincontent", "main"),
+    GalleryShow("{args[1].uiClassName}", "maincontent", "main"),
     none("无");
 
     private String desc = "切换窗口";

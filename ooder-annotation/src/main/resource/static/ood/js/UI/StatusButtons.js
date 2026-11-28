@@ -11,180 +11,34 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
             itemWidth: '4em',
             width: '30em',
             value: 'a'
-        },
-
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // 移除所有主题类
-                root.removeClass('statusbuttons-dark statusbuttons-hc');
-
-                // 应用主题类名
-                if (theme === 'dark') {
-                    root.addClass('statusbuttons-dark');
-                } else if (theme === 'high-contrast') {
+        } else if (theme === 'high-contrast') {
                     root.addClass('statusbuttons-hc');
                 } else {
                     root.removeClass('statusbuttons-dark statusbuttons-hc');
                 }
-                
+
                 // 保存主题设置
                 localStorage.setItem('statusbuttons-theme', theme);
             });
-        },
-
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('statusbuttons-theme') || 'light';
-        },
+        }
 
         // 切换所有主题
-        toggleTheme: function() {
+        toggleTheme: function () {
             var current = this.getTheme();
-            var next = current === 'light' ? 'dark' : 
-                      current === 'dark' ? 'high-contrast' : 'light';
+            var next = current === 'light' ? 'dark' :
+                current === 'dark' ? 'high-contrast' : 'light';
             this.setTheme(next);
             return this;
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('statusbuttons-theme') || 'light';
-        },
+        });
+        });
 
-
-        StatusButtonsTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('statusbuttons-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    items = profile.getSubNode('ITEM', true),
-                    icons = profile.getSubNode('ICON', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('statusbuttons-mobile');
-                    
-                    // 移动端调整按钮大小
-                    items.css({
-                        'min-height': '2.2em',
-                        'font-size': '0.9em',
-                        'padding': '0.4em 0.6em'
-                    });
-                    
-                    // 移动端调整图标大小
-                    icons.css({
-                        'font-size': '1.1em'
-                    });
-                    
-                    // 移动端调整文字大小
-                    captions.css({
-                        'font-size': '0.9em'
-                    });
-                } else {
-                    root.removeClass('statusbuttons-mobile');
-                    
-                    // 恢复桌面样式
-                    items.css({
-                        'min-height': '',
-                        'font-size': '',
-                        'padding': ''
-                    });
-                    
-                    icons.css({
-                        'font-size': ''
-                    });
-                    
-                    captions.css({
-                        'font-size': ''
-                    });
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('statusbuttons-tiny');
-                    
-                    // 超小屏幕隐藏部分文字，只显示图标
-                    captions.each(function(caption) {
-                        var captionElement = ood(caption);
-                        var text = captionElement.text();
-                        if (text && text.length > 4) {
-                            captionElement.css('display', 'none');
-                        }
-                    });
-                } else {
-                    root.removeClass('statusbuttons-tiny');
-                    
-                    // 恢复文字显示
-                    captions.css('display', '');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    items = profile.getSubNode('ITEMS', true),
-                    icons = profile.getSubNode('ICON', true),
-                    captions = profile.getSubNode('CAPTION', true),
-                    flags = profile.getSubNode('FLAG', true),
-                    properties = profile.properties;
-
-                // 为容器添加ARIA属性
-                root.attr({
-                    'role': 'toolbar',
-                    'aria-label': '状态按钮工具栏',
-                    'aria-orientation': 'horizontal'
-                });
-                
                 // 为按钮项添加ARIA属性
-                items.each(function(item) {
+                items.each(function (item) {
                     var itemElement = ood(item),
-                        itemIndex = ood.arr.indexOf(items,item),
+                        itemIndex = ood.arr.indexOf(items, item),
                         itemData = profile.properties.items && profile.properties.items[itemIndex],
                         itemText = itemData && itemData.caption || '按钮';
-                    
+
                     if (itemElement.hasClass('ood-ui-btn')) {
                         itemElement.attr({
                             'role': 'button',
@@ -201,20 +55,20 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
                         });
                     }
                 });
-                
+
                 // 为图标添加ARIA属性
-                icons.each(function(icon) {
+                icons.each(function (icon) {
                     var iconElement = ood(icon);
                     iconElement.attr({
                         'aria-hidden': 'true'
                     });
                 });
-                
+
                 // 为标记添加ARIA属性
-                flags.each(function(flag) {
+                flags.each(function (flag) {
                     var flagElement = ood(flag),
                         flagText = flagElement.text();
-                    
+
                     if (flagText) {
                         flagElement.attr({
                             'role': 'status',
@@ -230,7 +84,8 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
         var t = this.getTemplate();
 
         t.className = '{_className}';
-        t.ITEMS.className = '{_bordertype {_align} }';
+        t.ITEMS.className = '{_bordertype }';
+        t.ITEMS.style = '{_align}';
         t.$submap = {
             items: {
                 ITEM: {
@@ -269,8 +124,9 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
         Appearances: {
             ITEMS: {
                 position: 'relative',
-                overflow: 'visible',
-                'text-align': 'center'
+                overflow: 'visible'
+                // ,
+                // 'text-align': 'center'
             },
             ITEM: {
                 'vertical-align': 'middle',
@@ -293,7 +149,7 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
                 'color': 'var(--ood-statusbtn-active-text)'
             },
             CAPTION: {
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 zoom: ood.browser.ie6 ? 1 : null,
                 'vertical-align': 'middle',
                 margin: "0 0.8em 0 0.3em",
@@ -310,23 +166,10 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
             }
         },
         DataModel: ({
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
+            }
                 }
             },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
-                }
-            },
-            
+
             expression: {
                 ini: '',
                 action: function () {
@@ -337,7 +180,15 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
             },
             iconColors: null,
             itemColors: null,
-            fontColors: null,
+            fontColors: {
+                ini: '',
+                type: "color",
+                caption: "字体颜色",
+                action: function (value) {
+                    this.getRoot().css('color', value);
+                }
+            },
+
             expression: {
                 ini: '',
                 action: function () {
@@ -365,7 +216,7 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
             tagCmds: null,
             height: 'auto',
             align: {
-                ini: "",
+                ini: "center",
                 listbox: ['', 'left', 'center', 'right'],
                 action: function (value) {
                     this.getSubNode('ITEMS', true).css('text-align', value);
@@ -423,6 +274,9 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
         _prepareData: function (profile) {
             var data = arguments.callee.upper.call(this, profile), t, v;
             var p = profile.properties, ns = this;
+            if (p.align) {
+                data._align = "text-align:" + p.align;
+            }
             ood.arr.each(data.items, function (item) {
                 if (!item.index) {
                     item.index = ood.arr.indexOf(data.items, item);
@@ -433,14 +287,11 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
         },
 
 
-
         _prepareItem: function (profile, item, oitem, pid, index, len) {
             var p = profile.properties, t,
                 type = item.type || p.itemType;
             item._tabindex = p.tabindex;
-            if (p.align) {
-                align = "text-align:" + p.align;
-            }
+
             profile.boxing()._autoColor(item, index, p);
 
             if (p.connected) item.itemMargin = "margin:" + (index === 0 ? "0" : "0 0 0 -1px");
@@ -466,14 +317,7 @@ ood.Class("ood.UI.StatusButtons", ["ood.UI.List"], {
 
 
         },
-        
-        RenderTrigger: function() {
-            // 现代化功能初始化
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().StatusButtonsTrigger();
-            });
-        }
+
     }
 });
 

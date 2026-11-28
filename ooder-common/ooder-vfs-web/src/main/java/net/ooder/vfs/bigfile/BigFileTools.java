@@ -1,6 +1,6 @@
 package net.ooder.vfs.bigfile;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import  net.ooder.common.JDSConstants;
 import  net.ooder.common.JDSException;
 import  net.ooder.common.logging.Log;

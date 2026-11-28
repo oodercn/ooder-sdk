@@ -6,11 +6,11 @@
 
     <groupId>net.ooder</groupId>
     <artifactId>ooder-sdk-parent</artifactId>
-    <version>3.0.3</version>
+    <version>5.0.0</version>
     <packaging>pom</packaging>
 
     <name>Ooder SDK Parent</name>
-    <description>Ooder SDK - Unified SDK for Agent Development, Common Utilities and Scene Engine</description>
+    <description>Ooder SDK 5.0.0 - Agent SDK, Scene Engine and Common Libraries</description>
     <url>https://github.com/oodercn/ooder-sdk</url>
 
     <organization>
@@ -44,36 +44,53 @@
         <url>https://github.com/oodercn/ooder-sdk</url>
         <connection>scm:git:https://github.com/oodercn/ooder-sdk.git</connection>
         <developerConnection>scm:git:https://github.com/oodercn/ooder-sdk.git</developerConnection>
-        <tag>v3.0.0</tag>
+        <tag>v5.0.0</tag>
     </scm>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
         <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
-        <maven.javadoc.skip>false</maven.javadoc.skip>
-        <maven.source.skip>false</maven.source.skip>
-        
-        <ooder.version>3.0.3</ooder.version>
-        <agent-sdk.version>3.0.3</agent-sdk.version>
-        <scene-engine.version>3.0.3</scene-engine.version>
-        <llm-sdk.version>3.0.3</llm-sdk.version>
-        <spring-boot.version>3.2.5</spring-boot.version>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <gpg.skip>true</gpg.skip>
+
+        <ooder.version>5.0.0</ooder.version>
+        <agent-sdk.version>5.0.0</agent-sdk.version>
+        <scene-engine.version>5.0.0</scene-engine.version>
+        <llm-sdk.version>5.0.0</llm-sdk.version>
+        <spring-boot.version>3.5.3</spring-boot.version>
         <lombok.version>1.18.36</lombok.version>
+        <jedis.version>4.4.6</jedis.version>
     </properties>
 
     <modules>
         <!-- 基础层 -->
         <module>ooder-api</module>
         <module>ooder-util</module>
-        
+
         <!-- 核心模块 -->
-        <module>agent-sdk</module>
         <module>ooder-annotation</module>
         <module>ooder-common</module>
+        <module>ooder-sc-sdk</module>
+        <module>ooder-domain-spi</module>
+        <module>ooder-a2a</module>
+        <module>ooder-lucene</module>
+
+        <!-- Agent SDK -->
+        <module>agent-sdk</module>
+
+        <!-- Scene Engine 与适配器 -->
+        <module>scene-spi</module>
+        <module>scene-bpm-contract</module>
         <module>scene-engine</module>
+        <module>scene-adapter-vfs</module>
+        <module>scene-adapter-lucene</module>
+        <module>scene-adapter-a2a</module>
+        <module>scene-adapter-org-msg</module>
+        <module>scene-adapter-workflow</module>
+        <module>scene-adapter-config-http</module>
     </modules>
 
     <dependencyManagement>
@@ -85,217 +102,224 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            
-            <!-- 基础层 -->
+
+            <dependency>
+                <groupId>redis.clients</groupId>
+                <artifactId>jedis</artifactId>
+                <version>${jedis.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-api</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-util</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
-            <dependency>
-                <groupId>net.ooder</groupId>
-                <artifactId>agent-sdk-core</artifactId>
-                <version>${agent-sdk.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>net.ooder</groupId>
-                <artifactId>skills-framework</artifactId>
-                <version>${agent-sdk.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>net.ooder</groupId>
-                <artifactId>llm-sdk-api</artifactId>
-                <version>${agent-sdk.version}</version>
-            </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-annotation</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
-                <artifactId>ooder-common-client</artifactId>
+                <artifactId>ooder-core</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-config</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-config-core</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-common-client</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-database</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-server</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-vfs-web</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-org-web</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>ooder-msg-web</artifactId>
                 <version>${ooder.version}</version>
             </dependency>
-            
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-index-web</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-iot-webclient</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-web-util</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-workflow</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-lucene</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-a2a</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-domain-spi</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-sc-spi</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-sc-client</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-sc-testkit</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>ooder-sc-spring-boot-starter</artifactId>
+                <version>${ooder.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>agent-sdk-core</artifactId>
+                <version>${agent-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>skills-framework</artifactId>
+                <version>${agent-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>llm-sdk</artifactId>
+                <version>${agent-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>context-spi</artifactId>
+                <version>${agent-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>skill-spi</artifactId>
+                <version>${agent-sdk.version}</version>
+            </dependency>
             <dependency>
                 <groupId>net.ooder</groupId>
                 <artifactId>scene-engine</artifactId>
                 <version>${scene-engine.version}</version>
             </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-spi</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-bpm-contract</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-vfs</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-lucene</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-a2a</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-org-msg</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-workflow</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.ooder</groupId>
+                <artifactId>scene-adapter-config-http</artifactId>
+                <version>${scene-engine.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
-    <repositories>
-        <repository>
-            <id>central</id>
-            <name>Maven Central Repository</name>
-            <url>https://repo.maven.apache.org/maven2/</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-    </repositories>
-
-    <pluginRepositories>
-        <pluginRepository>
-            <id>central</id>
-            <name>Maven Central Repository</name>
-            <url>https://repo.maven.apache.org/maven2/</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </pluginRepository>
-    </pluginRepositories>
-
-    <distributionManagement>
-        <!-- Maven Central 发布配置 -->
-        <repository>
-            <id>central</id>
-            <url>https://central.sonatype.com/api/v1/publisher/deployments/upload/</url>
-        </repository>
-        <snapshotRepository>
-            <id>central</id>
-            <url>https://central.sonatype.com/api/v1/publisher/deployments/upload/</url>
-        </snapshotRepository>
-    </distributionManagement>
-
     <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-                <configuration>
-                    <source>21</source>
-                    <target>21</target>
-                    <encoding>UTF-8</encoding>
-                    <release>21</release>
-                </configuration>
-            </plugin>
-            
-            <!-- Source Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-source-plugin</artifactId>
-                <version>3.3.1</version>
-                <configuration>
-                    <skipSource>${maven.source.skip}</skipSource>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>attach-sources</id>
-                        <goals>
-                            <goal>jar-no-fork</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            
-            <!-- Javadoc Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <version>3.6.3</version>
-                <configuration>
-                    <skip>${maven.javadoc.skip}</skip>
-                    <source>21</source>
-                    <additionalJOption>-Xdoclint:none</additionalJOption>
-                    <failOnError>false</failOnError>
-                    <charset>UTF-8</charset>
-                    <encoding>UTF-8</encoding>
-                    <docencoding>UTF-8</docencoding>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>attach-javadocs</id>
-                        <goals>
-                            <goal>jar</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            
-            <!-- Maven Central Publishing Plugin -->
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.4.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                    <tokenAuth>true</tokenAuth>
-                </configuration>
-            </plugin>
-            
-            <!-- GPG Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-gpg-plugin</artifactId>
-                <version>3.2.4</version>
-                <executions>
-                    <execution>
-                        <id>sign-artifacts</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>sign</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <release>${java.version}</release>
+                        <compilerArgs>
+                            <arg>-proc:full</arg>
+                        </compilerArgs>
+                        <encoding>UTF-8</encoding>
+                        <useIncrementalCompilation>false</useIncrementalCompilation>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
     </build>
 </project>

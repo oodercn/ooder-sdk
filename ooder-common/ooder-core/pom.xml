@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-common-all</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>ooder-core</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+    <name>ooder-core</name>
+
+    <!--
+      ★ P3(2026-10-15)：**底层内核模块**（收敛方案 §2.3 的 `ooder-core` 落点）。
+
+      <h3>为什么先建这个模块</h3>
+      P3 的目标是把 `ooder-common-client`（433 类 / 21 个顶层包 / 70 个包）拆为
+      「内核（core / esb / server）」+「领域模型」。但 common-client 是**全仓依赖图的根**，
+      贸然搬包会让根反过来依赖上层 ⇒ 循环。
+      唯一安全的推进方式是**按包级拓扑序、从零内部依赖的叶子包开始**，
+      逐批上移，且每批都保证：`ooder-core` 不反向依赖 `ooder-common-client`。
+
+      <h3>本批移入（均为 intDeps=0 的纯叶子包，实测只依赖 java.* 与 slf4j）</h3>
+        · net.ooder.common.md5   （3 文件；外部消费 66 处）
+        · net.ooder.thread       （3 文件；外部消费 14 处）
+      取证：自建包级依赖图（docs/j11-j25双基线并行管理与工程拆分方案-20261015.md §5.10），
+      在 common-client 的 70 个包中，仅这两个为「零内部依赖 + 非同名冲突包」。
+
+      <h3>依赖方向</h3>
+        ooder-core → （无任何 net.ooder 内部依赖）
+        ooder-common-client → ooder-core   （单向；因此既有消费方经 common-client 传递获得，零改动）
+    -->
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- 仅 MD5.java 使用；版本由 spring-boot-dependencies(2.7.18) 管理 -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+    </dependencies>
+</project>

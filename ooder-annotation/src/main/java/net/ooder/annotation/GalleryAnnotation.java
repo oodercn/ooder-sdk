@@ -21,7 +21,7 @@ public @interface GalleryAnnotation {
     String imageClass() default "";
 
     @NotNull
-    String iconFontSize() default "4.0em";
+    String iconFontSize() default "2.0em";
 
     @NotNull
     BorderType borderType() default BorderType.none;
@@ -41,17 +41,13 @@ public @interface GalleryAnnotation {
 
     String itemMargin() default "";
 
-    @NotNull
-    String itemWidth() default "8.0em";
+    String itemWidth() default "32";
 
-    @NotNull
-    String itemHeight() default "8.0em";
+    String itemHeight() default "32";
 
-    @NotNull
-    String imgWidth() default "260";
+    String imgWidth() default "16";
 
-    @NotNull
-    String imgHeight() default "180";
+    String imgHeight() default "16";
 
     int columns() default 0;
 
@@ -63,7 +59,6 @@ public @interface GalleryAnnotation {
 
     String flagStyle() default "";
 
-    @NotNull
     SelModeType selMode() default SelModeType.single;
 
     Class[] customService() default {};
@@ -74,7 +69,6 @@ public @interface GalleryAnnotation {
 
     TreeGridMenu[] bottombarMenu() default {};
 
-    @NotNull
     Class<? extends Enum> enumClass() default Enum.class;
 
     CustomGalleryEvent[] event() default {};

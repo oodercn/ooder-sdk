@@ -19,6 +19,8 @@ import net.ooder.common.ConfigCode;
 import net.ooder.common.JDSException;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.ooder.common.util.CaselessStringKeyHashMap;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.common.util.Constants;
@@ -81,6 +83,7 @@ public class OrgConfig implements Serializable {
     private Map<String, List<String>> serverPathMap = new HashMap<String, List<String>>();
 
     private static final Log logger = LogFactory.getLog(Constants.CONFIG_KEY, OrgConfig.class);
+    private static final Logger slfLog = LoggerFactory.getLogger(OrgConfig.class);
 
     public static OrgConfig getInstance() {
         return getInstance(OrgConstants.CONFIG_KEY);
@@ -127,7 +130,6 @@ public class OrgConfig implements Serializable {
             if (engineConfigFile.exists()) {
                 try {
                     configDoc = builder.build(engineConfigFile);
-                    // properties = new XMLProperties(engineConfigFile);
                 } catch (FileNotFoundException e) {
                     logger.error("Org OrgConfig [" + engineConfigFile.getAbsolutePath() + "] load err ");
                 } catch (JDOMException e) {
@@ -140,11 +142,13 @@ public class OrgConfig implements Serializable {
                 is = ClassUtility.loadResource(orgConfigXMLPath);
                 if (is != null) {
                     configDoc = builder.build(is);
-                } else {
-                    logger.error("Org OrgConfig [" + orgConfigXMLPath + "] NotFound ");
-                    throw new JDSException("Org OrgConfig [" + orgConfigXMLPath + "] NotFound ");
                 }
+            }
 
+            if (configDoc == null) {
+                logger.info("Org OrgConfig [" + orgConfigXMLPath + "] not found, using defaults");
+                initDefaults(configCode);
+                return;
             }
 
 
@@ -199,10 +203,10 @@ public class OrgConfig implements Serializable {
                     Query query = new Query();
 
                     List clauses = ee.getChildren("SqlClause");
-                    Map sqlClauses = new CaselessStringKeyHashMap();
+                    CaselessStringKeyHashMap sqlClauses = new CaselessStringKeyHashMap();
                     for (int j = 0; j < clauses.size(); j++) {
                         Element clause = (Element) clauses.get(j);
-                        Query.SqlClause sqlClause = query.new SqlClause();
+                        SqlClause sqlClause = new SqlClause();
                         sqlClause.setType(clause.getAttributeValue("type"));
                         String strMainClause = clause.getChildText("MainClause");
                         String topIds = clause.getChildText("topIds");
@@ -237,10 +241,10 @@ public class OrgConfig implements Serializable {
                             continue;
                         }
 
-                        Map map = new CaselessStringKeyHashMap();
+                        CaselessStringKeyHashMap map = new CaselessStringKeyHashMap();
                         for (int k = 0; k < columnMappings.size(); k++) {
                             Element mapping = (Element) columnMappings.get(k);
-                            Query.ColumnMapping colMapping = query.new ColumnMapping();
+                            ColumnMapping colMapping = new ColumnMapping();
                             String property = mapping.getAttributeValue("property");
                             colMapping.setProperty(property);
                             String columnAlias = mapping.getAttributeValue("columnAlias");
@@ -281,131 +285,67 @@ public class OrgConfig implements Serializable {
     }
 
     public boolean isSupportPersonRole() {
-        Object o = supportsMap.get("supportPersonRole");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonRole");
     }
 
     public boolean isSupportOrgRole() {
-        Object o = supportsMap.get("supportOrgRole");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportOrgRole");
     }
 
     public boolean isSupportOrgModule() {
-        Object o = supportsMap.get("supportOrgModule");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportOrgModule");
     }
 
     public boolean isSupportOrgApp() {
-        Object o = supportsMap.get("supportOrgApp");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportOrgApp");
     }
 
     public boolean isSupportOrgLevel() {
-        Object o = supportsMap.get("supportOrgLevel");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportOrgLevel");
     }
 
     public boolean isSupportPersonLevel() {
-        Object o = supportsMap.get("supportPersonLevel");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonLevel");
     }
 
     public boolean isSupportPersonDuty() {
-        Object o = supportsMap.get("supportPersonDuty");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonDuty");
     }
 
     public boolean isSupportPersonPosition() {
-        Object o = supportsMap.get("supportPersonPosition");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonPosition");
     }
 
     public boolean isSupportPersonGroup() {
-        Object o = supportsMap.get("supportPersonGroup");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonGroup");
     }
 
     public boolean isSupportPersonPrivateGroup() {
-        Object o = supportsMap.get("supportPersonPrivateGroup");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonPrivateGroup");
     }
 
     public boolean isSupportModuleProperty() {
-        Object o = supportsMap.get("supportModelProperty");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportModelProperty");
     }
 
     public boolean isSupportPersonModuleProperty() {
-        Object o = supportsMap.get("supportPersonModelProperty");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonModelProperty");
     }
 
     public boolean isSupportDeskTopProperty() {
-        Object o = supportsMap.get("supportDeskTopProperty");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportDeskTopProperty");
     }
 
     public boolean isSupportPersonMsg() {
-        Object o = supportsMap.get("supportPersonMsg");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportPersonMsg");
     }
 
     public boolean isSupportModule() {
-        Object o = supportsMap.get("supportModule");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportModule");
     }
 
     public boolean isSupportApp() {
-        Object o = supportsMap.get("supportApp");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportApp");
     }
 
     public boolean isSelfOrgOnly() {
@@ -417,27 +357,61 @@ public class OrgConfig implements Serializable {
     }
 
     public boolean isSupportSSO() {
-        Object o = supportsMap.get("supportSSO");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportSSO");
     }
 
     public boolean isSupportVFS() {
-        Object o = supportsMap.get("supportVFS");
-        if (o != null && o.toString().equalsIgnoreCase("true")) {
-            return true;
-        }
-        return false;
+        return isSupport("supportVFS");
     }
 
     public boolean isSupports(String name) {
+        return isSupport(name);
+    }
+
+    private boolean isSupport(String name) {
         Object o = supportsMap.get(name);
         if (o != null && o.toString().equalsIgnoreCase("true")) {
             return true;
         }
+        if (supportsMap.isEmpty()) {
+            return isSupportFromSPI(name);
+        }
         return false;
+    }
+
+    private boolean isSupportFromSPI(String name) {
+        try {
+            Class<?> holderClass = Class.forName("net.ooder.skills.capability.DriverRegistryHolder");
+            Object registry = holderClass.getMethod("getRegistry").invoke(null);
+            if (registry == null) return false;
+            Class<?> addressClass = Class.forName("net.ooder.skills.capability.CapabilityAddress");
+            Object orgLocal = addressClass.getField("ORG_LOCAL").get(null);
+            java.lang.reflect.Method isRegistered = registry.getClass().getMethod("isRegistered", addressClass);
+            if (!(Boolean) isRegistered.invoke(registry, orgLocal)) return false;
+            java.lang.reflect.Method getDriver = registry.getClass().getMethod("getDriver", addressClass);
+            Object driver = getDriver.invoke(registry, orgLocal);
+            java.lang.reflect.Method execute = driver.getClass().getMethod("execute",
+                    String.class, java.util.Map.class,
+                    Class.forName("net.ooder.skills.capability.AtomicCapability$ContextReference"));
+            java.util.Map<String, Object> params = java.util.Collections.singletonMap("capabilityName", name);
+            Object result = execute.invoke(driver, "isCapabilityEnabled", params, null);
+            java.lang.reflect.Method isSuccess = result.getClass().getMethod("isSuccess");
+            java.lang.reflect.Method getData = result.getClass().getMethod("getData");
+            return (Boolean) isSuccess.invoke(result) && Boolean.TRUE.equals(getData.invoke(result));
+        } catch (ClassNotFoundException e) {
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static Object getDriverRegistry() {
+        try {
+            Class<?> holderClass = Class.forName("net.ooder.skills.capability.DriverRegistryHolder");
+            return holderClass.getMethod("getRegistry").invoke(null);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public boolean isPermits(String name) {
@@ -598,8 +572,27 @@ public class OrgConfig implements Serializable {
         return fileAdapterMap;
     }
 
+    private void initDefaults(ConfigCode configCode) {
+        this.configCode = configCode;
+        String[] supportKeys = {
+            "supportPersonRole", "supportOrgRole", "supportOrgModule", "supportOrgApp",
+            "supportOrgLevel", "supportPersonLevel", "supportPersonDuty", "supportPersonPosition",
+            "supportPersonGroup", "supportPersonPrivateGroup", "supportModelProperty",
+            "supportPersonModelProperty", "supportDeskTopProperty", "supportPersonMsg",
+            "supportModule", "supportApp", "supportPerson", "supportPersonOrg",
+            "supportSSO", "supportVFS"
+        };
+        for (String key : supportKeys) {
+            supportsMap.put(key, "true");
+        }
+        permissionsMap.put("selfOrgOnly", "false");
+        fileAdapterMap.put("serverURL", "/data/vfs");
+        fileAdapterMap.put("systemCode", configCode != null ? configCode.getType() : "org");
+        msgAdapterMap.put("systemCode", configCode != null ? configCode.getType() : "org");
+    }
+
     public static void main(String[] args) {
-        System.out.println(getInstance(null).isSupportPersonRole());
-        System.out.println(getInstance(null).getQuery("Person").getSqlClause("BASIC").getMainClause());
+        slfLog.info("{}", getInstance(null).isSupportPersonRole());
+        slfLog.info("{}", getInstance(null).getQuery("Person").getSqlClause("BASIC").getMainClause());
     }
 }

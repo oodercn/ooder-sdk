@@ -14,9 +14,9 @@
  */
 package net.ooder.web.invocation;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.JDSException;
 import net.ooder.common.logging.Log;
@@ -182,7 +182,7 @@ public class RemoteListResultModel<T extends Collection> extends ListResultModel
     public T get(long timeout, TimeUnit unit) throws JDSException {
         try {
 
-            Content content = future.get();
+            Content content = future.get(timeout, unit);
             if (InputStream.class.isAssignableFrom(iClass) && content.getType().getMimeType().toString().equals(ContentType.APPLICATION_OCTET_STREAM.toString())) {
                 return (T) content.asStream();
             } else {
@@ -194,21 +194,24 @@ public class RemoteListResultModel<T extends Collection> extends ListResultModel
         } catch (ExecutionException e) {
             if (e instanceof JDSException) {
                 throw (JDSException) e;
-            } else {
-                throw new JDSException("服务器异常", JDSException.HTTPERROR);
             }
-
+            throw wrapServerError(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            future.cancel(true);
+            throw new JDSException("服务器超时(" + timeout + " " + unit + ")", JDSException.HTTPERROR);
         }
 
     }
 
+    private static final long DEFAULT_TIMEOUT_MS = 90000;
+
     public T get() throws JDSException {
         try {
-            Content content = future.get();
+            Content content = future.get(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
             if (InputStream.class.isAssignableFrom(iClass) && content.getType().getMimeType().toString().equals(ContentType.APPLICATION_OCTET_STREAM.toString())) {
                 return (T) content.asStream();
             } else {
-                String modelStr = future.get().asString();
+                String modelStr = content.asString();
                 return getResultModel(modelStr).getData();
             }
         } catch (InterruptedException e) {
@@ -217,8 +220,32 @@ public class RemoteListResultModel<T extends Collection> extends ListResultModel
             if (e instanceof JDSException) {
                 throw (JDSException) e;
             }
-            throw new JDSException("服务器异常", JDSException.HTTPERROR);
+            throw wrapServerError(e);
+        } catch (java.util.concurrent.TimeoutException e) {
+            future.cancel(true);
+            throw new JDSException("服务器超时(" + DEFAULT_TIMEOUT_MS + "ms)", JDSException.HTTPERROR);
         }
+    }
+
+    /**
+     * ★ 修复(2026-09-11): 保留远端失败的原始 cause，替代此前无 cause 的裸 "服务器异常"。
+     *
+     * <p>底层 HTTP 调用失败（远端 500 且 body 为
+     * {@code {"requestStatus":-1,"message":"服务器异常"}}、nginx 502 Bad Gateway、连接超时/拒绝等）
+     * 此前一律被替换为不带 cause 的 {@code JDSException("服务器异常")}，真实状态码与异常类型全部丢失，
+     * 使得远端 BPM/VFS 的间歇性故障无法定位。</p>
+     */
+    private static JDSException wrapServerError(ExecutionException e) {
+        Throwable cause = e.getCause();
+        if (cause instanceof JDSException) {
+            return (JDSException) cause;
+        }
+        String detail = "";
+        if (cause != null) {
+            detail = ": " + cause.getClass().getSimpleName()
+                    + (cause.getMessage() != null ? " " + cause.getMessage() : "");
+        }
+        return new JDSException("服务器异常" + detail, cause, JDSException.HTTPERROR);
     }
 
 
@@ -253,18 +280,23 @@ public class RemoteListResultModel<T extends Collection> extends ListResultModel
                 this.dataObj = (JSONArray) data;
                 jsonClass = JSONGenUtil.fillSetMethod(iClass);
                 if (!jsonClass.equals(iClass)) {
-                    List josnobj = JSONArray.parseArray(jsonObj.getString("data"), jsonClass);
+                    List dataJson = JSONArray.parseArray(jsonObj.getString("data"), jsonClass);
                     List rmObj = new ArrayList();
-                    for (Object json : josnobj) {
-                        Object proxyObj = null;
-                        if (json != null) {
-                            proxyObj = Enhancer.create(Object.class/* superClass */,
-                                    new Class[]{iClass, jsonClass} /* interface to implement */,
-                                    new JSONGenSetInvocationHandler(json)/* callbackMethod to proxy real call */
-                            );
-                        }
-                        rmObj.add(proxyObj);
+
+                    if (dataJson != null && dataJson.isEmpty()) {
                         obj = (T) rmObj;
+                    } else {
+                        for (Object json : dataJson) {
+                            Object proxyObj = null;
+                            if (json != null) {
+                                proxyObj = Enhancer.create(Object.class/* superClass */,
+                                        new Class[]{iClass, jsonClass} /* interface to implement */,
+                                        new JSONGenSetInvocationHandler(json)/* callbackMethod to proxy real call */
+                                );
+                            }
+                            rmObj.add(proxyObj);
+                            obj = (T) rmObj;
+                        }
                     }
 
                 } else {

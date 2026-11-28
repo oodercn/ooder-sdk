@@ -39,7 +39,7 @@ public enum RawDataEnums implements Enums, IRawData {
     public Integer labelborderdashlen;
     public Integer labelborderdashgap;
     public String labellink;
-    public String euClassName;
+    public String uiClassName;
     public String bindClassName;
 
     RawDataEnums(String label, String value) {
@@ -91,11 +91,11 @@ public enum RawDataEnums implements Enums, IRawData {
     }
 
     public String getUiClassName() {
-        return euClassName;
+        return uiClassName;
     }
 
-    public void setUiClassName(String euClassName) {
-        this.euClassName = euClassName;
+    public void setUiClassName(String uiClassName) {
+        this.uiClassName = uiClassName;
     }
 
     public String getLabel() {

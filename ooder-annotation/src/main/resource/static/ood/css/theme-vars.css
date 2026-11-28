@@ -1,256 +1,936 @@
-/* Ooder系统主题变量定义主文件 */
-/* 系统默认主题变量 */
+/* Ooder 系统主题变量定义主文件 */
+/* 版本: v2.1 - 与 appearance 主题文件对齐，消除冲突 */
+/* 
+ * 变量层级:
+ * 1. appearance/*/theme.css 定义基础变量（--ood-primary, --ood-bg-primary 等）
+ * 2. 本文件定义组件级变量映射（--input-*, --checkbox-*, --ood-treegrid-* 等）
+ * 3. [data-theme] 选择器仅覆盖组件级变量的暗黑/高对比度差异
+ */
+
 :root {
-    /* 基础背景色 */
+    /* === 基础变量默认值（与 light/theme.css 保持一致） === */
     --ood-bg: #ffffff;
-    --ood-bg-light: #f8f9fa;
-    --ood-bg-lighter: #e9ecef;
+    --ood-bg-light: #f5f5f5;
+    --ood-bg-lighter: #e6e6e6;
+    --ood-bg-alt: #f8f9fa;           /* ★ 交替背景（BPMView 属性面板/列表条纹用），2026-07-30 补 */
     --ood-bg-input: #ffffff;
     --ood-bg-hover: #f0f0f0;
-    --ood-bg-active: #e0e0e0;
-    
-    /* 边框颜色 */
-    --ood-border: #ced4da;
-    --ood-border-light: #dee2e6;
-    --ood-border-focus: #80bdff;
-    
-    /* 文本颜色 */
-    --ood-text: #212529;
-    --ood-text-light: #495057;
-    --ood-text-muted: #6c757d;
-    --ood-text-disabled: #adb5bd;
-    
-    /* 功能颜色 */
-    --ood-primary: #007bff;
-    --ood-primary-hover: #0056b3;
-    --ood-primary-active: #004085;
-    --ood-success: #28a745;
-    --ood-warning: #ffc107;
-    --ood-error: #dc3545;
-    --ood-info: #17a2b8;
-    
-    /* 阴影 */
+    --ood-bg-active: #e6e6e6;
+
+    --ood-border: #e0e0e0;
+    --ood-border-light: #eeeeee;
+    --ood-border-focus: #0078d4;
+
+    --ood-text: #1a1a1a;
+    --ood-text-light: #505050;
+    --ood-text-muted: #707070;
+    --ood-text-disabled: #a0a0a0;
+
+    --ood-primary: #0078d4;
+    --ood-primary-hover: #106ebe;
+    --ood-primary-active: #005a9e;
+    --ood-primary-light: #4fc3f7;
+    --ood-success: #107c10;
+    --ood-warning: #d83b01;
+    --ood-error: #e81123;
+    --ood-info: #0078d4;
+
+    /* === UI 通用状态颜色 === */
+    --ood-badge-bg: #eb6e1a;
+    --ood-badge-text: #ffffff;
+    --ood-bg-invalid: #FFEBCD;
+    --ood-color-required: #ff0000;
+    --ood-bg-alert: #ff6600;
+
+    /* === UI 阴影值 === */
+    --ood-ui-shadow-input: inset 2px 2px 2px #EEEEEE;
+    --ood-ui-shadow-outer: 2px 2px 4px #CCC;
+    --ood-ui-shadow-side: 1px 0 1px #CCC;
+    --ood-ui-shadow-bottom: 0 1px 1px #CCC;
+
     --ood-shadow: rgba(0, 0, 0, 0.1);
     --ood-shadow-light: rgba(0, 0, 0, 0.05);
-    
-    /* 圆角 */
-    --ood-radius-sm: 0.25rem;
-    --ood-radius-md: 0.375rem;
-    --ood-radius-lg: 0.5rem;
-    
-    /* 间距 */
+    --ood-shadow-md: rgba(0, 0, 0, 0.1);
+    --ood-shadow-lg: rgba(0, 0, 0, 0.1);
+    --ood-shadow-focus: rgba(0, 120, 212, 0.2);
+
+    --ood-radius-sm: 4px;
+    --ood-radius-md: 6px;
+    --ood-radius-lg: 8px;
+    --ood-radius-xl: 12px;
+
     --ood-spacing-xs: 0.25rem;
     --ood-spacing-sm: 0.5rem;
     --ood-spacing-md: 1rem;
     --ood-spacing-lg: 1.5rem;
     --ood-spacing-xl: 2rem;
 
-    /* Input组件基础变量 */
-    --input-bg: var(--ood-bg-input);
-    --input-bg-input: var(--ood-bg-input);
-    --input-border: var(--ood-border);
-    --input-border-light: var(--ood-border-light);
-    --input-text: var(--ood-text);
-    --input-primary: var(--ood-primary);
-    --input-error: var(--ood-error);
+    --ood-transition-fast: 0.15s ease;
+    --ood-transition-normal: 0.25s ease;
+    --ood-transition-slow: 0.35s ease;
+
+    --ood-font-size-xs: 0.75rem;
+    --ood-font-size-sm: 0.875rem;
+    --ood-font-size-base: 1rem;
+    --ood-font-size-md: 1rem;
+    --ood-font-size-lg: 1.125rem;
+    --ood-font-size-xl: 1.25rem;
+    --ood-font-size-2xl: 1.5rem;
+
+    /* === 灰色色阶（light模式，与 light/theme.css 一致） === */
+    --ood-gray-50: #f8fafc;
+    --ood-gray-100: #f0f0f0;
+    --ood-gray-200: #e6e6e6;
+    --ood-gray-300: #d0d0d0;
+    --ood-gray-400: #a0a0a0;
+    --ood-gray-500: #707070;
+    --ood-gray-600: #505050;
+    --ood-gray-700: #333333;
+    --ood-gray-800: #1a1a1a;
+    --ood-gray-900: #0a0a0a;
+
+    /* === 兼容性别名（dark/theme.css 组件样式引用） === */
+    --ood-text-primary: var(--ood-gray-800);
+    --ood-text-secondary: var(--ood-gray-600);
+    --ood-text-on-primary: #ffffff;
+    --ood-text-inverse: #ffffff;
+
+    /* === SVG 组件 === */
+    --ood-svg-stroke: #004A7F;
+    --ood-svg-fill: #ffffff;
+    --ood-svg-stroke-width: 1;
+    --ood-svg-text: #000000;
+    --ood-svg-connector-bg: #ffffff;
+    --ood-svg-connector-stroke-width: 4;
+    --ood-svg-handler-fill: #ffffff;
+    --ood-svg-handler-stroke: #000000;
+    --ood-svg-handler-radius: 5;
+    --ood-svg-handler-active-fill: #bf5600;
+    --ood-svg-handler-active-stroke: #bf5600;
+    --ood-svg-shadow-color: #666;
+    --ood-svg-selection-stroke: #0000FF;
+    --ood-svg-magnetic-fill: #bf5600;
+    --ood-svg-magnetic-stroke: #bf5600;
+    --ood-svg-disabled-opacity: 0.5;
+    --ood-svg-hover-stroke: var(--ood-primary);
+    --ood-svg-focus-ring-color: var(--ood-primary);
+    --ood-svg-focus-ring-width: 2;
+
+    --ood-bg-primary: var(--ood-bg);
+    --ood-bg-secondary: var(--ood-bg-light);
+    --ood-bg-card: var(--ood-bg-light);
+    --ood-bg-surface: var(--ood-bg-lighter);
+
+    --ood-border-color: var(--ood-border);
+    --ood-border-color-light: var(--ood-border-light);
+
+    --ood-primary-rgb: 0, 120, 212;
+    --ood-bg-rgb: 255, 255, 255;
+    --ood-bg-hover-rgb: 240, 240, 240;
+
+    --ood-bg-disabled: var(--ood-bg-light);
+    --ood-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    --ood-hc-color: var(--ood-primary);
+
+    --ood-primary-light: #4fc3f7;
+    --ood-primary-dark: #005a9e;
+    --ood-text-heading: var(--ood-text);
+    --ood-bg-header: var(--ood-bg-light);
+    --ood-icon-color: var(--ood-text-muted);
+    --ood-icon-hover: var(--ood-primary);
+
+    /* === TitleBlock 组件 === */
+    --ood-title-text: var(--ood-text-heading);
+    --ood-title-more-bg: var(--ood-bg-light);
+
+    /* === Tabs 标题栏 === */
+    --ood-tabs-caption-color: var(--ood-text-heading);
+    --ood-tabs-caption-active-color: var(--ood-primary);
+    --ood-tabs-caption-font-weight: 500;
+    --ood-tabs-caption-active-font-weight: 600;
+    --ood-tabs-header-bg: var(--ood-bg-header);
+    --ood-tabs-header-border: var(--ood-border);
+
+    /* === List 标题栏 === */
+    --ood-list-caption-color: var(--ood-text);
+    --ood-list-header-bg: var(--ood-bg-header);
+    --ood-list-header-border: var(--ood-border);
+    --ood-list-header-caption-color: var(--ood-text-heading);
+    --ood-list-header-caption-font-weight: 500;
+    --ood-list-header-caption-active-font-weight: 600;
+
+    --ood-shadow-sm: var(--ood-shadow);
+    --ood-shadow-inner: inset 0 2px 4px var(--ood-shadow);
+
+    --ood-status-on: var(--ood-success);
+    --ood-status-off: var(--ood-text-muted);
+    --ood-status-neutral: var(--ood-info);
+    --ood-status-alarm: var(--ood-error);
+    --ood-accent: var(--ood-warning);
+
+    --ood-dark-image-filter: none;
+    --ood-dark-text: var(--ood-text);
+    --ood-dark-text-inverse: #ffffff;
+    --ood-dark-text-on-primary: #ffffff;
+    --ood-dark-icon-color: var(--ood-icon-color);
+    --ood-dark-text-secondary: var(--ood-text-light);
+    --ood-dark-text-disabled: var(--ood-text-disabled);
+    --ood-dark-bg: var(--ood-bg);
+    --ood-dark-bg-secondary: var(--ood-bg-light);
+    --ood-dark-bg-card: var(--ood-bg-light);
+    --ood-dark-bg-light: var(--ood-bg-light);
+    --ood-dark-bg-lighter: var(--ood-bg-lighter);
+    --ood-dark-bg-hover: var(--ood-bg-hover);
+
+    --dark-text: var(--ood-text);
+    --dark-text-light: var(--ood-text-light);
+    --dark-text-muted: var(--ood-text-muted);
+    --dark-text-disabled: var(--ood-text-disabled);
+    --dark-text-inverse: #ffffff;
+    --dark-text-on-primary: #ffffff;
+    --dark-text-secondary: var(--ood-text-light);
+
+    --dark-bg: var(--ood-bg);
+    --dark-bg-secondary: var(--ood-bg-light);
+    --dark-bg-card: var(--ood-bg-light);
+    --dark-bg-light: var(--ood-bg-light);
+    --dark-bg-lighter: var(--ood-bg-lighter);
+    --dark-bg-hover: var(--ood-bg-hover);
+    --dark-bg-active: var(--ood-bg-active);
+    --dark-bg-input: var(--ood-bg-input);
+
+    --dark-border: var(--ood-border);
+    --dark-border-light: var(--ood-border-light);
+    --dark-border-focus: var(--ood-border-focus);
+
+    --dark-primary: var(--ood-primary);
+    --dark-primary-hover: var(--ood-primary-hover);
+    --dark-primary-active: var(--ood-primary-active);
+    --dark-success: var(--ood-success);
+    --dark-warning: var(--ood-warning);
+    --dark-error: var(--ood-error);
+    --dark-info: var(--ood-info);
+
+    --dark-icon-color: var(--ood-icon-color);
+    --dark-shadow: var(--ood-shadow);
+    --dark-shadow-light: var(--ood-shadow-light);
+
+    --dark-opacity-light: 0.1;
+    --dark-opacity-medium: 0.2;
+    --dark-opacity-heavy: 0.3;
+
+    --primary-color: var(--ood-bg);
+    --primary-hover: var(--ood-bg-light);
+    --primary-active: var(--ood-primary-active);
+    --secondary-color: var(--ood-bg-light);
+    --success-color: var(--ood-success);
+    --warning-color: var(--ood-warning);
+    --error-color: var(--ood-error);
+    --info-color: var(--ood-primary);
+
+    --text-primary: var(--ood-text);
+    --text-secondary: var(--ood-text-light);
+    --text-muted: var(--ood-text-muted);
+    --text-input: var(--ood-text-muted);
+    --text-input-readonly: var(--ood-text-light);
+
+    --bg-primary: var(--ood-bg);
+    --bg-secondary: var(--ood-bg-light);
+    --bg-tertiary: var(--ood-bg-hover);
+    --bg-surface: var(--ood-bg);
+    --bg-input: var(--ood-bg-input);
+
+    --border-color: var(--ood-border);
+    --border-light: var(--ood-border-light);
+
+    --shadow-sm: var(--ood-shadow);
+    --shadow-md: var(--ood-shadow-md);
+    --shadow-lg: var(--ood-shadow-lg);
+    --shadow-inner: var(--ood-shadow-inner);
+
+    --radius-sm: var(--ood-radius-sm);
+    --radius-md: var(--ood-radius-md);
+    --radius-lg: var(--ood-radius-lg);
+    --radius-xl: var(--ood-radius-xl);
+
+    --spacing-xs: var(--ood-spacing-xs);
+    --spacing-sm: var(--ood-spacing-sm);
+    --spacing-md: var(--ood-spacing-md);
+    --spacing-lg: var(--ood-spacing-lg);
+    --spacing-xl: var(--ood-spacing-xl);
+
+    --transition-fast: var(--ood-transition-fast);
+    --transition-normal: var(--ood-transition-normal);
+    --transition-slow: var(--ood-transition-slow);
+
+    --component-responsive-breakpoint: 600px;
+    --component-sm-responsive-breakpoint: 400px;
+    --component-vertical-item-radius: var(--ood-radius-md);
+    --component-vertical-item-margin: 4px 0;
+    --component-sm-font-size: 0.9em;
+    --component-dark-item-bg: var(--ood-bg-light);
+    --component-dark-item-color: var(--ood-text);
+    --component-dark-item-border: 1px solid var(--ood-border);
+    --component-dark-panel-bg: var(--ood-bg-light);
+    --component-dark-panel-color: var(--ood-text);
+
+    /* === ToolBar 组件 === */
+    --ood-toolbar-bg: var(--ood-bg);
+    --ood-toolbar-border: 1px solid var(--ood-border);
+    --ood-toolbar-border-width: 1px;
+    --ood-toolbar-border-color: var(--ood-border);
+    --ood-toolbar-border-radius: var(--ood-radius-sm);
+    --ood-toolbar-text: var(--ood-text);
+    --ood-toolbar-text-hover: var(--ood-text);
+    --ood-toolbar-text-active: var(--ood-text);
+    --ood-toolbar-font-size: var(--ood-font-size-sm);
+    --ood-toolbar-font-weight: 400;
+    --ood-toolbar-item-height: 2em;
+    --ood-toolbar-item-padding: 0.25em 0.5em;
+    --ood-toolbar-item-gap: 0.25em;
+    --ood-toolbar-item-hover: var(--ood-bg-hover);
+    --ood-toolbar-item-active: var(--ood-bg-active);
+    --ood-toolbar-item-checked-bg: var(--ood-primary);
+    --ood-toolbar-item-checked-text: var(--ood-bg);
+    --ood-toolbar-icon-color: var(--ood-text-muted);
+    --ood-toolbar-icon-size: 1.2em;
+    --ood-toolbar-group-bg: var(--ood-bg-light);
+    --ood-toolbar-group-border: 1px solid var(--ood-border);
+    --ood-toolbar-group-gap: 0.25em;
+    --ood-toolbar-group-padding: 0.15em;
+    --ood-toolbar-shadow: var(--ood-shadow-light);
+    --ood-toolbar-transition: var(--ood-transition-fast);
+    --ood-toolbar-padding: var(--ood-spacing-xs) var(--ood-spacing-sm);
+    --ood-toolbar-separator-color: var(--ood-border-light);
+    --ood-toolbar-separator-width: 1px;
+    --ood-toolbar-separator-margin: 0.25em 0.5em;
+
+    /* === Input 组件 === */
+    --ood-input-bg: var(--ood-bg-input);
+    --ood-input-border: var(--ood-border);
+    --ood-input-border-focus: var(--ood-border-focus);
+    --ood-input-text: var(--ood-text);
+    --ood-input-primary: var(--ood-primary);
+    --ood-input-error: var(--ood-error);
     
-    /* CheckBox组件基础变量 */
-    --checkbox-mark-bg: var(--ood-bg-input);
-    --checkbox-mark-border: var(--ood-border);
-    --checkbox-mark-color: var(--ood-primary);
-    --checkbox-caption-color: var(--ood-text);
+    /* === 消息气泡组件 === */
+    --ood-message-bubble-bg: var(--ood-bg-light);
+    --ood-message-bubble-text: var(--ood-text);
+    --ood-message-bubble-border: var(--ood-border);
+    --ood-message-bubble-shadow: var(--ood-shadow-sm);
     
-    /* RadioBox组件基础变量 */
-    --radiobox-mark-bg: var(--ood-bg-input);
-    --radiobox-mark-color: var(--ood-primary);
-    --radiobox-caption-color: var(--ood-text);
-    
-    /* ProgressBar组件基础变量 */
-    --progressbar-bg: var(--ood-bg-input);
-    --progressbar-border: var(--ood-border);
-    --progressbar-fill-bg: var(--ood-primary);
-    --progressbar-fill-shadow: 0 0 4px rgba(0, 120, 212, 0.3);
-    --progressbar-text: var(--ood-text);
-    
-    /* Slider组件基础变量 */
-    --slider-ruler-bg: var(--ood-bg-secondary);
-    --slider-ruler-border: var(--ood-border);
-    --slider-bg: var(--ood-primary-gradient);
-    --slider-indicator-bg: var(--ood-bg);
-    --slider-indicator-border: var(--ood-primary);
-    --slider-text: var(--ood-text);
-    
-    /* Panel组件基础变量 */
-    --panel-bg: var(--ood-bg);
-    --panel-bg-header: var(--ood-bg-light);
-    --panel-border: var(--ood-border);
-    --panel-text: var(--ood-text);
-    --panel-text-heading: var(--ood-text);
-    --panel-shadow: var(--ood-shadow);
-    --panel-radius: var(--ood-radius-lg);
-    --panel-spacing: var(--ood-spacing-md);
+    /* === 画布网格组件 === */
+    --ood-canvas-grid-point: var(--ood-border);
+    --ood-canvas-grid-line: var(--ood-border-light);
+    --ood-canvas-bg: var(--ood-bg);
+
+    /* === CheckBox 组件 === */
+    --ood-checkbox-mark-color: var(--ood-text);
+    --ood-checkbox-mark-bg: transparent;
+    --ood-checkbox-mark-border: var(--ood-border);
+    --ood-checkbox-caption-color: var(--ood-text);
+    --ood-checkbox-focus-shadow: 0 0 0 2px rgba(0, 120, 212, 0.3);
+    --ood-checkbox-checked-color: var(--ood-primary);
+    --ood-checkbox-disabled-color: var(--ood-text-disabled);
+
+    /* === RadioBox 组件 === */
+    --ood-radiobox-mark-color: var(--ood-text);
+    --ood-radiobox-mark-bg: transparent;
+    --ood-radiobox-mark-border: var(--ood-border);
+    --ood-radiobox-caption-color: var(--ood-text);
+    --ood-radiobox-focus-shadow: 0 0 0 2px rgba(0, 120, 212, 0.3);
+    --ood-radiobox-checked-color: var(--ood-primary);
+    --ood-radiobox-disabled-color: var(--ood-text-disabled);
+
+    /* === ProgressBar 组件 === */
+    --ood-progressbar-bg: var(--ood-bg-input);
+    --ood-progressbar-border: var(--ood-border);
+    --ood-progressbar-fill-bg: var(--ood-primary);
+    --ood-progressbar-fill-shadow: 0 0 4px rgba(0, 120, 212, 0.3);
+    --ood-progressbar-text: var(--ood-text);
+
+    /* === Slider 组件 === */
+    --ood-slider-ruler-bg: var(--ood-bg-light);
+    --ood-slider-ruler-border: var(--ood-border);
+    --ood-slider-indicator-bg: var(--ood-bg);
+    --ood-slider-indicator-border: var(--ood-primary);
+    --ood-slider-text: var(--ood-text);
+
+    /* === Panel 组件 === */
+    --ood-panel-bg: var(--ood-bg);
+    --ood-panel-bg-header: var(--ood-bg-light);
+    --ood-panel-border: var(--ood-border);
+    --ood-panel-text: var(--ood-text);
+    --ood-panel-text-heading: var(--ood-text);
+    --ood-panel-shadow: var(--ood-shadow);
+    --ood-panel-radius: var(--ood-radius-lg);
+    --ood-panel-spacing: var(--ood-spacing-md);
+
+    /* === Layout 组件 === */
+    --ood-layout-bg: var(--ood-bg);
+    --ood-layout-bg-panel: var(--ood-bg);
+    --ood-layout-border: var(--ood-border);
+    --ood-layout-primary: var(--ood-primary);
+    --ood-layout-primary-dark: var(--ood-primary-hover);
+    --ood-layout-text-inverse: #fff;
+    --ood-layout-shadow-sm: var(--ood-shadow-light);
+    --ood-layout-shadow-md: var(--ood-shadow);
+
+    /* === TreeBar 组件 === */
+    --ood-treebar-bg: var(--ood-bg);
+    --ood-treebar-bg-hover: var(--ood-bg-hover);
+    --ood-treebar-text: var(--ood-text);
+    --ood-treebar-text-hover: var(--ood-text-light);
+    --ood-treebar-text-active: var(--ood-text);
+    --ood-treebar-text-muted: var(--ood-text-muted);
+    --ood-treebar-font-size: var(--ood-font-size-sm);
+    --ood-treebar-font-weight: 400;
+    --ood-treebar-border: 1px solid var(--ood-border-light);
+    --ood-treebar-border-width: 1px;
+    --ood-treebar-border-color: var(--ood-border-light);
+    --ood-treebar-border-radius: var(--ood-radius-md);
+    --ood-treebar-hover: var(--ood-bg-hover);
+    --ood-treebar-selected: var(--ood-bg-light);
+    --ood-treebar-icon: var(--ood-text-muted);
+    --ood-treebar-icon-size: 1.2em;
+    --ood-treebar-item-height: 2.2em;
+    --ood-treebar-item-padding: 0.25em 0.5em;
+    --ood-treebar-item-gap: 0.25em;
+    --ood-treebar-shadow-hover: var(--ood-shadow);
+    --ood-treebar-primary-active: var(--ood-primary-active);
+    --ood-treebar-shadow-active: var(--ood-shadow-md);
+    --ood-treebar-mark-color: var(--ood-primary);
+    --ood-treebar-group-bg: var(--ood-bg-light);
+    --ood-treebar-group-font-weight: 500;
+    --ood-treebar-radius: var(--ood-radius-md);
+    --ood-treebar-transition: var(--ood-transition-fast);
+    --ood-treebar-padding: var(--ood-spacing-xs);
+    --ood-treebar-caption-font-size: 0.95em;
+
+    /* === MenuBar 组件 === */
+    --ood-menubar-bg: var(--ood-bg);
+    --ood-menubar-border: 1px solid var(--ood-border);
+    --ood-menubar-border-width: 1px;
+    --ood-menubar-border-color: var(--ood-border);
+    --ood-menubar-border-radius: var(--ood-radius-sm);
+    --ood-menubar-text: var(--ood-text);
+    --ood-menubar-text-hover: var(--ood-text-light);
+    --ood-menubar-text-active: var(--ood-text);
+    --ood-menubar-text-inverse: #fff;
+    --ood-menubar-text-muted: var(--ood-text-muted);
+    --ood-menubar-font-size: var(--ood-font-size-base);
+    --ood-menubar-font-weight: 500;
+    --ood-menubar-item-height: 2.5em;
+    --ood-menubar-item-padding: 0.5em 1em;
+    --ood-menubar-item-gap: 0.25em;
+    --ood-menubar-item-hover: var(--ood-bg-hover);
+    --ood-menubar-item-active: var(--ood-bg-active);
+    --ood-menubar-icon-color: var(--ood-text-muted);
+    --ood-menubar-icon-size: 1.2em;
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-shadow-sm: var(--ood-shadow);
+    --ood-menubar-shadow-md: var(--ood-shadow-md);
+    --ood-menubar-transition: var(--ood-transition-fast);
+    --ood-menubar-padding: var(--ood-spacing-xs) var(--ood-spacing-sm);
+    --ood-menubar-popmenu-min-width: 200px;
+    --ood-menubar-popmenu-padding: 0.5em 0;
+    --ood-menubar-popmenu-radius: var(--ood-radius-md);
+
+    /* === TreeGrid 组件 === */
+    --ood-treegrid-bg: var(--ood-bg);
+    --ood-treegrid-bg-light: var(--ood-bg-light);
+    --ood-treegrid-bg-lighter: var(--ood-bg-lighter);
+    --ood-treegrid-bg-hover: var(--ood-bg-hover);
+    --ood-treegrid-bg-active: var(--ood-bg-active);
+    --ood-treegrid-text: var(--ood-text);
+    --ood-treegrid-text-light: var(--ood-text-light);
+    --ood-treegrid-text-muted: var(--ood-text-muted);
+    --ood-treegrid-text-disabled: var(--ood-text-disabled);
+    --ood-treegrid-border: var(--ood-border);
+    --ood-treegrid-border-light: var(--ood-border-light);
+    --ood-treegrid-border-focus: var(--ood-border-focus);
+    --ood-treegrid-primary: var(--ood-primary);
+    --ood-treegrid-primary-hover: var(--ood-primary-hover);
+    --ood-treegrid-success: var(--ood-success);
+    --ood-treegrid-warning: var(--ood-warning);
+    --ood-treegrid-error: var(--ood-error);
+    --ood-treegrid-info: var(--ood-info);
+    --ood-treegrid-shadow: var(--ood-shadow);
+    --ood-treegrid-shadow-light: var(--ood-shadow-light);
+    --ood-treegrid-radius: var(--ood-radius-sm);
+    --ood-treegrid-spacing: var(--ood-spacing-xs);
+    --ood-treegrid-header-bg: var(--ood-bg-light);
+    --ood-treegrid-header-fg: var(--ood-text-muted);
+    --ood-treegrid-header-font-weight: 600;
+    --ood-treegrid-header-height: 2.5em;
+    --ood-treegrid-row-height: 1.83333em;
+    --ood-treegrid-cell-padding: 0 0.5em;
+    --ood-treegrid-frozen-border: var(--ood-border-light);
+    --ood-treegrid-dirty-mark-color: var(--ood-warning);
+    --ood-treegrid-hover-overlay: rgba(0, 0, 0, 0.04);
+    --ood-treegrid-selected-bg: var(--ood-primary);
+    --ood-treegrid-selected-fg: #ffffff;
+    --ood-treegrid-row-hover-bg: var(--ood-bg-hover);
+    --ood-treegrid-row-selected-bg: var(--ood-primary);
+    --ood-treegrid-row-selected-fg: #ffffff;
+    --ood-treegrid-alt-row-bg: rgba(0, 0, 0, 0.02);
+    --ood-treegrid-focus-ring: 0 0 0 2px var(--ood-primary);
+    --ood-treegrid-transition-speed: 0.15s;
+    --ood-treegrid-cell-border-color: var(--ood-border-light);
+    --ood-treegrid-row-border-color: var(--ood-border-light);
+    --ood-treegrid-header-border-color: var(--ood-border);
+    --ood-treegrid-group-font-weight: bold;
+    --ood-treegrid-progress-opacity: 0.7;
+    --ood-treegrid-progress-line-height: 1.83333em;
+    --ood-treegrid-rowhandler-width: .5em;
+    --ood-treegrid-rowresizer-height: .5em;
+    --ood-treegrid-colresizer-width: .5em;
+    --ood-treegrid-mark-margin-left: .5em;
+    --ood-treegrid-rownum-padding-right: .5em;
+    --ood-treegrid-toggle-padding: 0 .334em 0 0;
+    --ood-treegrid-cell-padding-left: 1px;
+    --ood-treegrid-header-padding: 0;
+    --ood-treegrid-border-margin: 1px 0px;
+    --ood-treegrid-caption-font-size: 1em;
+
+    /* === TreeGrid 兼容性别名（--tg-* → --ood-treegrid-*） === */
+    --tg-bg: var(--ood-treegrid-bg);
+    --tg-bg-light: var(--ood-treegrid-bg-light);
+    --tg-bg-lighter: var(--ood-treegrid-bg-lighter);
+    --tg-bg-hover: var(--ood-treegrid-bg-hover);
+    --tg-bg-active: var(--ood-treegrid-bg-active);
+    --tg-text: var(--ood-treegrid-text);
+    --tg-text-light: var(--ood-treegrid-text-light);
+    --tg-text-muted: var(--ood-treegrid-text-muted);
+    --tg-text-disabled: var(--ood-treegrid-text-disabled);
+    --tg-border: var(--ood-treegrid-border);
+    --tg-border-light: var(--ood-treegrid-border-light);
+    --tg-border-focus: var(--ood-treegrid-border-focus);
+    --tg-primary: var(--ood-treegrid-primary);
+    --tg-primary-hover: var(--ood-treegrid-primary-hover);
+    --tg-success: var(--ood-treegrid-success);
+    --tg-warning: var(--ood-treegrid-warning);
+    --tg-error: var(--ood-treegrid-error);
+    --tg-info: var(--ood-treegrid-info);
+    --tg-shadow: var(--ood-treegrid-shadow);
+    --tg-shadow-light: var(--ood-treegrid-shadow-light);
+    --tg-radius: var(--ood-treegrid-radius);
+    --tg-spacing: var(--ood-treegrid-spacing);
+    --tg-header-bg: var(--ood-treegrid-header-bg);
+    --tg-header-fg: var(--ood-treegrid-header-fg);
+    --tg-header-font-weight: var(--ood-treegrid-header-font-weight);
+    --tg-header-height: var(--ood-treegrid-header-height);
+    --tg-row-height: var(--ood-treegrid-row-height);
+    --tg-cell-padding: var(--ood-treegrid-cell-padding);
+    --tg-frozen-border: var(--ood-treegrid-frozen-border);
+    --tg-dirty-mark-color: var(--ood-treegrid-dirty-mark-color);
+    --tg-hover-overlay: var(--ood-treegrid-hover-overlay);
+    --tg-selected-bg: var(--ood-treegrid-selected-bg);
+    --tg-selected-fg: var(--ood-treegrid-selected-fg);
+    --tg-alt-row-bg: var(--ood-treegrid-alt-row-bg);
+    --tg-focus-ring: var(--ood-treegrid-focus-ring);
+    --tg-transition-speed: var(--ood-treegrid-transition-speed);
+    --tg-cell-border-color: var(--ood-treegrid-cell-border-color);
+    --tg-row-border-color: var(--ood-treegrid-row-border-color);
+    --tg-header-border-color: var(--ood-treegrid-header-border-color);
+    --tg-group-font-weight: var(--ood-treegrid-group-font-weight);
+    --tg-progress-opacity: var(--ood-treegrid-progress-opacity);
+    --tg-progress-line-height: var(--ood-treegrid-progress-line-height);
+    --tg-rowhandler-width: var(--ood-treegrid-rowhandler-width);
+    --tg-rowresizer-height: var(--ood-treegrid-rowresizer-height);
+    --tg-colresizer-width: var(--ood-treegrid-colresizer-width);
+    --tg-mark-margin-left: var(--ood-treegrid-mark-margin-left);
+    --tg-rownum-padding-right: var(--ood-treegrid-rownum-padding-right);
+    --tg-toggle-padding: var(--ood-treegrid-toggle-padding);
+    --tg-cell-padding-left: var(--ood-treegrid-cell-padding-left);
+    --tg-header-padding: var(--ood-treegrid-header-padding);
+    --tg-border-margin: var(--ood-treegrid-border-margin);
+    --tg-caption-font-size: var(--ood-treegrid-caption-font-size);
+
+    /* === PageBar 组件 === */
+    --ood-pagebar-bg: var(--ood-bg-light);
+    --ood-pagebar-border: 1px solid var(--ood-border-light);
+    --ood-pagebar-border-width: 1px;
+    --ood-pagebar-border-color: var(--ood-border-light);
+    --ood-pagebar-border-radius: var(--ood-radius-sm);
+    --ood-pagebar-text: var(--ood-text-light);
+    --ood-pagebar-font-size: var(--ood-font-size-sm);
+    --ood-pagebar-padding: var(--ood-spacing-xs) var(--ood-spacing-sm);
+    --ood-pagebar-gap: var(--ood-spacing-xs);
+    --ood-pagebar-button-bg: var(--ood-bg);
+    --ood-pagebar-button-border: 1px solid var(--ood-border);
+    --ood-pagebar-button-border-radius: var(--ood-radius-sm);
+    --ood-pagebar-button-text: var(--ood-text);
+    --ood-pagebar-button-padding: 2px 8px;
+    --ood-pagebar-button-hover-bg: var(--ood-bg-hover);
+    --ood-pagebar-button-active-bg: var(--ood-primary);
+    --ood-pagebar-button-active-text: var(--ood-text-on-primary);
+    --ood-pagebar-button-disabled-text: var(--ood-text-disabled);
+
+    /* === NavMenuBar 组件 === */
+    --ood-navmenubar-bg: var(--ood-bg);
+    --ood-navmenubar-border: 1px solid var(--ood-border-light);
+    --ood-navmenubar-border-width: 1px;
+    --ood-navmenubar-border-color: var(--ood-border-light);
+    --ood-navmenubar-height: 48px;
+    --ood-navmenubar-item-bg: transparent;
+    --ood-navmenubar-item-hover-bg: var(--ood-bg-hover);
+    --ood-navmenubar-item-active-bg: var(--ood-primary);
+    --ood-navmenubar-item-text: var(--ood-text);
+    --ood-navmenubar-item-active-text: var(--ood-text-on-primary);
+    --ood-navmenubar-item-padding: 0 var(--ood-spacing-md);
+    --ood-navmenubar-item-gap: var(--ood-spacing-xs);
+    --ood-navmenubar-icon-color: var(--ood-icon-color);
+    --ood-navmenubar-font-size: var(--ood-font-size-sm);
+    --ood-navmenubar-transition: var(--ood-transition-fast);
 }
 
-/* 暗黑主题变量 */
+/* === 暗黑主题覆盖（当使用 data-theme 属性切换时） === */
 [data-theme="dark"] {
-    /* 基础背景色 */
-    --ood-bg: #1a1a1a;
+    --ood-bg: #0d1117;
+    --ood-bg-light: #161b22;
+    --ood-bg-lighter: #21262d;
+    --ood-bg-alt: #21262d;          /* ★ 交替背景暗黑覆盖，2026-07-30 补 */
+    --ood-bg-input: #0d1117;
+    --ood-bg-hover: #21262d;
+    --ood-bg-active: #30363d;
+
+    --ood-border: #4a5568;
+    --ood-border-light: #3d444f;
+    --ood-border-focus: #58a6ff;
+
+    --ood-text: #e6edf3;
+    --ood-text-light: #b1bac4;
+    --ood-text-muted: #8b949e;
+    --ood-text-disabled: #484f58;
+
+    --ood-primary: #58a6ff;
+    --ood-primary-hover: #79b8ff;
+    --ood-primary-active: #a371f7;
+    --ood-primary-dark: #1a5fb4;
+    --ood-success: #3fb950;
+    --ood-warning: #d29922;
+    --ood-error: #f85149;
+    --ood-info: #58a6ff;
+
+    /* === 暗黑模式 UI 状态颜色 === */
+    --ood-badge-bg: #d97706;
+    --ood-badge-text: #ffffff;
+    --ood-bg-invalid: #3d2b1f;
+    --ood-color-required: #f85149;
+    --ood-bg-alert: #d29922;
+
+    /* === 暗黑模式 UI 阴影值 === */
+    --ood-ui-shadow-input: inset 2px 2px 2px rgba(0, 0, 0, 0.4);
+    --ood-ui-shadow-outer: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    --ood-ui-shadow-side: 1px 0 1px rgba(0, 0, 0, 0.4);
+    --ood-ui-shadow-bottom: 0 1px 1px rgba(0, 0, 0, 0.4);
+
+    --ood-shadow: rgba(0, 0, 0, 0.4);
+    --ood-shadow-light: rgba(0, 0, 0, 0.25);
+    --ood-shadow-md: rgba(0, 0, 0, 0.5);
+    --ood-shadow-lg: rgba(0, 0, 0, 0.6);
+
+    --ood-gray-50: #161b22;
+    --ood-gray-100: #21262d;
+    --ood-gray-200: #30363d;
+    --ood-gray-300: #3d444f;
+    --ood-gray-400: #545c66;
+    --ood-gray-500: #6e7681;
+    --ood-gray-600: #8b949e;
+    --ood-gray-700: #b1bac4;
+    --ood-gray-800: #c9d1d9;
+    --ood-gray-900: #f0f6fc;
+
+    --ood-text-primary: var(--ood-text);
+    --ood-text-secondary: var(--ood-text-light);
+    --ood-text-on-primary: #ffffff;
+    --ood-text-inverse: #ffffff;
+
+    --ood-dark-image-filter: brightness(0.8) contrast(1.2);
+    --ood-shadow-inner: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+    --ood-shadow-focus: rgba(88, 166, 255, 0.3);
+
+    /* === 暗黑模式 TitleBlock === */
+    --ood-title-text: var(--ood-text-heading);
+    --ood-title-more-bg: var(--ood-bg-light);
+
+    /* === 暗黑模式 Tabs 标题栏 === */
+    --ood-tabs-caption-color: var(--ood-text-heading);
+    --ood-tabs-caption-active-color: var(--ood-primary);
+    --ood-tabs-header-bg: var(--ood-bg-header);
+    --ood-tabs-header-border: var(--ood-border);
+
+    /* === 暗黑模式 List 标题栏 === */
+    --ood-list-header-bg: var(--ood-bg-header);
+    --ood-list-header-border: var(--ood-border);
+    --ood-list-header-caption-color: var(--ood-text-heading);
+
+    --ood-treegrid-hover-overlay: rgba(255, 255, 255, 0.06);
+    --ood-treegrid-alt-row-bg: rgba(255, 255, 255, 0.03);
+    --ood-treegrid-selected-fg: #ffffff;
+    --ood-progressbar-fill-shadow: 0 0 6px rgba(88, 166, 255, 0.4);
+
+    --component-dark-item-bg: #21262d;
+    --component-dark-item-color: #c9d1d9;
+    --component-dark-item-border: 1px solid #3d444f;
+    --component-dark-panel-bg: #161b22;
+    --component-dark-panel-color: #c9d1d9;
+
+    --ood-toolbar-bg: #161b22;
+    --ood-toolbar-border: 1px solid #4a5568;
+    --ood-toolbar-border-width: 1px;
+    --ood-toolbar-border-color: #4a5568;
+    --ood-toolbar-text: #c9d1d9;
+    --ood-toolbar-text-hover: #c9d1d9;
+    --ood-toolbar-text-active: #f0f6fc;
+    --ood-toolbar-item-hover: #21262d;
+    --ood-toolbar-item-active: #30363d;
+    --ood-toolbar-item-checked-bg: #58a6ff;
+    --ood-toolbar-item-checked-text: #0d1117;
+    --ood-toolbar-icon-color: #8b949e;
+    --ood-toolbar-group-bg: #21262d;
+    --ood-toolbar-group-border: 1px solid #4a5568;
+    --ood-toolbar-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --ood-toolbar-separator-color: #3d444f;
+
+    --ood-menubar-bg: #161b22;
+    --ood-menubar-border: 1px solid #30363d;
+    --ood-menubar-border-width: 1px;
+    --ood-menubar-border-color: #30363d;
+    --ood-menubar-text: #c9d1d9;
+    --ood-menubar-text-hover: #f0f6fc;
+    --ood-menubar-text-active: #f0f6fc;
+    --ood-menubar-text-inverse: var(--ood-bg);
+    --ood-menubar-item-hover: #21262d;
+    --ood-menubar-item-active: #30363d;
+    --ood-menubar-icon-color: #8b949e;
+    --ood-menubar-primary: var(--ood-primary);
+    --ood-menubar-primary-dark: var(--ood-primary-hover);
+    --ood-menubar-shadow-sm: 0 2px 5px rgba(0,0,0,0.3);
+    --ood-menubar-shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+
+    --ood-treebar-bg: #161b22;
+    --ood-treebar-bg-hover: #21262d;
+    --ood-treebar-text: #c9d1d9;
+    --ood-treebar-text-hover: #f0f6fc;
+    --ood-treebar-text-active: #f0f6fc;
+    --ood-treebar-border: 1px solid var(--ood-border);
+    --ood-treebar-border-color: var(--ood-border);
+    --ood-treebar-hover: var(--ood-bg-hover);
+    --ood-treebar-selected: var(--ood-bg-lighter);
+    --ood-treebar-icon: var(--ood-text-muted);
+    --ood-treebar-shadow-hover: 0 2px 8px rgba(0,0,0,0.4);
+    --ood-treebar-primary-active: #58a6ff;
+    --ood-treebar-shadow-active: 0 4px 12px rgba(0,0,0,0.5);
+    --ood-treebar-mark-color: #58a6ff;
+    --ood-treebar-group-bg: #21262d;
+    --ood-treebar-radius: 6px;
+
+    /* === 暗黑模式 Layout 组件 === */
+    --ood-layout-bg: #0d1117;
+    --ood-layout-bg-panel: #0d1117;
+    --ood-layout-border: #4a5568;
+    --ood-layout-primary: #58a6ff;
+    --ood-layout-primary-dark: #79b8ff;
+    --ood-layout-text-inverse: #ffffff;
+
+    /* === 暗黑模式输入框边框调亮 === */
+    --ood-input-border: #5a6577;
+
+    /* === 暗黑模式 PageBar === */
+    --ood-pagebar-bg: var(--ood-bg-light);
+    --ood-pagebar-border-color: var(--ood-border);
+    --ood-pagebar-button-bg: var(--ood-bg-light);
+    --ood-pagebar-button-hover-bg: var(--ood-bg-active);
+
+    /* === 暗黑模式 NavMenuBar === */
+    --ood-navmenubar-border-color: var(--ood-border);
+    --ood-navmenubar-item-hover-bg: var(--ood-bg-active);
     
-    /* Input组件暗黑模式变量 */
-    --input-dark-bg: var(--ood-bg-light);
-    --input-dark-bg-input: var(--ood-bg-lighter);
-    --input-dark-border: var(--ood-border);
-    --input-dark-text: var(--ood-text);
-    --input-dark-error: #ff6b6b;
+    /* === 暗黑模式消息气泡 === */
+    --ood-message-bubble-bg: #21262d;
+    --ood-message-bubble-text: #c9d1d9;
+    --ood-message-bubble-border: #4a5568;
+    --ood-message-bubble-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     
-    /* CheckBox组件暗黑模式变量 */
-    --checkbox-dark-mark-bg: var(--ood-bg-lighter);
-    --checkbox-dark-mark-border: var(--ood-border-light);
-    --checkbox-dark-mark-color: var(--ood-primary);
-    --checkbox-dark-caption-color: var(--ood-text-light);
-    
-    /* RadioBox组件暗黑模式变量 */
-    --radiobox-dark-mark-bg: var(--ood-bg-lighter);
-    --radiobox-dark-mark-color: var(--ood-primary);
-    --radiobox-dark-caption-color: var(--ood-text-light);
-    
-    /* ProgressBar组件暗黑模式变量 */
-    --progressbar-dark-bg: var(--ood-bg-lighter);
-    --progressbar-dark-border: var(--ood-border-light);
-    --progressbar-dark-fill-bg: var(--ood-primary);
-    --progressbar-dark-fill-shadow: 0 0 4px rgba(0, 120, 212, 0.3);
-    --progressbar-dark-text: var(--ood-text-light);
-    
-    /* Slider组件暗黑模式变量 */
-    --slider-dark-ruler-bg: var(--ood-bg-lighter);
-    --slider-dark-ruler-border: var(--ood-border-light);
-    --slider-dark-bg: var(--ood-primary-gradient);
-    --slider-dark-indicator-bg: var(--ood-bg-lighter);
-    --slider-dark-indicator-border: var(--ood-primary);
-    --slider-dark-text: var(--ood-text-light);
-    
-    /* Panel组件暗黑模式变量 */
-    --panel-dark-bg: var(--ood-bg);
-    --panel-dark-bg-header: var(--ood-bg-light);
-    --panel-dark-border: var(--ood-border);
-    --panel-dark-text: var(--ood-text);
-    --panel-dark-text-heading: var(--ood-text-light);
-    --panel-dark-shadow: var(--ood-shadow);
-    --panel-dark-bg-hover: var(--ood-bg-hover);
-    --ood-bg-light: #2d2d2d;
-    --ood-bg-lighter: #3d3d3d;
-    --ood-bg-input: #2d2d2d;
-    --ood-bg-hover: #3d3d3d;
-    --ood-bg-active: #4d4d4d;
-    
-    /* 边框颜色 */
-    --ood-border: #4d4d4d;
-    --ood-border-light: #5d5d5d;
-    --ood-border-focus: #0062cc;
-    
-    /* 文本颜色 */
-    --ood-text: #e0e0e0;
-    --ood-text-light: #b0b0b0;
-    --ood-text-muted: #8d8d8d;
-    --ood-text-disabled: #6d6d6d;
-    
-    /* 功能颜色 */
-    --ood-primary: #0062cc;
-    --ood-primary-hover: #004999;
-    --ood-primary-active: #003066;
-    --ood-success: #1e7e34;
-    --ood-warning: #d39e00;
-    --ood-error: #bd2130;
-    --ood-info: #117a8b;
-    
-    /* 阴影 */
-    --ood-shadow: rgba(0, 0, 0, 0.3);
-    --ood-shadow-light: rgba(0, 0, 0, 0.2);
+    /* === 暗黑模式画布网格 === */
+    --ood-canvas-grid-point: #4a5568;
+    --ood-canvas-grid-line: #30363d;
+    --ood-canvas-bg: #0d1117;
+
+    /* === SVG 组件 dark 覆盖 === */
+    --ood-svg-stroke: #5198D3;
+    --ood-svg-fill: #2d2d2d;
+    --ood-svg-text: #ffffff;
+    --ood-svg-connector-bg: #2d2d2d;
+    --ood-svg-handler-fill: #2d2d2d;
+    --ood-svg-handler-stroke: #8b949e;
+    --ood-svg-handler-active-fill: #d29922;
+    --ood-svg-handler-active-stroke: #d29922;
+    --ood-svg-shadow-color: #333;
+    --ood-svg-selection-stroke: #58a6ff;
+    --ood-svg-magnetic-fill: #d29922;
+    --ood-svg-magnetic-stroke: #d29922;
+    --ood-svg-hover-stroke: var(--ood-primary-hover);
+    --ood-svg-focus-ring-color: var(--ood-primary);
+
+    --ood-primary-rgb: 88, 166, 255;
+    --ood-bg-rgb: 13, 17, 23;
+    --ood-bg-hover-rgb: 33, 38, 45;
+    --ood-border-color-light: var(--ood-border-light);
 }
 
-/* 高对比度主题变量 */
+/* === 高对比度主题覆盖 === */
 [data-theme="high-contrast"] {
-    /* 基础背景色 */
     --ood-bg: #000000;
-    
-    /* Input组件高对比度变量 */
-    --input-hc-bg: var(--ood-bg);
-    --input-hc-bg-input: var(--ood-bg);
-    --input-hc-border: var(--ood-border-focus);
-    --input-hc-text: var(--ood-text);
-    --input-hc-error: #ff0000;
-    
-    /* CheckBox组件高对比度变量 */
-    --checkbox-hc-mark-bg: var(--ood-bg);
-    --checkbox-hc-mark-border: var(--ood-border-focus);
-    --checkbox-hc-mark-color: var(--ood-primary);
-    --checkbox-hc-caption-color: var(--ood-text);
-    
-    /* RadioBox组件高对比度变量 */
-    --radiobox-hc-mark-bg: var(--ood-bg);
-    --radiobox-hc-mark-color: var(--ood-primary);
-    --radiobox-hc-caption-color: var(--ood-text);
-    
-    /* ProgressBar组件高对比度变量 */
-    --progressbar-hc-bg: var(--ood-bg);
-    --progressbar-hc-border: var(--ood-border-focus);
-    --progressbar-hc-fill-bg: var(--ood-primary);
-    --progressbar-hc-fill-shadow: 0 0 6px var(--ood-primary);
-    --progressbar-hc-text: var(--ood-text);
-    
-    /* Slider组件高对比度变量 */
-    --slider-hc-ruler-bg: var(--ood-bg);
-    --slider-hc-ruler-border: var(--ood-border-focus);
-    --slider-hc-bg: var(--ood-primary-gradient);
-    --slider-hc-indicator-bg: var(--ood-bg);
-    --slider-hc-indicator-border: var(--ood-primary);
-    --slider-hc-text: var(--ood-text);
-    
-    /* Panel组件高对比度变量 */
-    --panel-hc-bg: var(--ood-bg);
-    --panel-hc-bg-header: var(--ood-bg);
-    --panel-hc-border: var(--ood-border-focus);
-    --panel-hc-text: var(--ood-text);
-    --panel-hc-text-heading: var(--ood-text);
-    --panel-hc-shadow: var(--ood-shadow);
-    --panel-hc-bg-hover: var(--ood-primary);
     --ood-bg-light: #000000;
     --ood-bg-lighter: #000000;
+    --ood-bg-alt: #000000;           /* ★ 高对比度交替背景，2026-07-30 补 */
     --ood-bg-input: #000000;
     --ood-bg-hover: #000000;
-    --ood-bg-active: #000000;
-    
-    /* 边框颜色 */
+    --ood-bg-active: #1a1a1a;
+
     --ood-border: #ffffff;
     --ood-border-light: #ffffff;
     --ood-border-focus: #ffff00;
-    
-    /* 文本颜色 */
+
     --ood-text: #ffffff;
     --ood-text-light: #ffffff;
     --ood-text-muted: #ffffff;
     --ood-text-disabled: #888888;
-    
-    /* 功能颜色 */
+
     --ood-primary: #ffff00;
     --ood-primary-hover: #ffff00;
     --ood-primary-active: #ffff00;
+    --ood-primary-dark: #cccc00;
     --ood-success: #00ff00;
     --ood-warning: #ffa500;
     --ood-error: #ff0000;
     --ood-info: #00ffff;
-    
-    /* 阴影 */
+
+    /* === 高对比度 UI 状态颜色 === */
+    --ood-badge-bg: #ffff00;
+    --ood-badge-text: #000000;
+    --ood-bg-invalid: #3d0000;
+    --ood-color-required: #ff0000;
+    --ood-bg-alert: #ffa500;
+
+    /* === 高对比度 UI 阴影值 === */
+    --ood-ui-shadow-input: inset 2px 2px 2px rgba(255, 255, 255, 0.5);
+    --ood-ui-shadow-outer: 2px 2px 4px rgba(255, 255, 255, 0.5);
+    --ood-ui-shadow-side: 1px 0 1px rgba(255, 255, 255, 0.5);
+    --ood-ui-shadow-bottom: 0 1px 1px rgba(255, 255, 255, 0.5);
+
     --ood-shadow: rgba(255, 255, 255, 0.5);
     --ood-shadow-light: rgba(255, 255, 255, 0.3);
-    
-    /* 圆角 */
+
     --ood-radius-sm: 0;
     --ood-radius-md: 0;
     --ood-radius-lg: 0;
+    --ood-radius-xl: 0;
+
+    --ood-treegrid-header-font-weight: 700;
+    --ood-treegrid-focus-ring: 0 0 0 3px var(--ood-primary);
+    --ood-treegrid-transition-speed: 0s;
+
+    /* === 高对比度 TitleBlock === */
+    --ood-title-text: var(--ood-text);
+    --ood-title-more-bg: var(--ood-primary);
+
+    /* === 高对比度 Tabs 标题栏 === */
+    --ood-tabs-caption-color: var(--ood-text);
+    --ood-tabs-caption-active-color: var(--ood-primary);
+    --ood-tabs-caption-font-weight: 700;
+    --ood-tabs-caption-active-font-weight: 700;
+    --ood-tabs-header-bg: var(--ood-bg);
+    --ood-tabs-header-border: var(--ood-border);
+
+    /* === 高对比度 List 标题栏 === */
+    --ood-list-header-bg: var(--ood-bg);
+    --ood-list-header-border: var(--ood-border);
+    --ood-list-header-caption-color: var(--ood-text);
+    --ood-list-header-caption-font-weight: 700;
+    --ood-list-header-caption-active-font-weight: 700;
+
+    --ood-toolbar-bg: #000000;
+    --ood-toolbar-border: 2px solid #ffffff;
+    --ood-toolbar-border-width: 2px;
+    --ood-toolbar-border-color: #ffffff;
+    --ood-toolbar-text: #ffffff;
+    --ood-toolbar-text-hover: #ffffff;
+    --ood-toolbar-text-active: #000000;
+    --ood-toolbar-item-hover: #1a1a1a;
+    --ood-toolbar-item-active: #333333;
+    --ood-toolbar-item-checked-bg: #ffff00;
+    --ood-toolbar-item-checked-text: #000000;
+    --ood-toolbar-icon-color: #ffffff;
+    --ood-toolbar-group-bg: #000000;
+    --ood-toolbar-group-border: 2px solid #ffffff;
+    --ood-toolbar-separator-color: #ffffff;
+
+    --ood-menubar-bg: #000000;
+    --ood-menubar-border: 2px solid #ffffff;
+    --ood-menubar-border-width: 2px;
+    --ood-menubar-border-color: #ffffff;
+    --ood-menubar-text: #ffffff;
+    --ood-menubar-text-hover: #ffff00;
+    --ood-menubar-text-active: #000000;
+    --ood-menubar-text-inverse: var(--ood-bg);
+    --ood-menubar-item-hover: #1a1a1a;
+    --ood-menubar-item-active: #333333;
+    --ood-menubar-icon-color: #ffffff;
+
+    --ood-treebar-bg: #000000;
+    --ood-treebar-bg-hover: #1a1a1a;
+    --ood-treebar-text: #ffffff;
+    --ood-treebar-text-hover: #ffff00;
+    --ood-treebar-text-active: #000000;
+    --ood-treebar-border: 2px solid var(--ood-border);
+    --ood-treebar-border-width: 2px;
+    --ood-treebar-border-color: var(--ood-border);
+    --ood-treebar-hover: var(--ood-bg-hover);
+    --ood-treebar-selected: var(--ood-warning);
+    --ood-treebar-icon: var(--ood-primary);
+    --ood-treebar-shadow-hover: 0 2px 8px rgba(255,255,255,0.3);
+    --ood-treebar-primary-active: #ffff00;
+    --ood-treebar-shadow-active: 0 4px 12px rgba(255,255,255,0.5);
+    --ood-treebar-mark-color: #ffff00;
+    --ood-treebar-group-bg: #000000;
+    --ood-treebar-radius: 0;
+
+    /* === 高对比度 PageBar === */
+    --ood-pagebar-border-color: var(--ood-border);
+    --ood-pagebar-button-border: 2px solid var(--ood-border);
+
+    /* === 高对比度 NavMenuBar === */
+    --ood-navmenubar-border-color: var(--ood-border);
+
+    /* === SVG 组件 high-contrast 覆盖 === */
+    --ood-svg-stroke: #ffff00;
+    --ood-svg-fill: #000000;
+    --ood-svg-text: #ffffff;
+    --ood-svg-connector-bg: #000000;
+    --ood-svg-handler-fill: #000000;
+    --ood-svg-handler-stroke: #ffff00;
+    --ood-svg-handler-active-fill: #00ff00;
+    --ood-svg-handler-active-stroke: #00ff00;
+    --ood-svg-shadow-color: #ffffff;
+    --ood-svg-selection-stroke: #00ff00;
+    --ood-svg-magnetic-fill: #00ff00;
+    --ood-svg-magnetic-stroke: #00ff00;
+    --ood-svg-hover-stroke: #ffff00;
+    --ood-svg-focus-ring-color: #ffff00;
+    --ood-svg-focus-ring-width: 3;
+
+    --ood-primary-rgb: 255, 255, 0;
+    --ood-bg-rgb: 0, 0, 0;
+    --ood-bg-hover-rgb: 0, 0, 0;
+    --ood-border-color-light: var(--ood-border-light);
 }
 
-/* 全局主题切换支持 */
+/* === 主题切换按钮 === */
 .theme-toggle {
     padding: 0.5rem 1rem;
     background-color: var(--ood-primary);
@@ -258,16 +938,15 @@
     border: none;
     border-radius: var(--ood-radius-md);
     cursor: pointer;
-    transition: background-color 0.3s;
+    transition: background-color var(--ood-transition-fast);
 }
 
 .theme-toggle:hover {
     background-color: var(--ood-primary-hover);
 }
 
-/* 暗黑模式媒体查询支持 */
+/* === 系统暗色模式偏好 === */
 @media (prefers-color-scheme: dark) {
-    /* 当用户系统设置为深色模式时的默认样式 */
     body:not([data-theme]) {
         background-color: var(--ood-bg);
         color: var(--ood-text);

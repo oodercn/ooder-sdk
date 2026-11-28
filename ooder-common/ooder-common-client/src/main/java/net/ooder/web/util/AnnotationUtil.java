@@ -15,10 +15,9 @@
 package net.ooder.web.util;
 
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.parser.ParserConfig;
-import com.alibaba.fastjson.util.TypeUtils;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.util.TypeUtils;
 import javassist.CtClass;
 import javassist.CtMethod;
 import net.ooder.annotation.AnnotationType;
@@ -43,6 +42,83 @@ import java.util.concurrent.Callable;
 
 public class AnnotationUtil {
     protected static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, AnnotationUtil.class);
+
+    /**
+     * 替代 fastjson 1.x TypeUtils.getField() 方法，通过字段名在字段数组中查找 Field
+     */
+    private static Field findFieldByName(Class<?> clazz, String fieldName, Field[] fields) {
+        for (Field field : fields) {
+            if (field.getName().equals(fieldName)) {
+                return field;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 递归查找类及其父类中的字段
+     */
+    private static Field findFieldInHierarchy(Class<?> clazz, String fieldName) {
+        Class<?> currentClass = clazz;
+        while (currentClass != null && !currentClass.equals(Object.class)) {
+            try {
+                Field field = currentClass.getDeclaredField(fieldName);
+                if (field != null) {
+                    return field;
+                }
+            } catch (NoSuchFieldException e) {
+                // 继续查找父类
+            }
+            currentClass = currentClass.getSuperclass();
+        }
+        return null;
+    }
+
+    /**
+     * ★ B07：注解成员名 → Bean 字段名。
+     *
+     * <p>注解成员按 Java 约定应是 lowerCamelCase，但历史上存在 {@code FormAnnotation.Overflow()}
+     * 这类大写成员。此处先精确匹配，再按"首字母小写"重试一次，
+     * 避免成员值因找不到同名字段而被静默丢弃。</p>
+     */
+    private static Field findAnnotationField(Class<?> clazz, String memberName) {
+        Field field = findFieldInHierarchy(clazz, memberName);
+        if (field != null || memberName == null || memberName.isEmpty()) {
+            return field;
+        }
+        String decapitalized = Character.toLowerCase(memberName.charAt(0)) + memberName.substring(1);
+        if (decapitalized.equals(memberName)) {
+            return null;
+        }
+        return findFieldInHierarchy(clazz, decapitalized);
+    }
+
+    /** ★ B07：按成员名查注解方法（同样兼容大小写不一致的成员）。 */
+    private static Method findAnnotationMethod(Class<? extends Annotation> enumType, String name) {
+        Method method = findDeclaredMethod(enumType, name);
+        if (method != null || name == null || name.isEmpty()) {
+            return method;
+        }
+        String lower = Character.toLowerCase(name.charAt(0)) + name.substring(1);
+        if (!lower.equals(name)) {
+            method = findDeclaredMethod(enumType, lower);
+        }
+        if (method != null) {
+            return method;
+        }
+        String upper = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return upper.equals(name) ? null : findDeclaredMethod(enumType, upper);
+    }
+
+    private static Method findDeclaredMethod(Class<? extends Annotation> enumType, String name) {
+        for (Method method : enumType.getDeclaredMethods()) {
+            if (method.getName().equals(name)) {
+                return method;
+            }
+        }
+        return null;
+    }
+
     static final String[] baseMethodName = new String[]{"annotationType", "toString", "hashCode", "id", "dsmId"};
     // static final String[] baseMethodName = new String[]{"annotationType", "toString", "hashCode", "id", "dsmId", "repositoryId", "viewInstId", "domainId"};
     static Map<Class<? extends Annotation>, Map<String, Object>> defualtValue = new HashMap<>();
@@ -112,6 +188,9 @@ public class AnnotationUtil {
 
     //原生扩展
     public static <T extends Annotation> T getMethodAnnotation(Method method, Class<T> annotationClass) {
+        if (method == null) {
+            return null;
+        }
         Class clazz = method.getDeclaringClass();
         T annotation = method.getAnnotation(annotationClass);
         if (annotation == null) {
@@ -140,6 +219,9 @@ public class AnnotationUtil {
 
     //原生扩展
     public static Annotation[] getParameterAnnotations(Method method, int k) {
+        if (method == null) {
+            return new Annotation[]{};
+        }
         Class clazz = method.getDeclaringClass();
         Annotation[] annotation = new Annotation[]{};
         Annotation[][] annotations = method.getParameterAnnotations();
@@ -386,31 +468,20 @@ public class AnnotationUtil {
 
 
     public static Object getDefaultValue(Class<? extends Annotation> enumType, String name) {
-        for (int k = 0; k < enumType.getDeclaredMethods().length; k++) {
-            Method method = enumType.getDeclaredMethods()[k];
-            if (method.getName().equals(name)) {
-                return method.getDefaultValue();
-            }
-        }
-        return null;
-
+        Method method = findAnnotationMethod(enumType, name);
+        return method == null ? null : method.getDefaultValue();
     }
 
     public static Object[] getDefaultValues(Class<? extends Annotation> enumType, String name) {
-        for (int k = 0; k < enumType.getDeclaredMethods().length; k++) {
-            Method method = enumType.getDeclaredMethods()[k];
-            if (method.getName().equals(name)) {
-                Object[] objs = new Object[]{};
-                if (!method.getDefaultValue().getClass().isArray()) {
-                    objs = new Object[]{method.getDefaultValue()};
-                } else {
-                    objs = (Object[]) method.getDefaultValue();
-                }
-                return objs;
-            }
+        Method method = findAnnotationMethod(enumType, name);
+        if (method == null || method.getDefaultValue() == null) {
+            return null;
         }
-        return null;
-
+        Object obj = method.getDefaultValue();
+        if (!obj.getClass().isArray()) {
+            return new Object[]{obj};
+        }
+        return (Object[]) obj;
     }
 
 
@@ -423,17 +494,27 @@ public class AnnotationUtil {
                     Method method = enumType.getDeclaredMethods()[k];
                     Object obj = method.getDefaultValue();
                     if (obj != null && (obj.getClass().isArray() || method.getAnnotation(NotNull.class) != null)) {
-                        Field[] declaredFields = object.getClass().getDeclaredFields();
-                        Field field = TypeUtils.getField(object.getClass(), method.getName(), declaredFields);
-                        if (field == null) {
-                            field = TypeUtils.getField(object.getClass(), method.getName(), object.getClass().getFields());
-                        }
+                        // 使用递归查找，包括父类的字段
+                        Field field = findAnnotationField(object.getClass(), method.getName());
                         try {
                             if (field != null) {
-                                if (obj.getClass().isArray() && !JSONArray.parseArray(JSONObject.toJSONString(obj)).isEmpty()) {
-                                    valueMap.put(field.getName(), JSONObject.parseObject(JSONObject.toJSONString(obj), field.getGenericType()));
+                                if (obj.getClass().isArray()) {
+                                    Object[] arr = (Object[]) obj;
+                                    if (arr.length > 0) {
+                                        if (Set.class.isAssignableFrom(field.getType())) {
+                                            valueMap.put(field.getName(), new HashSet<>(Arrays.asList(arr)));
+                                        } else if (List.class.isAssignableFrom(field.getType())) {
+                                            valueMap.put(field.getName(), new ArrayList<>(Arrays.asList(arr)));
+                                        } else {
+                                            try {
+                                                valueMap.put(field.getName(), JSONObject.parseObject(JSONObject.toJSONString(obj), field.getGenericType()));
+                                            } catch (Throwable ex) {
+                                                valueMap.put(field.getName(), Arrays.asList(arr));
+                                            }
+                                        }
+                                    }
                                 } else {
-                                    valueMap.put(method.getName(), TypeUtils.cast(obj, field.getGenericType(), ParserConfig.getGlobalInstance()));
+                                    valueMap.put(field.getName(), TypeUtils.cast(obj, field.getType()));
                                 }
                             } else {
                                 logger.error(enumType.getClass().getName() + "[" + method.getName() + "] not from in " + object.getClass().getName());
@@ -462,16 +543,22 @@ public class AnnotationUtil {
             try {
                 Object obj = method.invoke(annotation, null);
                 if ((!obj.equals(method.getDefaultValue()) || (obj.getClass().isArray() || method.getAnnotation(NotNull.class) != null))) {
-                    Field[] declaredFields = object.getClass().getDeclaredFields();
-                    Field field = TypeUtils.getField(object.getClass(), method.getName(), declaredFields);
-                    if (field == null) {
-                        field = TypeUtils.getField(object.getClass(), method.getName(), object.getClass().getFields());
-                    }
+                    Field field = findAnnotationField(object.getClass(), method.getName());
                     if (field != null) {
-                        if (obj.getClass().isArray() && !JSONArray.parseArray(JSONObject.toJSONString(obj)).isEmpty()) {
-                            valueMap.put(field.getName(), JSONObject.parseObject(JSONObject.toJSONString(obj), field.getGenericType()));
+                        if (obj.getClass().isArray()) {
+                            Object[] arr = (Object[]) obj;
+                            if (arr.length > 0) {
+                                if (Set.class.isAssignableFrom(field.getType())) {
+                                    Set<Object> set = new LinkedHashSet<>(Arrays.asList(arr));
+                                    valueMap.put(field.getName(), set);
+                                } else if (List.class.isAssignableFrom(field.getType())) {
+                                    valueMap.put(field.getName(), new ArrayList<>(Arrays.asList(arr)));
+                                } else {
+                                    valueMap.put(field.getName(), Arrays.asList(arr));
+                                }
+                            }
                         } else {
-                            valueMap.put(method.getName(), TypeUtils.cast(obj, field.getGenericType(), null));
+                            valueMap.put(field.getName(), TypeUtils.cast(obj, field.getType()));
                         }
                     }
                 }
@@ -522,11 +609,32 @@ public class AnnotationUtil {
         return false;
     }
 
+    private static String tryGetEnumReference(Object obj) {
+        try {
+            java.lang.reflect.Method getEnumClassName = obj.getClass().getMethod("getEnumClassName");
+            java.lang.reflect.Method getEnumValue = obj.getClass().getMethod("getEnumValue");
+            String enumClassName = (String) getEnumClassName.invoke(obj);
+            String enumValue = (String) getEnumValue.invoke(obj);
+            if (enumClassName != null && !enumClassName.isEmpty() && enumValue != null && !enumValue.isEmpty()) {
+                Class<?> enumClass = Class.forName(enumClassName);
+                String simpleName = enumClass.getSimpleName();
+                return simpleName + "." + enumValue;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     private static StringBuffer toEnumsString(StringBuffer buffer, Object obj) {
 
         AnnotationType annotationType = AnnotationUtil.getClassAnnotation(obj.getClass(), AnnotationType.class);
         if (annotationType != null) {
-            buffer.append(toAnnotationStr(obj));
+            String enumRef = tryGetEnumReference(obj);
+            if (enumRef != null) {
+                buffer.append(enumRef);
+            } else {
+                buffer.append(toAnnotationStr(obj));
+            }
         } else if (obj instanceof String) {
             String objStr = obj.toString().replace("\\", "\\\\");
             objStr = objStr.replace("\n", "\\n");
@@ -689,7 +797,13 @@ public class AnnotationUtil {
                                 Class objType = JSONGenUtil.getInnerType(objects.getClass());
                                 Class valueType = JSONGenUtil.getInnerType(valueArr.getClass());
                                 if (!objType.equals(valueType)) {
-                                    valueArr = JSONArray.parseArray(JSONArray.toJSONString(values), objType).toArray();
+                                    try {
+                                        valueArr = JSONArray.parseArray(JSONArray.toJSONString(values), objType).toArray();
+                                    } catch (Throwable e) {
+                                        logger.error(e);
+                                    }
+                                    ;
+
                                 }
                                 if (!equalObjects(objects, valueArr)) {
                                     valueMap.put(method.getName(), values);
@@ -701,7 +815,7 @@ public class AnnotationUtil {
                 } else {
                     Object value = beanMap.get(method.getName());
                     if (value != null) {
-                        Object defaultValue = TypeUtils.castToJavaBean(defalutMap.get(method.getName()), value.getClass());
+                        Object defaultValue = TypeUtils.cast(defalutMap.get(method.getName()), value.getClass());
                         if (defaultValue == null) {
                             valueMap.put(method.getName(), value);
                         } else if (!value.equals(defaultValue)) {
@@ -738,8 +852,12 @@ public class AnnotationUtil {
 
         } else {
             Class enumType = annotation.clazz();
-            Map valueMap = getAnnotationMap(obj);
-            annotationStr = toAnnotationStr(enumType, valueMap);
+            try {
+                Map valueMap = getAnnotationMap(obj);
+                annotationStr = toAnnotationStr(enumType, valueMap);
+            } catch (Throwable e) {
+                e.printStackTrace();
+            }
         }
         return annotationStr;
 
@@ -753,7 +871,11 @@ public class AnnotationUtil {
         try {
             beanMap = BeanMap.create(obj);
         } catch (Throwable e) {
-            beanMap = BeanMap.create(obj);
+            try {
+                beanMap = BeanMap.create(obj);
+            } catch (Throwable e2) {
+                return new HashMap<>();
+            }
         }
 
         Map valueMap = new HashMap<>();
@@ -782,12 +904,36 @@ public class AnnotationUtil {
                             if (objects != null) {
                                 Class objType = JSONGenUtil.getInnerType(objects.getClass());
                                 Class valueType = JSONGenUtil.getInnerType(valueArr.getClass());
-                                if (!objType.equals(valueType)) {
-                                    valueArr = JSONArray.parseArray(JSONArray.toJSONString(values), objType).toArray();
+                                try {
+                                    if (!objType.equals(valueType)) {
+                                        // 类型不兼容时跳过JSON转换（如Boolean→Class），直接使用原始值
+                                        boolean typeCompatible = true;
+                                        if (valueArr.length > 0) {
+                                            Class<?> actualElementType = valueArr[0].getClass();
+                                            // 检查实际元素类型是否可转换为期望类型
+                                            if (!objType.isAssignableFrom(actualElementType)
+                                                && !Number.class.isAssignableFrom(objType)
+                                                && !(objType.equals(String.class) && actualElementType.getClassLoader() == null)) {
+                                                typeCompatible = false;
+                                                logger.debug("AnnotationUtil getAnnotationMap - Incompatible type skip: method=" + method.getName() + ", expected=" + objType.getName() + ", actual=" + actualElementType.getName());
+                                            }
+                                        }
+                                        if (typeCompatible) {
+                                            String jsonStr = JSONArray.toJSONString(values);
+                                            valueArr = JSONArray.parseArray(jsonStr, objType).toArray();
+                                        }
+                                    }
+                                    if (!equalObjects(objects, valueArr)) {
+                                        valueMap.put(method.getName(), values);
+                                    }
+                                } catch (Throwable e) {
+                                    // ★ JSON转换失败时降级为debug日志，避免CustomTabsEvent等注解类型不兼容的噪音错误
+                                    logger.debug("AnnotationUtil getAnnotationMap - Failed to convert array types: method="
+                                        + method.getName() + ", objType=" + (objects != null ? objects.getClass().getComponentType() : "null")
+                                        + ", valueType=" + valueType.getName() + ", msg=" + e.getMessage());
                                 }
-                                if (!equalObjects(objects, valueArr)) {
-                                    valueMap.put(method.getName(), values);
-                                }
+                                ;
+
                             } else {
                                 valueMap.put(method.getName(), valueArr);
                             }
@@ -805,7 +951,7 @@ public class AnnotationUtil {
                 } else {
                     Object value = beanMap.get(method.getName());
                     if (value != null) {
-                        Object defaultValue = TypeUtils.castToJavaBean(method.getDefaultValue(), value.getClass());
+                        Object defaultValue = TypeUtils.cast(method.getDefaultValue(), value.getClass());
                         if (defaultValue == null) {
                             valueMap.put(method.getName(), value);
                         } else if (!value.equals(defaultValue)) {
@@ -1012,3 +1158,4 @@ public class AnnotationUtil {
         return true;
     }
 }
+

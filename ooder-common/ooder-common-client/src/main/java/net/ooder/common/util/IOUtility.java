@@ -274,7 +274,8 @@ public final class IOUtility {
      * @param bufferSize Size of internal buffer to use.
      */
     public static void copy(final InputStream input, final Writer output, final int bufferSize) throws IOException {
-        final InputStreamReader in = new InputStreamReader(input);
+        // ★ 修复\u2103编码错误：指定UTF-8编码，避免中文Windows上GBK解码UTF-8文件产生非法字符
+        final InputStreamReader in = new InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8);
         copy(in, output, bufferSize);
     }
 
@@ -720,21 +721,58 @@ public final class IOUtility {
     }
 
     public static void createNewFile(File file) throws IOException {
+        if (file == null) {
+            throw new IOException("File is null");
+        }
         if (file.exists()) {
             file.delete();
         }
         File parent = file.getParentFile();
+        if (parent == null) {
+            throw new IOException("Parent directory is null for file: " + file.getAbsolutePath());
+        }
         if (!parent.exists()) {
-            parent.mkdirs();
+            boolean created = parent.mkdirs();
+            if (!created && !parent.exists()) {
+                throw new IOException("Failed to create parent directory: " + parent.getAbsolutePath());
+            }
         }
         file.createNewFile();
     }
 
     public static void writeBytesToNewFile(byte[] bs, File file) throws IOException {
-        createNewFile(file);
-        FileOutputStream fos = new FileOutputStream(file);
-        writeBytesToOs(bs, fos);
-        fos.close();
+        File parent = file.getParentFile();
+        if (parent == null) {
+            throw new IOException("Parent directory is null for file: " + file.getAbsolutePath());
+        }
+        if (!parent.exists()) {
+            boolean created = parent.mkdirs();
+            if (!created && !parent.exists()) {
+                throw new IOException("Failed to create parent directory: " + parent.getAbsolutePath());
+            }
+        }
+        File tempFile = new File(parent, file.getName() + ".tmp_" + System.currentTimeMillis());
+        try {
+            FileOutputStream fos = new FileOutputStream(tempFile);
+            writeBytesToOs(bs, fos);
+            fos.flush();
+            fos.getFD().sync();
+            fos.close();
+            if (file.exists()) {
+                file.delete();
+            }
+            if (!tempFile.renameTo(file)) {
+                FileInputStream fis = new FileInputStream(tempFile);
+                FileOutputStream fos2 = new FileOutputStream(file);
+                IOUtility.copy(fis, fos2);
+                IOUtility.shutdownStream(fis);
+                IOUtility.shutdownStream(fos2);
+            }
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+        }
     }
 
     public static void writeBytesToOs(byte[] bs, OutputStream os) throws IOException {

@@ -1,6 +1,7 @@
 package net.ooder.agent.client.home.udp;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import  net.ooder.config.ResultModel;
 import  net.ooder.msg.Msg;
 import  net.ooder.server.JDSServer;
@@ -44,7 +45,7 @@ public class SendRemoteAppMsg implements Runnable{
 		}
 		
 		Form form = Form.form();
-		form.add("msgjson", JSONObject.toJSON(msg).toString());
+		form.add("msgjson", JSON.toJSON(msg).toString());
 		form.add("SYSID", msg.getSystemCode());
 		
 		Request request = Request.Post(serverUrl).bodyForm(form.build(),

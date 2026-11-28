@@ -1,6 +1,6 @@
 package net.ooder.vfs;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.ESDEntity;
 import net.ooder.annotation.MethodChinaName;
 import net.ooder.common.md5.MD5InputStream;

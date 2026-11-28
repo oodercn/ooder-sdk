@@ -14,10 +14,14 @@
  */
 package net.ooder.server;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import net.ooder.common.ConfigCode;
+
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import javassist.ClassPool;
+import javassist.NotFoundException;
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.params.SetParams;
 import net.ooder.client.JDSSessionFactory;
 import net.ooder.cluster.ServerNode;
 import net.ooder.cluster.event.ClusterEventControl;
@@ -29,6 +33,7 @@ import net.ooder.common.cache.Cache;
 import net.ooder.common.cache.CacheManager;
 import net.ooder.common.cache.CacheManagerFactory;
 import net.ooder.common.cache.MemCacheManager;
+import net.ooder.common.cache.redis.RedisPoolUtil;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.common.util.ClassUtility;
@@ -50,10 +55,11 @@ import net.ooder.esb.config.manager.EsbBeanFactory;
 import net.ooder.esb.config.manager.ExpressionTempBean;
 import net.ooder.esb.config.manager.ServiceBean;
 import net.ooder.jds.core.User;
-import net.ooder.org.conf.OrgConstants;
+// ★ P3-1 试点(2026-10-15)：改用内核侧端口，不再 import net.ooder.org.Person / PersonNotFoundException
+import net.ooder.core.spi.PersonLookupException;
+import net.ooder.core.spi.PersonView;
 import net.ooder.thread.JDSThreadFactory;
-import javassist.ClassPool;
-import javassist.NotFoundException;
+import net.ooder.web.EsbHttpClients;
 import org.apache.http.client.fluent.Async;
 import org.apache.http.client.fluent.Content;
 import org.apache.http.client.fluent.Request;
@@ -100,10 +106,10 @@ public class JDSServer implements Runnable {
     private static volatile boolean mockMode = false;
     private static volatile boolean initialized = false;
     private static final Object INIT_LOCK = new Object();
-    
+
     private static Classpath classPath;
     private static Log logger;
-    
+
     private static void ensureInitialized() {
         if (!initialized && !mockMode) {
             synchronized (INIT_LOCK) {
@@ -114,31 +120,25 @@ public class JDSServer implements Runnable {
             }
         }
     }
-    
+
     private static void doInitialize() {
         classPath = new Classpath(System.getProperty("java.class.path"));
         classPath.addComponent(Config.libPath());
         if (Config.libPath().exists() && Config.libPath().isDirectory()) {
             loadLibs(Config.libPath());
         }
+        // 先初始化 logger，再调用 initPoolClassPah
+        logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, JDSServer.class);
         initPoolClassPah(Config.rootServerHome());
         System.setProperty("java.class.path", classPath.toString());
-        logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, JDSServer.class);
     }
-    
+
     private static Log getLogger() {
         if (logger == null) {
             logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, JDSServer.class);
         }
         return logger;
     }
-
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
-
 
     static ExecutorService clearSensorservice = Executors.newFixedThreadPool(50, new JDSThreadFactory("JDSServer.clearSensorservice"));
 
@@ -247,7 +247,7 @@ public class JDSServer implements Runnable {
     public List<ExpressionTempBean> getClusterSevice() throws JDSException {
         List<ExpressionTempBean> clusterSeviceList = new ArrayList<ExpressionTempBean>();
 
-        if (!UserBean.getInstance().getConfigName().equals(OrgConstants.CLUSTERCONFIG_KEY)) {
+        if (!UserBean.getInstance().getConfigName().equals(ConfigCode.cluster)) {
             clusterSeviceList = this.getRemoteClusterSevice();
         } else {
             List<EsbBean> esbBeanList = EsbBeanFactory.getInstance().getEsbBeanList();
@@ -276,7 +276,7 @@ public class JDSServer implements Runnable {
     private List<ExpressionTempBean> getRemoteClusterSevice() throws JDSException {
         String url = APPLICATION_ESBSYS_URL;
         final Request request = Request.Post(UserBean.getInstance().getServerUrl() + url);
-        Future<Content> future = Async.newInstance().execute(request, new FutureCallback<Content>() {
+        Future<Content> future = Async.newInstance().use(EsbHttpClients.executor()).execute(request, new FutureCallback<Content>() {
             public void failed(final Exception ex) {
                 ex.printStackTrace();
             }
@@ -406,8 +406,15 @@ public class JDSServer implements Runnable {
         // Startup session-validate check task
         boolean sessionCheckEnabled = true;
         try {
-            sessionCheckEnabled = new Boolean(JDSConfig.getValue("session.enabled")).booleanValue();
+            // ★ P3(2026-09-13): 缺省语义修正 —— 原 new Boolean(null)=false，在 session.enabled
+            //   键缺失时静默禁用巡检（与字段初值 true 的本意相悖，且无任何日志）。
+            //   改为「仅显式 false 才禁用」；显式写入 false 的宿主（org/vfs/aiserver 未开门控时）
+            //   行为不变。
+            sessionCheckEnabled = !"false".equalsIgnoreCase(JDSConfig.getValue("session.enabled"));
         } catch (Exception e) {
+        }
+        if (!sessionCheckEnabled) {
+            logger.info("SessionCheckTask disabled by session.enabled=false");
         }
 
         if (sessionCheckEnabled) {
@@ -424,8 +431,11 @@ public class JDSServer implements Runnable {
                 }
             }
 
-            SessionCheckTask sessionCheckTask = new SessionCheckTask(expireTime);
+            // ★ P2-a(2026-09-13): 传入巡检间隔作为集群租约 TTL —— 单轮仅一个节点执行，
+            //   各节点按间隔重新竞争，节点故障后租约到期自然接替。
+            SessionCheckTask sessionCheckTask = new SessionCheckTask(expireTime, checkInterval);
             Executors.newSingleThreadScheduledExecutor(new JDSThreadFactory("JDSServer.sessionCheckTask")).scheduleWithFixedDelay(sessionCheckTask, 15000, checkInterval, TimeUnit.MILLISECONDS);
+            logger.info("SessionCheckTask started: expire=" + expireTime + "ms, interval=" + checkInterval + "ms");
         }
 
         // Start admin thread
@@ -478,6 +488,7 @@ public class JDSServer implements Runnable {
     private void _start() throws JDSException {
 
         if (!started) {
+            doInitialize();
             logger.info("JDS Server starting ...");
 
             // Dispatch server starting event
@@ -684,7 +695,11 @@ public class JDSServer implements Runnable {
                     parms[0] = connectInfo;
                     parms[1] = configCode;
                     Constructor constructor = clazz.getConstructor(new Class[]{ConnectInfo.class, ConfigCode.class});
-                    JDSClientService clientServiec = (JDSClientService) constructor.newInstance(parms);
+                    // ★ 2026-10-07(4-B-7 事后修复 A′)：原实现把构造结果赋给局部变量 clientServiec，
+                    //   却从未回写 jdsService ⇒ 方法末尾 `jdsService.setConnectionHandle(handle)` 抛
+                    //   NullPointerException(message=null) ⇒ GetJDSClient.getClientService() 记 "failed: null"
+                    //   ⇒ 系统级 WorkflowClientService 建不出来 ⇒ 该财务流程无法启动。
+                    jdsService = (JDSClientService) constructor.newInstance(parms);
 
                 } catch (ClassNotFoundException cnfe) {
                     throw new JDSException("JDSClientService class '" + jdsServiceStr + "' not found.", cnfe, JDSException.LOADRIGHTENGINEERROR);
@@ -765,7 +780,7 @@ public class JDSServer implements Runnable {
             clients = new ConcurrentHashMap();
         }
         if (configCode == null) {
-            configCode = OrgConstants.CLUSTERCONFIG_KEY;
+            configCode = ConfigCode.cluster;
         }
         if (!clients.containsKey(configCode)) {
             clientService = this.newJDSClientService(sessionHandle, configCode);
@@ -795,6 +810,173 @@ public class JDSServer implements Runnable {
         connectTimeCache.put(sessionHandle.getSessionID(), System.currentTimeMillis());
         sessionHandleCache.put(sessionHandle.getSessionID(), sessionHandle);
         // }s
+    }
+
+    /**
+     * ★ B′1(2026-09-13): 会话登记公共入口 —— 将一次已完成认证的登录写入 JDSServer 会话层
+     * （sessionHandleCache / sessionhandleConnectInfoCache / connectTimeCache / connectHandleCache），
+     * 使集群内任意节点可经 {@link #getConnectInfo(JDSSessionHandle)} 互认（配合
+     * {@code JDS.cache.databaseRef=REDIS} 即为集群唯一源，方案 §10.6 B′1）。
+     *
+     * <p>与 {@code connect(JDSClientService)} 全量路径的区别：不要求 ESB/JDSActionContext
+     * 现场（适用于 REST 登录端点，如 bpm {@code SysService.syslogin}），只补齐会话层最小数据集。
+     * 幂等：重复登记同一 sessionID 仅刷新最近活跃时间。</p>
+     *
+     * @param sessionHandle 会话句柄（sessionID 全局唯一）
+     * @param connectInfo   连接身份（userID=personId，loginName=账号；不要落明文密码）
+     * @return true=登记成功
+     */
+    public boolean registerSession(JDSSessionHandle sessionHandle, ConnectInfo connectInfo) {
+        if (sessionHandle == null || sessionHandle.getSessionID() == null
+                || sessionHandle.getSessionID().isEmpty() || connectInfo == null) {
+            return false;
+        }
+        sessionHandleCache.put(sessionHandle.getSessionID(), sessionHandle);
+        sessionhandleConnectInfoCache.put(sessionHandle.getSessionID(), connectInfo);
+        connectTimeCache.put(sessionHandle.getSessionID(), System.currentTimeMillis());
+        // ★ P2-b(2026-09-13): 用户句柄表读改写跨节点互斥（避免并发登录/失效丢条目）
+        String lockToken = tryLockUserHandle(connectInfo.getUserID(), SESSION_USER_HANDLE_LOCK_TTL);
+        try {
+            Set<JDSSessionHandle> handleList = getJDSSessionHandlist(connectInfo);
+            if (!handleList.contains(sessionHandle)) {
+                handleList.add(sessionHandle);
+                updateHandle(connectInfo, handleList);
+            }
+        } catch (Exception e) {
+            getLogger().warn("registerSession: updateHandle failed for user " + connectInfo.getUserID() + ": " + e.getMessage());
+        } finally {
+            unlockUserHandle(connectInfo.getUserID(), lockToken);
+        }
+        return true;
+    }
+
+    /**
+     * ★ P1(2026-09-13): 会话滑动续期 —— 请求成功通过校验后调用。
+     *
+     * <p>语义：刷新会话四缓存中随请求存活的三个（最近活跃时间、会话句柄、连接身份）的
+     * Redis TTL，使有效期从「自登录起的绝对时长」变为「最后活跃起的相对时长」。
+     * 会话句柄缓存是巡检（SessionCheckTask）的唯一扫描源，句柄 TTL 必须一并续期，
+     * 否则长连接会在 TTL 到点后从扫描源消失（ConnectInfo 先过期则 /auth/current 失效）。</p>
+     *
+     * <p>幂等：重复调用仅刷新时间戳与 TTL；句柄/身份不存在时返回 false，不创建新会话
+     * （避免给伪造 token 造出会话）。</p>
+     *
+     * @param sessionID 会话ID（即登录签发的 token）
+     * @return true=续期成功
+     */
+    public boolean touchSession(String sessionID) {
+        if (sessionID == null || sessionID.isEmpty()) {
+            return false;
+        }
+        try {
+            JDSSessionHandle handle = sessionHandleCache.get(sessionID);
+            if (handle == null) {
+                return false;
+            }
+            // 顺序无要求；三者均以 String sessionID 为键
+            connectTimeCache.put(sessionID, System.currentTimeMillis());
+            sessionHandleCache.put(sessionID, handle);
+            ConnectInfo connectInfo = sessionhandleConnectInfoCache.get(sessionID);
+            if (connectInfo != null) {
+                sessionhandleConnectInfoCache.put(sessionID, connectInfo);
+            }
+            return true;
+        } catch (Throwable t) {
+            getLogger().warn("touchSession failed for session " + sessionID + ": " + t.getMessage());
+            return false;
+        }
+    }
+
+    // ==================== 集群协调原语（2026-09-13 P2） ====================
+
+    /** 会话巡检集群租约键（集群全局唯一，非节点维度） */
+    private static final String SESSION_CHECK_LEASE_KEY = "JDS.SessionCheckTask.lease";
+    /** 用户句柄表互斥锁键前缀 */
+    private static final String SESSION_USER_HANDLE_LOCK_PREFIX = "JDS.session.userHandle.lock.";
+    /** 用户句柄表互斥锁 TTL：临界区为本地 Redis 往返（毫秒级），5s 仅作崩溃自动释放兜底 */
+    private static final long SESSION_USER_HANDLE_LOCK_TTL = 5000L;
+
+    /**
+     * 会话层缓存实际使用的 Redis 配置键 —— 与 {@code RedisCacheManager} 的解析口径一致
+     * （{@code JDS.cache.databaseRef} → REDIS），未开启 Redis 时回落到 JDS。
+     */
+    private static String sessionRedisKey() {
+        String ref = CommonConfig.getValue(JDSConstants.CONFIG_KEY + ".cache." + CacheManagerFactory.REFKEY);
+        return (ref == null || ref.trim().isEmpty()) ? JDSConstants.CONFIG_KEY : ref.trim();
+    }
+
+    /**
+     * ★ P2-a(2026-09-13): 尝试获取「本轮会话巡检」的集群租约（Redis SET NX PX）。
+     *
+     * <p>集群内多节点各自扫描全量共享会话会产生 N 倍重复失效（虽幂等）与 N 倍 keyspace 扫描，
+     * 以租约使单轮巡检仅由一个节点执行；TTL 取巡检间隔，故每轮各节点重新竞争，
+     * 单节点故障后租约自动过期、其余节点自然接替（无需选主协议）。</p>
+     *
+     * <p>fail-open：非 Redis 缓存（未建池）或连接异常时返回 true —— 退回原「各节点自跑」行为，
+     * 巡检本身幂等，宁可重复不可漏检。</p>
+     *
+     * @param ttlMillis 租约有效期（应 ≥ 巡检间隔）
+     * @return true=取得租约（本节点执行本轮巡检）
+     */
+    public boolean tryAcquireSessionCheckLease(long ttlMillis) {
+        Jedis jedis = null;
+        try {
+            jedis = RedisPoolUtil.getInstance(sessionRedisKey()).getClient();
+            String owner = getCurrServerBean() != null ? getCurrServerBean().getId()
+                    : String.valueOf(System.currentTimeMillis());
+            String res = jedis.set(SESSION_CHECK_LEASE_KEY, owner, SetParams.setParams().nx().px(ttlMillis));
+            return "OK".equals(res);
+        } catch (Throwable t) {
+            getLogger().warn("sessionCheck lease acquire failed, fallback to local run: " + t.getMessage());
+            return true;
+        } finally {
+            RedisPoolUtil.getInstance(sessionRedisKey()).closeConn(jedis);
+        }
+    }
+
+    /**
+     * ★ P2-b(2026-09-13): 尝试获取某用户句柄表的跨节点互斥锁（Redis SET NX PX）。
+     *
+     * @return 持有凭证（unlock 时回传校验，防止超时误删他人锁）；null=未取得（调用方照常执行，fail-open）
+     */
+    public String tryLockUserHandle(String userID, long ttlMillis) {
+        if (userID == null || userID.isEmpty()) {
+            return null;
+        }
+        Jedis jedis = null;
+        String owner = null;
+        try {
+            jedis = RedisPoolUtil.getInstance(sessionRedisKey()).getClient();
+            owner = (getCurrServerBean() != null ? getCurrServerBean().getId() : "node")
+                    + "-" + Thread.currentThread().getId() + "-" + System.nanoTime();
+            String res = jedis.set(SESSION_USER_HANDLE_LOCK_PREFIX + userID, owner,
+                    SetParams.setParams().nx().px(ttlMillis));
+            return "OK".equals(res) ? owner : null;
+        } catch (Throwable t) {
+            getLogger().warn("userHandle lock acquire failed (fail-open): " + t.getMessage());
+            return null;
+        } finally {
+            RedisPoolUtil.getInstance(sessionRedisKey()).closeConn(jedis);
+        }
+    }
+
+    /** 释放用户句柄表互斥锁（仅当持有凭证仍匹配时删除，避免误删后续持有者） */
+    public void unlockUserHandle(String userID, String ownerToken) {
+        if (userID == null || userID.isEmpty() || ownerToken == null) {
+            return;
+        }
+        Jedis jedis = null;
+        try {
+            jedis = RedisPoolUtil.getInstance(sessionRedisKey()).getClient();
+            String key = SESSION_USER_HANDLE_LOCK_PREFIX + userID;
+            if (ownerToken.equals(jedis.get(key))) {
+                jedis.del(key);
+            }
+        } catch (Throwable t) {
+            getLogger().warn("userHandle unlock failed: " + t.getMessage());
+        } finally {
+            RedisPoolUtil.getInstance(sessionRedisKey()).closeConn(jedis);
+        }
     }
 
     public void invalidateSession(List<JDSSessionHandle> sessionHandleList) {
@@ -827,14 +1009,19 @@ public class JDSServer implements Runnable {
         ConnectInfo connectInfo = sessionhandleConnectInfoCache.get(sessionHandle.getSessionID());
         if (connectInfo == null)
             return;
-        // lock.writeLock().lock();
-        Set<JDSSessionHandle> sessionHandleList = getJDSSessionHandlist(connectInfo);
-        if (sessionHandleList != null && sessionHandleList.contains(sessionHandle)) {
-            sessionHandleList.remove(sessionHandle);
-            // 提交分布式CACHE
-            updateHandle(connectInfo, sessionHandleList);
+        // ★ P2-b(2026-09-13): 用户句柄表读改写跨节点互斥（失效路径汇聚点；同 userID 重入时
+        //   tryLock 返回 null → fail-open 直接执行，等价于由外层已有锁保护，不会阻塞）
+        String lockToken = tryLockUserHandle(connectInfo.getUserID(), SESSION_USER_HANDLE_LOCK_TTL);
+        try {
+            Set<JDSSessionHandle> sessionHandleList = getJDSSessionHandlist(connectInfo);
+            if (sessionHandleList != null && sessionHandleList.contains(sessionHandle)) {
+                sessionHandleList.remove(sessionHandle);
+                // 提交分布式CACHE
+                updateHandle(connectInfo, sessionHandleList);
+            }
+        } finally {
+            unlockUserHandle(connectInfo.getUserID(), lockToken);
         }
-        // lock.writeLock().unlock();
         sessionhandleConnectInfoCache.remove(sessionHandle.getSessionID());
         logger.debug("Invalidate Session for user '" + connectInfo.getLoginName() + "'");
     }
@@ -856,7 +1043,7 @@ public class JDSServer implements Runnable {
 
     public void updateHandle(ConnectInfo connectInfo, Set<JDSSessionHandle> sessionHandleList) {
 
-        String json = JSONArray.toJSONString(sessionHandleList, config);
+        String json = JSONArray.toJSONString(sessionHandleList);
         connectHandleCache.put(connectInfo.getUserID(), json);
         // 仅作本地缓存处理，请勿使用集群属性；
 
@@ -902,41 +1089,49 @@ public class JDSServer implements Runnable {
             throw new JDSException("connectInfo  is null", JDSException.NOTLOGINEDERROR);
         }
 
-        Set<JDSSessionHandle> sessionHandleList = getJDSSessionHandlist(connectInfo);
+        // ★ P2-b(2026-09-13): 用户句柄表「查重(单登录) → 变更 → 回写」整体跨节点互斥，
+        //   否则两节点并发登录同一用户会各自读到旧句柄表并互相覆盖（丢条目 → 单登录失效、
+        //   revoke-all 漏会话）。finally 释放：单登录冲突等异常路径同样解锁。
+        String userLockToken = tryLockUserHandle(connectInfo.getUserID(), SESSION_USER_HANDLE_LOCK_TTL);
+        try {
+            Set<JDSSessionHandle> sessionHandleList = getJDSSessionHandlist(connectInfo);
 
-        if (Config.singleLogin()) {
-            // if (connectInfoMap.values().contains(connectInfo)) {
-            if (sessionHandleList != null && sessionHandleList.size() != 0) {
-                // 当前用户在未登陆过的Session登陆
-                if (!sessionHandleList.contains(sessionHandle))
-                    throw new JDSException("User '" + connectInfo.getLoginName() + "' already logined!", JDSException.ALREADYLOGINEDERROR);
+            if (Config.singleLogin()) {
+                // if (connectInfoMap.values().contains(connectInfo)) {
+                if (sessionHandleList != null && sessionHandleList.size() != 0) {
+                    // 当前用户在未登陆过的Session登陆
+                    if (!sessionHandleList.contains(sessionHandle))
+                        throw new JDSException("User '" + connectInfo.getLoginName() + "' already logined!", JDSException.ALREADYLOGINEDERROR);
+                }
             }
-        }
 
-        ConfigCode configCode = clientService.getConfigCode();
-        // 第一次登录
-        if (sessionHandleList == null) {
-            sessionHandleList = new LinkedHashSet<JDSSessionHandle>();
+            ConfigCode configCode = clientService.getConfigCode();
+            // 第一次登录
+            if (sessionHandleList == null) {
+                sessionHandleList = new LinkedHashSet<JDSSessionHandle>();
 
-        }
-        // 同一个用户在已登陆过的Session登陆
-        if (sessionHandleList.contains(sessionHandle)) {
-            Map<ConfigCode, JDSClientService> clients = clientServiceMap.get(sessionHandle.getSessionID());
-            if (clients == null) {
-                clients = new ConcurrentHashMap<ConfigCode, JDSClientService>();
-                clientServiceMap.put(sessionHandle.getSessionID(), (ConcurrentMap<ConfigCode, JDSClientService>) clients);
             }
-            clients.put(configCode, clientService);
-        } else { // 当前用户在未登陆过的Session登陆
+            // 同一个用户在已登陆过的Session登陆
+            if (sessionHandleList.contains(sessionHandle)) {
+                Map<ConfigCode, JDSClientService> clients = clientServiceMap.get(sessionHandle.getSessionID());
+                if (clients == null) {
+                    clients = new ConcurrentHashMap<ConfigCode, JDSClientService>();
+                    clientServiceMap.put(sessionHandle.getSessionID(), (ConcurrentMap<ConfigCode, JDSClientService>) clients);
+                }
+                clients.put(configCode, clientService);
+            } else { // 当前用户在未登陆过的Session登陆
 
-            // 如果该Session已存在，需要先invalidate该Session
-            invalidateSession(sessionHandle, false);
-            sessionHandleList.add(sessionHandle);
-            ConcurrentMap<ConfigCode, JDSClientService> clients = new ConcurrentHashMap<ConfigCode, JDSClientService>();
-            clients.put(configCode, clientService);
-            clientServiceMap.put(sessionHandle.getSessionID(), clients);
-            // 刷新分布式CACHE
-            this.updateHandle(connectInfo, sessionHandleList);
+                // 如果该Session已存在，需要先invalidate该Session
+                invalidateSession(sessionHandle, false);
+                sessionHandleList.add(sessionHandle);
+                ConcurrentMap<ConfigCode, JDSClientService> clients = new ConcurrentHashMap<ConfigCode, JDSClientService>();
+                clients.put(configCode, clientService);
+                clientServiceMap.put(sessionHandle.getSessionID(), clients);
+                // 刷新分布式CACHE
+                this.updateHandle(connectInfo, sessionHandleList);
+            }
+        } finally {
+            unlockUserHandle(connectInfo.getUserID(), userLockToken);
         }
         //修改且集群可读取
         sessionHandleCache.put(sessionHandle.getSessionID(), sessionHandle);
@@ -1313,17 +1508,68 @@ public class JDSServer implements Runnable {
 
 
     public User getAdminUser() {
-        return getClusterClient().getUDPClient().getUser();
+        User user = null;
+        if (getClusterClient().getUDPClient() != null && getClusterClient().getUDPClient().getUser() != null) {
+            user = getClusterClient().getUDPClient().getUser();
+        } else {
+            user = new User();
+
+            UserBean userBean = UserBean.getInstance();
+            String userName = userBean.getUsername();
+            user.setAccount(userName);
+            user.setSystemCode(userBean.getSystemCode());
+            PersonView person = null;
+            try {
+                if (userName != null && userName.equals("")) {
+                    person = OrgManagerFactory.getOrgManager().getPersonByAccount(userBean.getUsername());
+                } else {
+                    // ★ 2026-09-01 防递归/NPE: 节点未登录时 getSystem 可能为 null(loadRemoteSystem 失败),
+                    //   且其内部链路(getCurrServerBean→new ServerNode→getAdminUser)可能回环栈溢出。
+                    //   这里判空返回, 由调用方容忍 adminUser=null(仅影响 adminPersonIds 权限辅助)。
+                    if (getClusterClient() != null) {
+                        SubSystem system = getClusterClient().getSystem(userBean.getSystemCode());
+                        if (system != null && system.getAdminId() != null) {
+                            person = OrgManagerFactory.getOrgManager().getPersonByID(system.getAdminId());
+                        }
+                    }
+                }
+
+            } catch (PersonLookupException e) {
+
+                e.printStackTrace();
+            }
+            if (person != null) {
+                user.setAccount(person.getAccount());
+                user.setPhone(person.getMobile());
+                user.setId(person.getID());
+                user.setPassword(person.getPassword());
+
+            }
+
+        }
+        return user;
     }
 
     public JDSClientService getAdminClient() throws JDSException {
         if (adminClient == null) {
             User user = getAdminUser();
-            String adminId = user.getSessionId();
-            JDSSessionHandle handle = getSessionHandleCache().get(adminId);
-            if (handle == null) {
-                handle = JDSSessionFactory.newSessionHandle(adminId);
+            if (user == null) {
+                throw new JDSException("Admin user not initialized. Please login first.");
             }
+            JDSSessionHandle handle = null;
+            String adminId = user.getSessionId();
+            if (adminId == null) {
+                adminId = user.getAccount();
+            }
+
+            if (adminId != null) {
+                handle = new JDSSessionHandle(adminId);
+                if (handle == null) {
+                    handle = JDSSessionFactory.newSessionHandle(adminId);
+                }
+            }
+
+
             ConfigCode configCode = user.getConfigName();
             if (configCode == null && user.getSystemCode() != null) {
                 configCode = ConfigCode.fromType(user.getSystemCode());
@@ -1350,6 +1596,7 @@ public class JDSServer implements Runnable {
                 logger.error("custerServer URL is " + UserBean.getInstance().getServerUrl());
                 logger.error("place register  is frist!");
                 logger.error("************************************************");
+                currServerBean = new ServerNode(UserBean.getInstance());
             }
         } else {
             currServerBean = new ServerNode(UserBean.getInstance());
@@ -1439,7 +1686,7 @@ public class JDSServer implements Runnable {
     public static boolean isMockMode() {
         return mockMode;
     }
-    
+
     public static void reset() {
         mockMode = false;
         initialized = false;

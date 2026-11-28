@@ -1,6 +1,6 @@
 package net.ooder.agent.client.command;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import  net.ooder.common.ContextType;
 import  net.ooder.agent.client.enums.CommandEnums;
 import  net.ooder.annotation.EsbBeanAnnotation;

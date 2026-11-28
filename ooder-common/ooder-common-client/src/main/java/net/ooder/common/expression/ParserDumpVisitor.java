@@ -38,8 +38,12 @@
  */
 package net.ooder.common.expression;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class ParserDumpVisitor implements ParserVisitor
 {
+  private static final Logger log = LoggerFactory.getLogger(ParserDumpVisitor.class);
   private int indent = 0;
 
   private String indentString() {
@@ -51,8 +55,7 @@ public class ParserDumpVisitor implements ParserVisitor
   }
 
   public Object visit(SimpleNode node, Object data) {
-    System.out.println(indentString() + node +
-		       ": acceptor not unimplemented in subclass?");
+    log.info("{}{}: acceptor not unimplemented in subclass?", indentString(), node);
     ++indent;
     data = node.childrenAccept(this, data);
     --indent;
@@ -60,7 +63,7 @@ public class ParserDumpVisitor implements ParserVisitor
   }
 
   public Object visit(ASTStart node, Object data) {
-    System.out.println(indentString() + node);
+    log.info("{}{}", indentString(), node);
     ++indent;
     data = node.childrenAccept(this, data);
     --indent;
@@ -68,7 +71,7 @@ public class ParserDumpVisitor implements ParserVisitor
   }
 
   public Object visit(ASTFunNode node, Object data) {
-    System.out.println(indentString() + node);
+    log.info("{}{}", indentString(), node);
     ++indent;
     data = node.childrenAccept(this, data);
     --indent;
@@ -76,7 +79,7 @@ public class ParserDumpVisitor implements ParserVisitor
   }
 
   public Object visit(ASTVarNode node, Object data) {
-    System.out.println(indentString() + node);
+    log.info("{}{}", indentString(), node);
     ++indent;
     data = node.childrenAccept(this, data);
     --indent;
@@ -84,7 +87,7 @@ public class ParserDumpVisitor implements ParserVisitor
   }
 
   public Object visit(ASTConstant node, Object data) {
-    System.out.println(indentString() + node);
+    log.info("{}{}", indentString(), node);
     ++indent;
     data = node.childrenAccept(this, data);
     --indent;

@@ -18,6 +18,7 @@ import net.ooder.common.util.StringUtility;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -27,18 +28,31 @@ public class JDSUtil {
 
     static final String[] tpath = new String[]{"bin", "lib", "classes"};
 
+    static String runningURL = null;
+
     public static String getJdsPath() throws MalformedURLException, IOException {
         return getJdsPath(null);
     }
 
 
     public static String getJdsPath(Class clazz) throws IOException {
-        if (clazz == null) {
-            clazz = getDefaultClazz();
+        if (runningURL == null) {
+            if (clazz == null) {
+                clazz = getDefaultClazz();
+            }
+
+            synchronized (clazz.getName().intern()) {
+                try {
+                    runningURL = (new URL(clazz.getProtectionDomain()
+                            .getCodeSource().getLocation(), ".")).openConnection()
+                            .getPermission().getName();
+                } catch (Throwable e) {
+
+                }
+            }
         }
-        String runningURL = (new URL(clazz.getProtectionDomain()
-                .getCodeSource().getLocation(), ".")).openConnection()
-                .getPermission().getName();
+
+
         return runningURL;
     }
 
@@ -57,6 +71,13 @@ public class JDSUtil {
     }
 
     public static String getRootPath(String realPath) throws MalformedURLException, IOException {
+        // 如果路径以 .jar 结尾，说明是从 JAR 文件运行，返回 JAR 所在目录
+        if (realPath != null && realPath.toLowerCase().endsWith(".jar")) {
+            int lastSeparator = realPath.lastIndexOf(File.separator);
+            if (lastSeparator > 0) {
+                realPath = realPath.substring(0, lastSeparator);
+            }
+        }
         for (String path : tpath) {
             realPath = StringUtility.replace(realPath, "/" + path + "/", "/");
             realPath = StringUtility.replace(realPath, "\\" + path + "\\", "\\");

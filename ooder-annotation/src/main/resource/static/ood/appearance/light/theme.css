@@ -53,6 +53,15 @@
   --ood-border-light: #eeeeee;      /* 浅色边框 */
   --ood-border-focus: #0078d4;      /* 焦点边框 */
 
+  /* IOT 状态颜色 */
+  --ood-status-on: var(--ood-success);
+  --ood-status-off: var(--ood-text-muted);
+  --ood-status-neutral: var(--ood-info);
+  --ood-status-alarm: var(--ood-error);
+
+  /* 强调色 */
+  --ood-accent: var(--ood-warning);
+
   /* 图标颜色 */
   --ood-icon-color: #666666;        /* 图标颜色 */
   --ood-icon-hover: var(--ood-primary); /* 图标悬停颜色 */

@@ -7,11 +7,12 @@
     <parent>
         <groupId>net.ooder</groupId>
         <artifactId>ooder-sdk-parent</artifactId>
-        <version>3.0.3</version>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>ooder-util</artifactId>
-    <version>3.0.3</version>
+    <version>5.0.0</version>
     <packaging>jar</packaging>
 
     <name>Ooder Util</name>
@@ -21,7 +22,7 @@
         <dependency>
             <groupId>net.ooder</groupId>
             <artifactId>ooder-api</artifactId>
-            <version>3.0.3</version>
+            <version>5.0.0</version>
         </dependency>
         
         <!-- Apache Commons -->

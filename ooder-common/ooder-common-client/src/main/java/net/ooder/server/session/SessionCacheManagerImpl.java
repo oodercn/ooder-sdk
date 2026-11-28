@@ -1,19 +1,20 @@
 package net.ooder.server.session;
 
+import net.ooder.common.ConfigCode;
+
 import net.ooder.common.cache.Cache;
 import net.ooder.common.cache.CacheManagerFactory;
 import net.ooder.common.logging.Log;
 import net.ooder.common.logging.LogFactory;
 import net.ooder.engine.ConnectInfo;
 import net.ooder.engine.JDSSessionHandle;
-import net.ooder.org.conf.OrgConstants;
 
 import java.util.HashSet;
 import java.util.Set;
 
 public class SessionCacheManagerImpl implements SessionCacheManager {
     
-    private static final Log log = LogFactory.getLog(OrgConstants.CONFIG_KEY.getType(), SessionCacheManagerImpl.class);
+    private static final Log log = LogFactory.getLog(ConfigCode.org.getType(), SessionCacheManagerImpl.class);
     
     private final Cache<String, ConnectInfo> connectInfoCache;
     private final Cache<String, JDSSessionHandle> sessionHandleCache;
@@ -27,19 +28,19 @@ public class SessionCacheManagerImpl implements SessionCacheManager {
         this.expireTime = expireTime;
         
         this.connectInfoCache = CacheManagerFactory.createCache(
-            OrgConstants.CONFIG_KEY.getType(), 
+            ConfigCode.org.getType(), 
             "connectInfoCache"
         );
         this.sessionHandleCache = CacheManagerFactory.createCache(
-            OrgConstants.CONFIG_KEY.getType(), 
+            ConfigCode.org.getType(), 
             "sessionHandleCache"
         );
         this.systemCodeCache = CacheManagerFactory.createCache(
-            OrgConstants.CONFIG_KEY.getType(), 
+            ConfigCode.org.getType(), 
             "systemCodeCache"
         );
         this.connectTimeCache = CacheManagerFactory.createCache(
-            OrgConstants.CONFIG_KEY.getType(), 
+            ConfigCode.org.getType(), 
             "connectTimeCache"
         );
         

@@ -11,15 +11,29 @@
     <parent>
         <groupId>net.ooder</groupId>
         <artifactId>ooder-common-all</artifactId>
-        <version>3.0.3</version>
+        <version>5.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
     <dependencies>
+        <!-- ★ P3(2026-10-15)：底层内核（第一批：net.ooder.common.md5 / net.ooder.thread）。
+             单向依赖 common-client → ooder-core，无环；既有消费方经本模块传递获得，零改动。 -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- ★ C5/C6(2026-10-10)：SkillCenterNodeReporter 已收敛到 ooder-cluster-client（消除 4 份拷贝） -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-sc-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>net.ooder</groupId>
             <artifactId>ooder-annotation</artifactId>
-            <version>3.0.3</version>
         </dependency>
         <dependency>
             <groupId>net.ooder</groupId>
@@ -32,6 +46,20 @@
             <version>3.2.5</version>
         </dependency>
 
+        <!-- ★ P0-4(2026-10-15)：javassist 此前**未显式声明**，靠传递依赖获得
+             （实测：`mvn dependency:tree -Dincludes=org.javassist:javassist` → 3.29.0-GA），
+             但本模块源码**直接使用**它：
+               · net.ooder.server.JDSServer   （javassist.ClassPool）
+               · net.ooder.web.APIConfig      （javassist.*）
+             属"隐式传递依赖"——上游依赖一变更即编译失败，且版本不受本模块控制。
+             此处按**当前实际生效版本**显式钉住（值不变，不改变解析结果）。
+             注：ouc-core 另行声明 3.30.2-GA ⇒ 存在版本分歧，属 P4（统一版本）待办。 -->
+        <dependency>
+            <groupId>org.javassist</groupId>
+            <artifactId>javassist</artifactId>
+            <version>3.29.0-GA</version>
+        </dependency>
+
         <dependency>
             <groupId>ognl</groupId>
             <artifactId>ognl</artifactId>
@@ -42,6 +70,9 @@
             <artifactId>jdom2</artifactId>
         </dependency>
 
+        <!-- ★ B′1(2026-09-13): 会话层 Redis 化后 RedisCacheManager/RedisPoolUtil 为 common-client
+             运行时能力（gate 开启即用），jedis(+commons-pool2) 不再 optional —— 否则 org-server 等
+             节点 fat jar 缺 pool2，登录写会话报 NoClassDefFoundError -->
         <dependency>
             <groupId>redis.clients</groupId>
             <artifactId>jedis</artifactId>
@@ -93,19 +124,19 @@
             <artifactId>fastjson2</artifactId>
         </dependency>
 
-        <!-- Font Awesome 图标库 -->
-        <dependency>
-            <groupId>org.webjars</groupId>
-            <artifactId>font-awesome</artifactId>
-            <version>4.7.0</version>
-        </dependency>
+        <!-- ★ P1(2026-10-15)：删除 org.webjars:font-awesome。
+             它是**纯前端图标资产**，而前端资源已走磁盘口径（-Dooder.static.disk-locations）
+             且 ooder-annotation 内自带 webfonts/iconfont；Java 侧零引用。
+             库模块不应携带前端资产（收敛方案 §2.1 R5）。 -->
 
         <!-- ooder-config 模块依赖 -->
         <dependency>
             <groupId>net.ooder</groupId>
             <artifactId>ooder-config</artifactId>
-            <version>3.0.3</version>
+            <version>${project.version}</version>
         </dependency>
+        <!-- ★ P1(2026-10-15)：`ooder-config-spring` 已并入 `ooder-config`，此处删除该依赖
+             —— 同时断开"底层公共库 → 上层 Spring 装配层"的反向边（收敛方案 §1.2-C）。 -->
         
         <!-- 测试依赖 -->
         <dependency>

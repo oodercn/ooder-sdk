@@ -14,9 +14,11 @@
  */
 package net.ooder.web.invocation;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.cluster.ClusterMananerFactory;
 import net.ooder.common.ConfigCode;
 import net.ooder.common.JDSConstants;
@@ -49,6 +51,9 @@ import org.apache.http.util.CharsetUtils;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.multipart.MultipartFile;
 
+import net.ooder.cluster.udp.UDPClient;
+import net.ooder.jds.core.User;
+
 import java.lang.reflect.Method;
 import java.nio.charset.Charset;
 import java.util.Arrays;
@@ -64,12 +69,8 @@ public class HttpInvocationHandler implements InvocationHandler {
     private String serverKey;
     private CtClass ctClass;
 
-
-    private final static SerializeConfig config = new SerializeConfig();
-
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
+    private final static ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private final static JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
 
     private static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, HttpInvocationHandler.class);
 
@@ -87,6 +88,22 @@ public class HttpInvocationHandler implements InvocationHandler {
         String requestJson = "";
         String serverUrl = serverKey;
         String sessionId = jdcontext.getSessionId();
+        String userId = null;
+
+        try {
+            UDPClient udpClient = JDSServer.getInstance().getClusterClient().getUDPClient();
+            if (udpClient != null && udpClient.getUser() != null) {
+                User udpUser = udpClient.getUser();
+                if (udpUser.getSessionId() != null && !udpUser.getSessionId().isEmpty()) {
+                    sessionId = udpUser.getSessionId();
+                }
+                if (udpUser.getId() != null && !udpUser.getId().isEmpty()) {
+                    userId = udpUser.getId();
+                }
+            }
+        } catch (Exception e) {
+            logger.info("get sessionId/userId from UDPClient fallback to jdcontext");
+        }
 
         if (!serverKey.startsWith("http://") && JDSServer.getInstance().getClusterClient().getServerNodeById(serverKey) != null) {
             serverUrl = ClusterMananerFactory.getClusterManager(ConfigCode.fromType(serverKey)).getSubServer(sessionId, ConfigCode.fromType(serverKey)).getUrl();
@@ -97,7 +114,13 @@ public class HttpInvocationHandler implements InvocationHandler {
             serverUrl = (String) context.get(serverUrlKey);
         }
 
-        Async async = Async.newInstance().use(RemoteConnectionManager.getConntctionService(serverUrl));
+        // ★ 2026-09-15 修复(Connection pool shut down): 显式绑定自有连接池的 Executor ——
+        //   fluent-hc 的 Executor 共享 static final CONNMGR，一旦被 close 便永久 shutdown 且
+        //   无法反射替换，导致后续所有 ESB 远程调用持续失败（newProcess/routeTo/...）。
+        //   改用 EsbHttpClients 的独立池（支持关闭自愈）后，不再受全局池状态影响。
+        Async async = Async.newInstance()
+                .use(org.apache.http.client.fluent.Executor.newInstance(EsbHttpClients.get()))
+                .use(RemoteConnectionManager.getConntctionService(serverUrl));
         RequestMappingBean mapping = APIConfigFactory.getInstance().getMapping(method, ctClass);
         String url = serverUrl + mapping.getFristUrl();
         String syscode = jdcontext.getSystemCode();
@@ -107,14 +130,20 @@ public class HttpInvocationHandler implements InvocationHandler {
             syscode = JDSServer.getInstance().getCurrServerBean().getId();
         }
 
-        if (!url.contains("?"))
+        StringBuilder urlParams = new StringBuilder();
+        urlParams.append(JDSContext.SYSCODE).append("=").append(syscode);
+        urlParams.append("&jdstime=").append(System.currentTimeMillis());
+        if (sessionId != null && !sessionId.isEmpty()) {
+            urlParams.append("&").append(JDSContext.JSESSIONID).append("=").append(sessionId);
+        }
+        if (userId != null && !userId.isEmpty()) {
+            urlParams.append("&").append(JDSContext.JDSUSERID).append("=").append(userId);
+        }
 
-        {
-            url = url + "?" + JDSContext.SYSCODE + "=" + syscode + "&jdstime=" + System.currentTimeMillis();
-        } else
-
-        {
-            url = url + "&" + JDSContext.SYSCODE + "=" + syscode + "&jdstime=" + System.currentTimeMillis();
+        if (!url.contains("?")) {
+            url = url + "?" + urlParams;
+        } else {
+            url = url + "&" + urlParams;
         }
 
 
@@ -163,7 +192,7 @@ public class HttpInvocationHandler implements InvocationHandler {
             Object obj = args[0];
             for (Object annotation : annotationa) {
                 if (RequestBody.class.isAssignableFrom(annotation.getClass())) {
-                    String userData = JSONObject.toJSON(obj, config).toString();
+                    String userData = JSON.toJSONString(obj, snakeCaseContext);
                     requestJson = userData;
                     //    logger.info(url + " {args 1 body}");
                     // logger.debug(userData);
@@ -189,8 +218,8 @@ public class HttpInvocationHandler implements InvocationHandler {
                 MultipartEntityBuilder reqEntitybuild = MultipartEntityBuilder.create().setMode(HttpMultipartMode.BROWSER_COMPATIBLE).setCharset(CharsetUtils.get("UTF-8"));
                 for (int i = 0; i < paramNames.length; i++) {
                     String paramName = paramNames[i];
-                    if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long) {
-                        reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                    if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long || args[i].getClass().isEnum()) {
+                        reqEntitybuild.addTextBody(paramName, args[i].toString());
                     } else if (args[i] instanceof MultipartFile) {
                         LocalMultipartFile part = (LocalMultipartFile) args[i];
                         InputStreamBody fileStream = new InputStreamBody(part.getInputStream(), paramName);
@@ -202,10 +231,10 @@ public class HttpInvocationHandler implements InvocationHandler {
                             ) {
                         Object[] array = (Object[]) args[i];
                         for (Object obj : array) {
-                            reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                            reqEntitybuild.addTextBody(paramName, JSON.toJSONString(args[i], snakeCaseContext));
                         }
                     } else {
-                        reqEntitybuild.addTextBody(paramName, JSONObject.toJSON(args[i], config).toString());
+                        reqEntitybuild.addTextBody(paramName, JSON.toJSONString(args[i], snakeCaseContext));
                     }
 
                 }
@@ -217,7 +246,7 @@ public class HttpInvocationHandler implements InvocationHandler {
                     String paramName = paramNames[i];
                     String userData = "";
                     if (args[i] != null) {
-                        if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long) {
+                        if (args[i] instanceof String || args[i] instanceof Integer || args[i] instanceof Long || args[i].getClass().isEnum()) {
                             userData = args[i].toString();
                             form.add(paramName, userData);
                         } else if (args[i].getClass().isAssignableFrom(String[].class)
@@ -229,7 +258,7 @@ public class HttpInvocationHandler implements InvocationHandler {
                                 form.add(paramName, obj.toString());
                             }
                         } else {
-                            userData = JSONObject.toJSON(args[i], config).toString();
+                            userData = JSON.toJSONString(args[i], snakeCaseContext);
                             form.add(paramName, userData);
                         }
 
@@ -262,6 +291,15 @@ public class HttpInvocationHandler implements InvocationHandler {
 
         // // 报送客户端IP
         request.setHeader("Proxy-Client-IP", JDSActionContext.getActionContext().getIpAddr());
+        if (sessionId != null && !sessionId.isEmpty()) {
+            request.setHeader(JDSContext.JSESSIONID, sessionId);
+        }
+        if (userId != null && !userId.isEmpty()) {
+            request.setHeader(JDSContext.JDSUSERID, userId);
+        }
+        if (syscode != null && !syscode.isEmpty()) {
+            request.setHeader(JDSContext.SYSCODE, syscode);
+        }
 
         return resultModel;
 

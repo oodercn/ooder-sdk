@@ -15,95 +15,16 @@ ood.Class("ood.UI.ProgressBar", ["ood.UI.Widget","ood.absValue"] ,{
         },
         
         // Set theme
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // Clear all theme classes
-                root.removeClass('progressbar-dark progressbar-light progressbar-hc');
-                
-                // Apply theme class
-                root.addClass('progressbar-' + theme);
-                
-                // Save theme settings
-                localStorage.setItem('progressbar-theme', theme);
-            });
-        },
         
         // Get current theme
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('progressbar-theme') || 'light';
-        },
         
         // Toggle dark mode
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
         
         // Responsive layout adjustment
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
-
-                // Adjust layout for small screens
-                if (width < 768) {
-                    root.addClass('progressbar-mobile');
-                } else {
-                    root.removeClass('progressbar-mobile');
-                }
-
-                // Special handling for extra small screens
-                if (width < 480) {
-                    root.addClass('progressbar-tiny');
-                } else {
-                    root.removeClass('progressbar-tiny');
-                }
-            });
-        },
         
         // Enhance accessibility support
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    fill = profile.getSubNode('FILL'),
-                    cap = profile.getSubNode('CAP'),
-                    properties = profile.properties,
-                    currentValue = properties.$UIvalue || properties.value || 0;
 
-                // Add ARIA attributes to progress bar
-                root.attr({
-                    'role': 'progressbar',
-                    'aria-valuemin': '0',
-                    'aria-valuemax': '100',
-                    'aria-valuenow': currentValue,
-                    'aria-label': ood.getRes('UI.progressbar.label') || 'Progress indicator',
-                    'aria-describedby': properties.tips ? profile.serialId + '_tips' : null,
-                    'aria-live': 'polite',
-                    'aria-atomic': 'true'
-                });
-                
-                // Add ARIA attributes to fill area
-                if (fill && !fill.isEmpty()) {
-                    fill.attr({
-                        'aria-hidden': 'true' // Hide decorative element
-                    });
-                }
-
-                // Add ARIA attributes to text
-                if (cap && !cap.isEmpty()) {
-                    cap.attr({
-                        'aria-hidden': 'true' // Text is already reflected in aria-valuenow
-                    });
-                }
-            });
-        }
-    },
+        // ProgressBar initialization trigger},
     Initialize:function(){
         var self=this,
             t = self.getTemplate();
@@ -173,13 +94,7 @@ ood.Class("ood.UI.ProgressBar", ["ood.UI.Widget","ood.absValue"] ,{
                 action: function(value) {
                     this.boxing().setTheme(value);
                 }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             
@@ -216,41 +131,6 @@ ood.Class("ood.UI.ProgressBar", ["ood.UI.Widget","ood.absValue"] ,{
             },
             $hborder:1,
             $vborder:1
-        },
-        LayoutTrigger:function(){
-            var v=this.properties,nd=this.getSubNode("BORDER");
-            v.$hborder=v.$vborder=nd._borderW('left');
-            
-            // Modern feature initialization
-            var self = this;
-            ood.asyRun(function(){
-                self.boxing().ProgressBarTrigger();
-            });
-        },
-        
-        ProgressBarTrigger: function() {
-            var prop = this.properties,
-                boxing = this.boxing();
-            
-            // Initialize modern features
-            // Initialize theme
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // Restore theme from local storage
-                var savedTheme = localStorage.getItem('progressbar-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // Initialize responsive design
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-            
-            // Initialize accessibility
-            boxing.enhanceAccessibility();
         },
         _prepareData:function(profile){
             var data=arguments.callee.upper.call(this, profile);

@@ -34,24 +34,42 @@ public class CtPersonFactory {
      * @return
      * @throws RemoteException
      */
+    /**
+     * ★ 2026-11-20 修复（BPM 无限递归）：OrgWebManagerImpl 在“本地查不到”时会回源到
+     * CtOrgManager/CtCacheManager，而后者又会再次进入本方法与 getPersonByID，形成
+     * {@code OrgWebManagerImpl.getPersonByID → CtPersonFactory.loadFromServer →
+     * CtOrgManager.getPersonByID → OrgWebManagerImpl.getPersonByID} 的无限递归，
+     * 最终栈溢出导致 processdef/list 超时、BPM 线程被打满。
+     *
+     * <p>同线程重入 ⇒ 直接判定“用户不存在”，打断闭环（fail-fast，不再回源）。</p>
+     */
+    private static final ThreadLocal<Boolean> IN_LOAD = new ThreadLocal<>();
+
     private static Person loadFromServer(String value, boolean loadByAccount) throws ExecutionException {
-        synchronized (value) {
-            OrgWebManager orgWebManager =  EsbUtil.parExpression(OrgWebManager.class);
-            Person person = null;
-            if (!loadByAccount) {
-                person = orgWebManager.getPersonByID(value).get();
-            } else {
-                person = orgWebManager.getPersonByAccount(value).get();
-            }
-
-            if (person instanceof CtPerson) {
-                return person;
-            }
-
-            Person ctPerson = toClient(person);
-            return ctPerson;
+        if (Boolean.TRUE.equals(IN_LOAD.get())) {
+            throw new ExecutionException(new PersonNotFoundException("用户不存在（嵌套回源已阻断: " + value + "）"));
         }
+        IN_LOAD.set(Boolean.TRUE);
+        try {
+            synchronized (value) {
+                OrgWebManager orgWebManager =  EsbUtil.parExpression(OrgWebManager.class);
+                Person person = null;
+                if (!loadByAccount) {
+                    person = orgWebManager.getPersonByID(value).get();
+                } else {
+                    person = orgWebManager.getPersonByAccount(value).get();
+                }
 
+                if (person instanceof CtPerson) {
+                    return person;
+                }
+
+                Person ctPerson = toClient(person);
+                return ctPerson;
+            }
+        } finally {
+            IN_LOAD.remove();
+        }
     }
 
     /**

@@ -2,9 +2,13 @@ package net.ooder.common;
 
 import net.ooder.annotation.EventEnums;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 
 public enum CommandEventEnums implements EventEnums {
+
 
     COMMANDINIT("命令初始化", "CommandInit", 0),
 
@@ -127,14 +131,5 @@ public enum CommandEventEnums implements EventEnums {
         return method.toString();
     }
 
-    public static void main(String[] args) throws IOException {
 
-        String msgid = "command||29c2badc-0d52-48f4-95e4-22b36449e4a9";
-        System.out.println(msgid.substring(msgid.indexOf("||") + 2, msgid.length()));
-        //   msg = (T) commandCache.get(msgId.substring( msgId.indexOf("||"), msgId.length()));
-//
-//        String text = "{\"times\":1,\"receiver\":\"29c2badc-0d52-48f4-95e4-22b36449e4a9\",\"systemCode\":\"org\",\"arrivedTime\":1552716967176,\"resultCode\":\"COMMANDINIT\",\"id\":\"cb25f7c8-1fad-479e-a04c-42c903d675ee\",\"type\":\"COMMAND\",\"event\":\"InitGateway\",\"gatewayId\":\"00D6FFFFE6AA528\"}";
-//        RMsg rmsg = JSONObject.parseObject(text, RMsg.class, Feature.DisableSpecialKeyDetect);
-//        System.out.println(JSONObject.toJSON(rmsg) + rmsg.getModeId());
-    }
 }

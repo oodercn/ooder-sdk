@@ -71,7 +71,11 @@ public class ListenerTempAnnotationProxy extends AbstractAnnotationtExpressionTe
                 expressionTempBean.setName(name);
                 expressionTempBean.setMainClass(clazz.getName());
                 expressionTempBean.setReturntype(esbBeanAnnotation.expressionArr().substring(0, esbBeanAnnotation.expressionArr().indexOf("(")));
-                expressionTempBean.setClazz(clazz.getName());
+                // ★ 2026-10-25（B/C 分层）：注解已显式给出 clazz（实现类 FQN）时不要覆盖成
+                //   B 接口名，否则监听器无法实例化（接口无构造）。
+                if (expressionTempBean.getClazz() == null || expressionTempBean.getClazz().trim().isEmpty()) {
+                    expressionTempBean.setClazz(clazz.getName());
+                }
                 this.nameMap.put(name, expressionTempBean);
                 logger.info("JDSListener load: " + name + ":[" + expressionTempBean.getClazz() + "]");
                 listenerBeanMap.put(id, expressionTempBean);

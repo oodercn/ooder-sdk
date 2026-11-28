@@ -137,6 +137,8 @@ public class DAOFactory<T> {
                 col.setFieldname(m.getName());
                 col.setColType(ma.dbType());
                 col.setLength(ma.length());
+                // ★ 2026-11-18：DECIMAL 精度/小数位由注解驱动（此前 fractions 恒 0，DDL 丢小数）
+                col.setFractions(ma.fractions());
                 col.setCanNull(ma.isNull());
                 col.setUrl(cAnn.url());
                 col.setTablename(info.getName());

@@ -11,7 +11,7 @@ public enum LineDataEnums implements Enums, ILineList {
     public String id;
     public Object value;
     public String caption;
-    public String euClassName;
+    public String uiClassName;
     public String bindClassName;
 
     public Integer startvalue;
@@ -337,12 +337,12 @@ public enum LineDataEnums implements Enums, ILineList {
 
     @Override
     public String getUiClassName() {
-        return euClassName;
+        return uiClassName;
     }
 
     @Override
-    public void setUiClassName(String euClassName) {
-        this.euClassName = euClassName;
+    public void setUiClassName(String uiClassName) {
+        this.uiClassName = uiClassName;
     }
 
     @Override

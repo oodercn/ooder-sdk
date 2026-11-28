@@ -129,7 +129,7 @@ public class EsbUtil {
         T object = null;
         ExpressionTempBean bean = EsbBeanFactory.getInstance().getDefaultServiceBean(clazz);
         if (bean != null) {
-            String expression = EsbBeanFactory.getInstance().getDefaultServiceBean(clazz).getId();
+            String expression = bean.getId();
             object = parExpression("$" + expression, clazz);
         }
 

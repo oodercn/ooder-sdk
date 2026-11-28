@@ -121,7 +121,7 @@ public interface ILineList {
 
     public String getUiClassName();
 
-    public void setUiClassName(String euClassName);
+    public void setUiClassName(String uiClassName);
 
     public String getBindClassName();
 

@@ -1,8 +1,10 @@
 package net.ooder.server.udp.mqtt;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.PropertyNamingStrategy;
-import com.alibaba.fastjson.serializer.SerializeConfig;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.PropertyNamingStrategy;
+import com.alibaba.fastjson2.writer.ObjectWriterProvider;
 import net.ooder.cluster.udp.ClusterEvent;
 import net.ooder.common.JDSConstants;
 import net.ooder.common.JDSException;
@@ -24,15 +26,13 @@ import java.util.concurrent.Callable;
 
 //延期异步执行
 class SendMqttMsgTask implements Callable<Boolean> {
+    private static final ObjectWriterProvider snakeCaseProvider = new ObjectWriterProvider(PropertyNamingStrategy.SnakeCase);
+    private static final JSONWriter.Context snakeCaseContext = new JSONWriter.Context(snakeCaseProvider);
     private final JDSSessionHandle serverhandle;
     private final ClusterEvent cloneevent;
     private final String sysCode;
     private static final Log logger = LogFactory.getLog(JDSConstants.CONFIG_KEY, SendMqttMsgTask.class);
-    private final static SerializeConfig config = new SerializeConfig();
 
-    static {
-        config.propertyNamingStrategy = PropertyNamingStrategy.SnakeCase;
-    }
     SendMqttMsgTask(JDSSessionHandle serverhandle, ClusterEvent cloneevent, String sysCode) {
         this.serverhandle = serverhandle;
         this.cloneevent = cloneevent;
@@ -54,7 +54,7 @@ class SendMqttMsgTask implements Callable<Boolean> {
                     String msgId = cloneevent.getMsgId();
                     String token = cloneevent.getToken();
                     RuntimeLog log = ConnectionLogFactory.getInstance().createLog(token, "UDP://" + key + ":[" + sysCode + "]", cloneevent.getEventName() + "[" + cloneevent.getEventId() + "]", msgId);
-                    String eventStr = JSONObject.toJSONString(cloneevent,config);
+                    String eventStr = JSON.toJSONString(cloneevent, snakeCaseContext);
                     log.setStartTime(System.currentTimeMillis());
                     log.setRequestJson(eventStr);
                     client.getConnectionHandle().send(eventStr);

@@ -25,6 +25,7 @@ import java.util.Properties;
  * 用户/系统信息 Bean,用于登陆中心服务器节点时的认证信息
  */
 public class UserBean {
+
     private String username;
     private String userpassword;
     private String personid;
@@ -51,7 +52,7 @@ public class UserBean {
 
     private String esdServerPort = "8091";
 
-    private String webServerPort = "8081";
+    private String webServerPort = "9004";
     private boolean OffLine = true;
 
     private Integer msgport = 8088;
@@ -64,7 +65,7 @@ public class UserBean {
     private static final String localIp = "127.0.0.1";
     public static final String clientPath = "jdsclient_init.properties";
     public static final String springPath = "application.properties";
-    
+
     // 配置属性对象
     private static UserProperties userProperties;
 
@@ -76,7 +77,7 @@ public class UserBean {
             configFiles.add(springPath);
             configFiles.add(clientPath);
             userProperties = ConfigReader.readUserConfig(configFiles);
-            
+
             // 加载原始 Properties 用于向后兼容
             if (ClassUtility.loadResource(springPath) != null) {
                 props.load(ClassUtility.loadResource(springPath));
@@ -87,9 +88,10 @@ public class UserBean {
             }
 
         } catch (Throwable e) {
+            // ★ 先打印真实异常，再退出，避免 System.exit 吞掉错误信息导致误报"文件缺失"
+            e.printStackTrace();
             System.out.println("系统启动文件缺失：[" + clientPath + "] 请检查系统包是否完整。");
             System.exit(0);
-            e.printStackTrace();
         }
     }
 
@@ -125,7 +127,7 @@ public class UserBean {
             url = System.getProperty("masterServerUrl");
         }
         if (url == null) {
-            url = userProperties.getServerUrl() != null ? userProperties.getServerUrl() : props.getProperty("serverUrl");
+            url = userProperties.getServerUrl() != null ? userProperties.getServerUrl() : props.getProperty("user.serverUrl");
         }
 
         if (configName == null) {
@@ -139,49 +141,56 @@ public class UserBean {
             systemCode = System.getProperty("systemCode");
         }
         if (systemCode == null) {
-            systemCode = userProperties.getSystemCode() != null ? userProperties.getSystemCode() : 
-                        (props.getProperty("systemCode") != null && !props.getProperty("systemCode").equals("")) ? 
-                        props.getProperty("systemCode") : null;
+            systemCode = userProperties.getSystemCode() != null ? userProperties.getSystemCode() :
+                    (props.getProperty("systemCode") != null && !props.getProperty("systemCode").equals("")) ?
+                            props.getProperty("systemCode") : null;
         }
 
+        if (userpassword == null || userpassword.trim().isEmpty()) {
+            String sysPwd = System.getProperty("password");
+            if (sysPwd != null && !sysPwd.trim().isEmpty()) {
+                userpassword = sysPwd;
+            }
+        }
         if (userpassword == null) {
             userpassword = System.getProperty("password");
         }
         if (userpassword == null) {
-            userpassword = userProperties.getPassword() != null ? userProperties.getPassword() : 
-                        (props.getProperty("password") != null && !props.getProperty("password").equals("")) ? 
-                        props.getProperty("password") : null;
+            userpassword = userProperties.getPassword() != null ? userProperties.getPassword() :
+                    (props.getProperty("password") != null && !props.getProperty("password").equals("")) ?
+                            props.getProperty("password") : null;
         }
         if (userpassword == null) {
-            userpassword = userProperties.getUserpassword() != null ? userProperties.getUserpassword() : 
-                        (props.getProperty("userpassword") != null && !props.getProperty("userpassword").equals("")) ? 
-                        props.getProperty("userpassword") : null;
+            userpassword = userProperties.getUserpassword() != null ? userProperties.getUserpassword() :
+                    (props.getProperty("userpassword") != null && !props.getProperty("userpassword").equals("")) ?
+                            props.getProperty("userpassword") : null;
         }
 
         if (username == null) {
             username = System.getProperty("username");
         }
         if (username == null) {
-            username = userProperties.getUsername() != null ? userProperties.getUsername() : 
-                        (props.getProperty("username") != null && !props.getProperty("username").equals("")) ? 
-                        props.getProperty("username") : null;
+
+            username = userProperties.getUsername() != null ? userProperties.getUsername() :
+                    (props.getProperty("user.username") != null && !props.getProperty("user.username").equals("")) ?
+                            props.getProperty("user.username") : null;
         }
 
         this.serverUrl = url;
 
         // 使用 UserProperties 初始化其他属性，保留原有优先级
-        this.panelDisplayName = userProperties.getPanelDisplayName() != null ? userProperties.getPanelDisplayName() : 
-                            (props.getProperty("title") != null && !props.getProperty("title").equals("")) ? 
-                            props.getProperty("title") : null;
-        
-        this.proxyHost = userProperties.getProxyHost() != null ? userProperties.getProxyHost() : 
-                        (props.getProperty("proxyHost") != null && !props.getProperty("proxyHost").equals("")) ? 
+        this.panelDisplayName = userProperties.getPanelDisplayName() != null ? userProperties.getPanelDisplayName() :
+                (props.getProperty("title") != null && !props.getProperty("title").equals("")) ?
+                        props.getProperty("title") : null;
+
+        this.proxyHost = userProperties.getProxyHost() != null ? userProperties.getProxyHost() :
+                (props.getProperty("proxyHost") != null && !props.getProperty("proxyHost").equals("")) ?
                         props.getProperty("proxyHost") : "http://127.0.0.1";
-        
-        this.loginUrl = userProperties.getLoginUrl() != null ? userProperties.getLoginUrl() : 
-                        (props.getProperty("loginUrl") != null && !props.getProperty("loginUrl").equals("")) ? 
+
+        this.loginUrl = userProperties.getLoginUrl() != null ? userProperties.getLoginUrl() :
+                (props.getProperty("loginUrl") != null && !props.getProperty("loginUrl").equals("")) ?
                         props.getProperty("loginUrl") : "/api/sys/syslogin";
-        
+
         // 代理端口
         if (System.getProperty("proxyPort") != null) {
             proxyPort = Integer.parseInt(System.getProperty("proxyPort"));
@@ -194,53 +203,53 @@ public class UserBean {
         } else {
             proxyPort = 8081;
         }
-        
+
         // ESD服务器端口
-        this.esdServerPort = System.getProperty("esdServerPort") != null ? System.getProperty("esdServerPort") : 
-                            (userProperties.getEsdServerPort() != null ? userProperties.getEsdServerPort() : 
-                            (props.getProperty("esdServerPort") != null && !props.getProperty("esdServerPort").equals("")) ? 
-                            props.getProperty("esdServerPort") : "8091");
-        
+        this.esdServerPort = System.getProperty("esdServerPort") != null ? System.getProperty("esdServerPort") :
+                (userProperties.getEsdServerPort() != null ? userProperties.getEsdServerPort() :
+                        (props.getProperty("esdServerPort") != null && !props.getProperty("esdServerPort").equals("")) ?
+                                props.getProperty("esdServerPort") : "8091");
+
         // Web服务器端口
-        this.webServerPort = System.getProperty("webServerPort") != null ? System.getProperty("webServerPort") : 
-                            (userProperties.getWebServerPort() != null ? userProperties.getWebServerPort() : 
-                            (props.getProperty("webServerPort") != null && !props.getProperty("webServerPort").equals("")) ? 
-                            props.getProperty("webServerPort") : "8081");
-        
+        this.webServerPort = System.getProperty("webServerPort") != null ? System.getProperty("webServerPort") :
+                (userProperties.getWebServerPort() != null ? userProperties.getWebServerPort() :
+                        (props.getProperty("webServerPort") != null && !props.getProperty("webServerPort").equals("")) ?
+                                props.getProperty("webServerPort") : "8081");
+
         // 其他属性
-        this.index = userProperties.getIndex() != null ? userProperties.getIndex() : 
-                    (props.getProperty("index") != null && !props.getProperty("index").equals("")) ? 
-                    props.getProperty("index") : null;
-        
-        this.filePort = userProperties.getFilePort() != null ? userProperties.getFilePort() : 
-                        (props.getProperty("filePort") != null && !props.getProperty("filePort").equals("")) ? 
+        this.index = userProperties.getIndex() != null ? userProperties.getIndex() :
+                (props.getProperty("index") != null && !props.getProperty("index").equals("")) ?
+                        props.getProperty("index") : null;
+
+        this.filePort = userProperties.getFilePort() != null ? userProperties.getFilePort() :
+                (props.getProperty("filePort") != null && !props.getProperty("filePort").equals("")) ?
                         Integer.parseInt(props.getProperty("filePort")) : null;
-        
-        this.msgport = userProperties.getMsgport() != null ? userProperties.getMsgport() : 
-                        (props.getProperty("msgport") != null && !props.getProperty("msgport").equals("")) ? 
+
+        this.msgport = userProperties.getMsgport() != null ? userProperties.getMsgport() :
+                (props.getProperty("msgport") != null && !props.getProperty("msgport").equals("")) ?
                         Integer.parseInt(props.getProperty("msgport")) : 8088;
-        
-        this.udpUrl = userProperties.getUdpUrl() != null ? userProperties.getUdpUrl() : 
-                    (props.getProperty("udpUrl") != null && !props.getProperty("udpUrl").equals("")) ? 
-                    props.getProperty("udpUrl") : null;
-        
+
+        this.udpUrl = userProperties.getUdpUrl() != null ? userProperties.getUdpUrl() :
+                (props.getProperty("udpUrl") != null && !props.getProperty("udpUrl").equals("")) ?
+                        props.getProperty("udpUrl") : null;
+
         // 布尔属性
-        this.autoLogin = System.getProperty("autoLogin") != null ? Boolean.parseBoolean(System.getProperty("autoLogin")) : 
-                        (userProperties.isAutoLogin() || 
+        this.autoLogin = System.getProperty("autoLogin") != null ? Boolean.parseBoolean(System.getProperty("autoLogin")) :
+                (userProperties.isAutoLogin() ||
                         (props.getProperty("autoLogin") != null && props.getProperty("autoLogin").equals("true")));
-        
-        this.savePassword = System.getProperty("savePassword") != null ? Boolean.parseBoolean(System.getProperty("savePassword")) : 
-                            (userProperties.isSavePassword() || 
-                            (props.getProperty("savePassword") != null && props.getProperty("savePassword").equals("true")));
-        
+
+        this.savePassword = System.getProperty("savePassword") != null ? Boolean.parseBoolean(System.getProperty("savePassword")) :
+                (userProperties.isSavePassword() ||
+                        (props.getProperty("savePassword") != null && props.getProperty("savePassword").equals("true")));
+
         this.OffLine = userProperties.isOffLine();
-        
+
         // 如果 savePassword 为 true，确保密码已设置
         if (this.savePassword && this.userpassword == null) {
-            this.userpassword = userProperties.getPassword() != null ? userProperties.getPassword() : 
-                                (props.getProperty("password") != null ? props.getProperty("password") : null);
+            this.userpassword = userProperties.getPassword() != null ? userProperties.getPassword() :
+                    (props.getProperty("password") != null ? props.getProperty("password") : null);
         }
-        
+
         this.serverUrl = url;
     }
 

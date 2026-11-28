@@ -1,4 +1,5 @@
 ood.Class("ood.UI.Image", "ood.UI", {
+
     Initialize: function () {
         var ns = this;
         ns._adjustItems = ood.absList._adjustItems;
@@ -7,6 +8,10 @@ ood.Class("ood.UI.Image", "ood.UI", {
         };
     },
     Instance: {
+        iniProp: {
+            src:  "ri-image-line",
+            IconFontSize:'3em'
+        },
         fireClickEvent: function () {
             this.getRoot().onClick();
             return this;
@@ -28,21 +33,7 @@ ood.Class("ood.UI.Image", "ood.UI", {
         },
         setValue: function (src) {
             this.setSrc(src);
-        },
-        
-        // 设置主题
-        setTheme: function(theme) {
-            return this.each(function(profile) {
-                profile.properties.theme = theme;
-                var root = profile.getRoot();
-
-                // 移除所有主题类
-                root.removeClass('image-dark image-highcontrast');
-                
-                // 应用主题类
-                if (theme === 'dark') {
-                    root.addClass('image-dark');
-                } else if (theme === 'highcontrast') {
+        } else if (theme === 'highcontrast') {
                     root.addClass('image-highcontrast');
                 }
                 
@@ -57,13 +48,7 @@ ood.Class("ood.UI.Image", "ood.UI", {
                     profile.onThemeChange(theme);
                 }
             });
-        },
-        
-        // 获取当前主题
-        getTheme: function() {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('image-theme') || 'light';
-        },
+        }
         
         // 响应式断点配置
         setResponsiveBreakpoint: function(breakpoint) {
@@ -95,105 +80,8 @@ ood.Class("ood.UI.Image", "ood.UI", {
                 profile.properties.ariaLabel = label;
                 profile.getRoot().attr('aria-label', label);
             });
-        },
-
-        ImageTrigger: function() {
-            var profile = this.get(0);
-            var prop = profile.properties;
-            var boxing = this;
-
-            // 保存原始值供响应式调整使用
-            if (!profile.properties._originalMaxWidth) {
-                profile.properties._originalMaxWidth = prop.maxWidth;
-            }
-            if (!profile.properties._originalMaxHeight) {
-                profile.properties._originalMaxHeight = prop.maxHeight;
-            }
-
-            // 初始化主题
-            if (prop.theme) {
-                boxing.setTheme(prop.theme);
-            } else {
-                // 从本地存储恢复主题
-                var savedTheme = localStorage.getItem('image-theme');
-                if (savedTheme) {
-                    boxing.setTheme(savedTheme);
-                }
-            }
-
-            // 初始化响应式设计
-            if (prop.responsive !== false) {
-                boxing.adjustLayout();
-            }
-
-            // 初始化可访问性
-            boxing.enhanceAccessibility();
-        },
-        
-        // 切换暗黑模式
-        toggleDarkMode: function() {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-        
-        // 响应式布局调整
-        adjustLayout: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width,
-                    prop = profile.properties;
-
-                // 对于小屏幕，调整布局
-                if (width < 768) {
-                    root.addClass('image-mobile');
-                    
-                    // 移动端调整最大宽度
-                    var currentMaxWidth = prop.maxWidth || 800;
-                    var newMaxWidth = Math.min(currentMaxWidth, width - 40);
-                    
-                    if (newMaxWidth !== prop.maxWidth) {
-                        profile.properties.maxWidth = newMaxWidth;
-                        profile.box._adjust(profile, prop.width, prop.height);
-                    }
-                } else {
-                    root.removeClass('image-mobile');
-                    
-                    // 恢复桌面样式
-                    if (profile.properties._originalMaxWidth) {
-                        profile.properties.maxWidth = profile.properties._originalMaxWidth;
-                        profile.box._adjust(profile, prop.width, prop.height);
-                    }
-                }
-
-                // 超小屏幕特殊处理
-                if (width < 480) {
-                    root.addClass('image-tiny');
-                    
-                    // 限制最大高度
-                    var maxMobileHeight = Math.min(prop.maxHeight || 600, width * 0.75);
-                    if (maxMobileHeight !== prop.maxHeight) {
-                        profile.properties.maxHeight = maxMobileHeight;
-                        profile.box._adjust(profile, prop.width, prop.height);
-                    }
-                } else {
-                    root.removeClass('image-tiny');
-                }
-            });
-        },
-        
-        // 增强可访问性支持
-        enhanceAccessibility: function() {
-            return this.each(function(profile) {
-                var root = profile.getRoot(),
-                    properties = profile.properties;
-
-                // 为图片添加ARIA属性
-                root.attr({
-                    'role': 'img',
-                    'alt': properties.alt || '图片',
-                    'aria-label': properties.alt || properties.tips || '图片'
-                });
+        });
+        });
                 
                 // 如果没有alt属性，添加默认值
                 if (!properties.alt || properties.alt === '') {
@@ -265,18 +153,6 @@ ood.Class("ood.UI.Image", "ood.UI", {
                     profile.boxing().onDblclick(profile, e, src);
             }
         },
-        RenderTrigger: function () {
-            var self = this, pro = self.properties,
-                v = pro.src, v2 = pro.activeItem;
-            if (v2 && -1 != ood.arr.subIndexOf(pro.items, "id", v2)) {
-                self.boxing().setActiveItem(v2, true);
-            } else if (v) self.boxing().setSrc(v, v != ood.ini.img_bg);
-            
-            // 现代化功能初始化
-            ood.asyRun(function(){
-                self.boxing().ImageTrigger();
-            });
-        },
         
 
         EventHandlers: {
@@ -314,20 +190,7 @@ ood.Class("ood.UI.Image", "ood.UI", {
             return [0, 0];
         },
         DataModel: {
-            // 现代化属性
-            theme: {
-                ini: 'light',
-                listbox: ['light', 'dark', 'highcontrast'],
-                action: function(value) {
-                    this.boxing().setTheme(value);
-                }
-            },
-            responsive: {
-                ini: true,
-                action: function(value) {
-                    if (value) {
-                        this.boxing().adjustLayout();
-                    }
+            }
                 }
             },
             responsiveBreakpoint: {

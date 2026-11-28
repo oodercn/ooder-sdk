@@ -14,7 +14,7 @@
  */
 package net.ooder.web;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import net.ooder.annotation.JsonData;
 import net.ooder.common.util.ClassUtility;
 import net.ooder.annotation.FParams;

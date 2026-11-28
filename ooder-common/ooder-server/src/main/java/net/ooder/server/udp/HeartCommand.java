@@ -14,7 +14,7 @@ import net.ooder.org.OrgManager;
 import net.ooder.org.Person;
 import net.ooder.server.JDSClientService;
 import net.ooder.server.JDSServer;
-import net.ooder.server.JDSUDPServer;
+import net.ooder.server.udp.JDSUDPServer;
 import net.ooder.server.OrgManagerFactory;
 import net.ooder.server.context.UDPActionContextImpl;
 
@@ -101,6 +101,17 @@ public class HeartCommand implements Runnable {
     @Override
     public void run() {
         String msgStr = JDSUDPServer.SUCCESS_KEY;
+
+        // ★ 2026-08-30 归一：节点级 UDP 心跳（ClusterJoinClient 发出，sessionId="node:"+nodeId）。
+        //   仅回 success 作通道探测应答，不进入用户 session 体系 —— 节点在线状态的权威判定
+        //   归 ClusterService(HTTP SWIM, /api/cluster/nodes/{id}/heartbeat)，职责不重叠。
+        if (sessionId != null && sessionId.startsWith("node:")) {
+            logger.info("[HeartCommand] 节点 UDP 心跳 nodeId=" + sessionId.substring("node:".length())
+                    + " systemCode=" + systemCode + " from=" + address.getHostAddress() + ":" + port);
+            reply(address, port, msgStr);
+            return;
+        }
+
         try {
             ConnectInfo connectionInfo = null;
             JDSClientService appClient = getClient(sessionId, systemCode, configCode, address.getHostAddress(), port);
@@ -159,6 +170,16 @@ public class HeartCommand implements Runnable {
         } catch (IOException | JDSException e) {
             logger.error(e);
             e.printStackTrace();
+        }
+    }
+
+    private void reply(InetAddress address, int port, String msgStr) {
+        DatagramPacket sendPacket = new DatagramPacket(msgStr.getBytes(), msgStr.getBytes().length, address, port);
+        try {
+            DatagramSocket socket = JDSUDPServer.getInstance().getPushMsgSocket();
+            socket.send(sendPacket);
+        } catch (IOException | JDSException e) {
+            logger.error(e);
         }
     }
 

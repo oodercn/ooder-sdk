@@ -96,4 +96,59 @@ public class CnToSpell {
 	defaultFormat.setVCharType(HanyuPinyinVCharType.WITH_V);
 	return defaultFormat;
     }
+
+    /**
+     * 智能拼音转换：全拼不超过阈值时返回全拼PascalCase，超过则降级为简拼PascalCase。
+     * 适用于模块名、类名等需要可读性且不能过长的场景。
+     *
+     * @param chinese 中文字符串
+     * @param maxLength 全拼最大长度阈值，超过则降级为简拼（推荐20）
+     * @return PascalCase模块名
+     */
+    public static String getSmartSpell(String chinese, int maxLength) {
+	if (chinese == null || chinese.trim().isEmpty()) return "";
+	String fullSpell = getFullSpell(chinese);
+	if (fullSpell == null || fullSpell.isEmpty()) return "";
+	if (fullSpell.length() <= maxLength) {
+	    return toPascalCase(fullSpell);
+	}
+	// 全拼过长，降级为简拼
+	String shortSpell = getShortSpell(chinese);
+	if (shortSpell == null || shortSpell.isEmpty()) {
+	    // 简拼也失败，截断全拼
+	    return toPascalCase(fullSpell.substring(0, maxLength));
+	}
+	// ★ 关键修复：简拼结果也要限制长度，避免100+字符的caption生成100+字母的简拼
+	String pascalShort = toPascalCase(shortSpell);
+	if (pascalShort.length() > maxLength) {
+	    pascalShort = pascalShort.substring(0, maxLength);
+	}
+	return pascalShort;
+    }
+
+    /**
+     * 智能拼音转换（默认阈值20字符）
+     */
+    public static String getSmartSpell(String chinese) {
+	return getSmartSpell(chinese, 20);
+    }
+
+    private static String toPascalCase(String input) {
+	if (input == null || input.isEmpty()) return "";
+	StringBuilder sb = new StringBuilder();
+	boolean capitalizeNext = true;
+	for (char c : input.toCharArray()) {
+	    if (Character.isLetterOrDigit(c)) {
+		if (capitalizeNext) {
+		    sb.append(Character.toUpperCase(c));
+		    capitalizeNext = false;
+		} else {
+		    sb.append(c);
+		}
+	    } else {
+		capitalizeNext = true;
+	    }
+	}
+	return sb.toString();
+    }
 }

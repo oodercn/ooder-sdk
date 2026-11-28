@@ -19,86 +19,14 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
          * @param {string} theme - 主题名称 (light/dark/high-contrast)
          * @returns {Object} 组件实例
          */
-        setTheme: function (theme) {
-            return this.each(function (profile) {
-                // 验证并设置主题
-                var root = profile.getRoot();
-                // 移除所有主题类
-                root.removeClass('tabs-light tabs-dark tabs-highcontrast');
-                // 添加当前主题类
-                root.addClass('gallery-' + theme);
 
-                // 更新data-theme属性以支持CSS变量
-                root.attr('data-theme', theme);
-
-                // 更新响应式布局
-                try {
-                    profile.boxing()._checkResponsiveLayout();
-                } catch (e) {
-                    console.warn('Responsive layout check failed:', e);
-                }
-
-                // 持久化主题偏好
-                try {
-                    if (typeof localStorage !== 'undefined') {
-                        localStorage.setItem('tabs-theme', theme);
-                    }
-                } catch (e) {
-                    console.warn('Theme preference save failed:', e);
-                }
-            });
-        },
-
-        // 检查响应式布局
         _checkResponsiveLayout: function () {
             return this.each(function (profile) {
-                var root = profile.getRoot(),
-                    width = ood(document.body).cssSize().width;
-
-                // 移除所有响应式类
-                root.removeClass('tabs-mobile tabs-tiny');
-
-                // 应用响应式类
-                if (width < 400) {
-                    root.addClass('tabs-tiny');
-                } else if (width < 600) {
-                    root.addClass('tabs-mobile');
-                }
+                var root = profile.getRoot();
             });
-        },
+        }
 
 
-        // 获取当前主题
-        getTheme: function () {
-            var profile = this.get(0);
-            return profile.properties.theme || localStorage.getItem('tabs-theme') || 'light';
-        },
-
-        // 切换暗黑模式
-        toggleDarkMode: function () {
-            var currentTheme = this.getTheme();
-            this.setTheme(currentTheme === 'light' ? 'dark' : 'light');
-            return this;
-        },
-
-        // 响应式布局调整
-        adjustLayout: function (profile) {
-            if (profile) {
-                this.each(function (pf) {
-                    if (pf.serialId === profile.serialId) {
-                        this._onresize(pf, null, null, true);
-                    }
-                });
-            } else {
-                this.each(function (pf) {
-                    if (pf.boxing()._onresize) {
-                        pf.boxing()._onresize(pf, null, null, true);
-                    }
-
-                });
-            }
-            return this;
-        },
         _setCtrlValue: function (value) {
             this.each(function (profile) {
                 var id = profile.domId,
@@ -206,7 +134,7 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
 
         getActiveModule: function () {
             if (this.getSelectedItem()) {
-                var cls = this.getSelectedItem().euClassName;
+                var cls = this.getSelectedItem().uiClassName;
                 return this.getModule().getChildModule(cls);
             }
             return null;
@@ -461,18 +389,18 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
                 style: '{_liststyle}',
                 LISTBG: {
                     $order: 0,
-                    className: 'ood-uiborder-t ood-uiborder-b ood-uiborder-dark ood-uibar-checked'
+                    className: 'ood-uiborder-t ood-uiborder-b ood-tabs-active-border ood-uibar-checked'
                 },
                 MENU: {
                     className: 'ood-ui-unselectable ood-uiborder-hidden ood-uiborder-radius',
                     MENUICON: {
                         className: 'oodfont',
-                        $fonticon: 'fa-solid fa-bars'
+                        $fonticon: 'ri-menu-3-line'
                     },
                     MENUCAPTION: {},
                     MENUCLOSE: {
                         className: 'oodfont',
-                        $fonticon: 'fa-solid fa-times',
+                        $fonticon: 'ri-close-line',
                         $order: 2
                     }
                 },
@@ -481,7 +409,7 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
                     className: 'ood-ui-unselectable',
                     MENUICON2: {
                         className: 'ood-uiborder-hidden ood-uiborder-radius oodcon {_iconChecked}',
-                        $fonticon: 'fa-solid fa-bars'
+                        $fonticon: 'ri-menu-3-line'
                     }
                 },
                 ITEMS: {
@@ -669,7 +597,7 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
                 'text-align': 'center'
             },
             HANDLE: {
-                display: ood.$inlineBlock,
+                display: 'inline-block',
                 zoom: ood.browser.ie6 ? 1 : null,
                 cursor: 'pointer',
                 'vertical-align': 'middle',
@@ -1098,10 +1026,6 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
                 action: function () {
                 }
             },
-            selectable: {
-                caption: ood.getResText("DataModel.selectable") || "可选择",
-                ini: true
-            },
             dirtyMark: {
                 caption: ood.getResText("DataModel.dirtyMark") || "脏标记",
                 ini: false
@@ -1214,15 +1138,6 @@ ood.Class("ood.UI.Tabs", ["ood.UI", "ood.absList", "ood.absValue"], {
             onCaptionActive: function (profile, item, e, src) {
             },
             onClickPanel: function (profile, item, e, src) {
-            }
-        },
-        RenderTrigger: function () {
-            var self = this, v, i, ins;
-            // set default value
-            if (v = self.properties.value) {
-                (ins = self.boxing()).setUIValue(v, null, null, 'render');
-                if (i = self.getItemByItemId(v))
-                    ins.onItemSelected(self, i);
             }
         },
         _prepareData: function (profile) {

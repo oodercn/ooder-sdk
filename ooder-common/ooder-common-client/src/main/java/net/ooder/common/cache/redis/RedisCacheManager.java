@@ -19,10 +19,14 @@ import net.ooder.common.cache.Cache;
 import net.ooder.common.cache.CacheManager;
 import net.ooder.common.cache.CacheManagerFactory;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.HashMap;
 import java.util.Map;
 
 public class RedisCacheManager implements CacheManager {
+    private static final Logger log = LoggerFactory.getLogger(RedisCacheManager.class);
 	
 	private final boolean cacheEnabled = true;
 	
@@ -30,7 +34,7 @@ public class RedisCacheManager implements CacheManager {
 	
 	private String driver;
 	
-	private String serverURL = "192.168.80.64";
+	private String serverURL = "";
 	
 	private final int port = 6379;
 	
@@ -68,7 +72,7 @@ public class RedisCacheManager implements CacheManager {
 		if (databsekey != null) {
 			configKey = databsekey;
 		}
-		System.out.println("configkey : " + configKey);
+		log.info("configkey : {}", configKey);
 		loadProperties();
 		
 		

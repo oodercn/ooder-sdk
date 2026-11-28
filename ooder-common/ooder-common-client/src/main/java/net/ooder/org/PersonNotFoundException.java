@@ -14,6 +14,8 @@
  */
 package net.ooder.org;
 
+import net.ooder.core.spi.PersonLookupException;
+
 import java.io.PrintStream;
 import java.io.PrintWriter;
 
@@ -24,10 +26,12 @@ import java.io.PrintWriter;
  * <p></p>
  * <p>Copyright: Copyright (c) 2003-2008</p>
  * <p>Company: raddev.cn</p>
+ * <p>★ P3-1 试点（2026-10-15）：改为继承内核侧端口异常 {@link PersonLookupException}，
+ * 使内核只需 catch 端口异常、无需 import 本领域异常（运行时抛出类型不变）。</p>
  * @author  ooder
  * @version 2.0
  */
-public class PersonNotFoundException extends Exception {
+public class PersonNotFoundException extends PersonLookupException {
 
 	private Throwable nestedThrowable = null;
 

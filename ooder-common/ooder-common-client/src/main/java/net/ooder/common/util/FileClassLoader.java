@@ -16,10 +16,14 @@ package net.ooder.common.util;
 
 import net.ooder.common.util.java.DynamicClassLoader;
 import net.ooder.config.JDSUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.*;
 
 public class FileClassLoader extends ClassLoader {
+
+    private static final Logger log = LoggerFactory.getLogger(FileClassLoader.class);
 
     public String classPath;
 
@@ -36,7 +40,7 @@ public class FileClassLoader extends ClassLoader {
         try {
             c = super.loadClass(name);
         } catch (Throwable t) {
-            System.out.println(t.getMessage() + "[class name =" + name + "]");
+            log.info("{}[class name ={}]", t.getMessage(), name);
         }
         return c;
     }
@@ -52,7 +56,7 @@ public class FileClassLoader extends ClassLoader {
         Class theClass = null;
         try {
             if (classPath == null) {
-                classPath = JDSUtil.getJdsRealPath() + "classes";
+                classPath = JDSUtil.getJdsRealPath() + File.separator + "classes";
             }
             String fileName = className.replace(".", "/") + ".class";
             String javaName = className.replace(".", "/") + ".java";

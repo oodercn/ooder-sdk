@@ -29,5 +29,7 @@ public @interface BlockAnnotation {
 
     String background() default "";
 
+    String htmlExpression() default "";
+
 
 }
