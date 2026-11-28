@@ -1,8 +1,9 @@
 package net.ooder.sdk.llm.activation.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.activation.*;
 import net.ooder.sdk.llm.output.StructuredOutputApi;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,8 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * @version 2.3.1
  * @since 2.3.1
  */
-@Slf4j
 public class ActivationGuidanceServiceImpl implements ActivationGuidanceService {
+    private static final Logger log = LoggerFactory.getLogger(ActivationGuidanceServiceImpl.class);
 
     private final StructuredOutputApi structuredOutputApi;
     private final Map<String, StepDefinition> stepDefinitions = new ConcurrentHashMap<>();
@@ -40,7 +41,7 @@ public class ActivationGuidanceServiceImpl implements ActivationGuidanceService 
         }
 
         List<Suggestion> suggestions = generateSuggestionsForStep(stepDef, context);
-        
+
         if (stepDef.getType() == StepType.SELECTION) {
             List<GuidanceResult.Option> options = getRecommendedOptions(currentStepId, context);
             return GuidanceResult.selectionRequired(stepDef.getGuidanceText(), options, stepDef.getNextStepId());
@@ -158,11 +159,11 @@ public class ActivationGuidanceServiceImpl implements ActivationGuidanceService 
 
     private List<Suggestion> generateSuggestionsForStep(StepDefinition stepDef, ActivationContext context) {
         List<Suggestion> suggestions = new ArrayList<>();
-        
+
         for (String fieldPath : stepDef.getFieldPaths()) {
             suggestions.addAll(generateSuggestions(fieldPath, context));
         }
-        
+
         return suggestions;
     }
 

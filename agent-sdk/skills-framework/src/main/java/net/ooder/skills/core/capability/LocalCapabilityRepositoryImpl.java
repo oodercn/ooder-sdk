@@ -64,7 +64,7 @@ public class LocalCapabilityRepositoryImpl implements LocalCapabilityRepository 
     }
     
     @Override
-    public List<CapabilityInfo> findCapabilitiesByType(CapabilityInfo.CapabilityType type) {
+    public List<CapabilityInfo> findCapabilitiesByType(CapabilityInfo.InfrastructureCapabilityType type) {
         List<CapabilityInfo> result = new ArrayList<>();
         for (CapabilityInfo cap : capabilities.values()) {
             if (cap.getType() == type) {

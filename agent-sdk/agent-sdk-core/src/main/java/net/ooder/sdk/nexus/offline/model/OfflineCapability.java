@@ -31,7 +31,7 @@ public class OfflineCapability {
     public boolean isRequiresSync() { return requiresSync; }
     public void setRequiresSync(boolean requiresSync) { this.requiresSync = requiresSync; }
     
-    public enum CapabilityType {
+    public enum OfflineCapabilityCategory {
         SKILL,
         DATA,
         STORAGE,

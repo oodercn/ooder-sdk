@@ -3,48 +3,40 @@ package net.ooder.sdk.drivers.llm.impl;
 import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.drivers.llm.LlmDriver;
 import net.ooder.sdk.drivers.llm.LlmDriverFactory;
+import net.ooder.sdk.drivers.llm.OpenAiCompatibleDriver;
 import net.ooder.sdk.llm.model.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * LLM 驱动工厂实现
- */
-@Slf4j
 public class LlmDriverFactoryImpl implements LlmDriverFactory {
+    private static final Logger log = LoggerFactory.getLogger(LlmDriverFactoryImpl.class);
 
     private final Map<String, DriverProvider> providers = new ConcurrentHashMap<>();
     private final Map<String, LlmDriver> driverCache = new ConcurrentHashMap<>();
 
     public LlmDriverFactoryImpl() {
-        // 注册内置驱动提供者
         registerBuiltInProviders();
     }
 
     @Override
     public LlmDriver createDriver(ModelInfo modelInfo) {
         String modelId = modelInfo.getModelId();
-
-        // 检查缓存
         LlmDriver cachedDriver = driverCache.get(modelId);
         if (cachedDriver != null) {
             log.debug("Using cached driver for model: {}", modelId);
             return cachedDriver;
         }
-
-        // 查找合适的提供者
         for (DriverProvider provider : providers.values()) {
             if (provider.supports(modelId)) {
                 LlmDriver driver = provider.createDriver(modelInfo);
                 driverCache.put(modelId, driver);
-                log.info("Created driver for model: {} using provider: {}",
-                        modelId, provider.getName());
+                log.info("Created driver for model: {} using provider: {}", modelId, provider.getName());
                 return driver;
             }
         }
-
         throw new IllegalArgumentException("No provider found for model: " + modelId);
     }
 
@@ -62,234 +54,233 @@ public class LlmDriverFactoryImpl implements LlmDriverFactory {
     @Override
     public boolean supports(String modelId) {
         for (DriverProvider provider : providers.values()) {
-            if (provider.supports(modelId)) {
-                return true;
-            }
+            if (provider.supports(modelId)) return true;
         }
         return false;
     }
 
-    /**
-     * 注册内置驱动提供者
-     */
     private void registerBuiltInProviders() {
-        // OpenAI Provider
+        registerOpenAiProvider();
+        registerDeepSeekProvider();
+        registerXiaomiProvider();
+        registerQwenProvider();
+        registerMoonshotProvider();
+        registerBaiduProvider();
+        registerAnthropicProvider();
+        registerSparkProvider();
+        registerOpenAiCompatibleProvider();
+    }
+
+    private void registerOpenAiProvider() {
         registerProvider(new DriverProvider() {
-            @Override
-            public String getName() {
-                return "openai";
+            @Override public String getName() { return "openai"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("gpt-4", "gpt-4-turbo", "gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1", "o1-mini", "o3-mini");
             }
-
-            @Override
-            public List<String> getSupportedModels() {
-                return Arrays.asList("gpt-4", "gpt-4-turbo", "gpt-3.5-turbo");
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("openai", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://api.openai.com/v1/chat/completions",
+                        "https://api.openai.com/v1/embeddings");
+                driver.init(config);
+                return driver;
             }
-
-            @Override
-            public LlmDriver createDriver(ModelInfo modelInfo) {
-                log.warn("[STUB] Creating OpenAI driver for model: {}", modelInfo.getModelId());
-                return createStubDriver(modelInfo);
-            }
-
-            @Override
-            public boolean supports(String modelId) {
-                return getSupportedModels().contains(modelId);
-            }
-        });
-
-        // Anthropic Provider
-        registerProvider(new DriverProvider() {
-            @Override
-            public String getName() {
-                return "anthropic";
-            }
-
-            @Override
-            public List<String> getSupportedModels() {
-                return Arrays.asList("claude-3-opus", "claude-3-sonnet", "claude-3-haiku");
-            }
-
-            @Override
-            public LlmDriver createDriver(ModelInfo modelInfo) {
-                log.warn("[STUB] Creating Anthropic driver for model: {}", modelInfo.getModelId());
-                return createStubDriver(modelInfo);
-            }
-
-            @Override
-            public boolean supports(String modelId) {
-                return getSupportedModels().contains(modelId);
-            }
-        });
-
-        // 百度文心 Provider
-        registerProvider(new DriverProvider() {
-            @Override
-            public String getName() {
-                return "baidu";
-            }
-
-            @Override
-            public List<String> getSupportedModels() {
-                return Arrays.asList("ernie-bot", "ernie-bot-turbo");
-            }
-
-            @Override
-            public LlmDriver createDriver(ModelInfo modelInfo) {
-                log.warn("[STUB] Creating Baidu driver for model: {}", modelInfo.getModelId());
-                return createStubDriver(modelInfo);
-            }
-
-            @Override
-            public boolean supports(String modelId) {
-                return getSupportedModels().contains(modelId);
-            }
-        });
-
-        // 讯飞星火 Provider
-        registerProvider(new DriverProvider() {
-            @Override
-            public String getName() {
-                return "spark";
-            }
-
-            @Override
-            public List<String> getSupportedModels() {
-                return Arrays.asList("spark-v3.5", "spark-v3.0", "spark-v2.0");
-            }
-
-            @Override
-            public LlmDriver createDriver(ModelInfo modelInfo) {
-                log.warn("[STUB] Creating Spark driver for model: {}", modelInfo.getModelId());
-                return createStubDriver(modelInfo);
-            }
-
-            @Override
-            public boolean supports(String modelId) {
-                return getSupportedModels().contains(modelId);
+            @Override public boolean supports(String modelId) {
+                return modelId != null && (modelId.startsWith("gpt-") || modelId.startsWith("o1") || modelId.startsWith("o3"));
             }
         });
     }
 
-    /**
-     * 创建存根驱动
-     */
-    private LlmDriver createStubDriver(ModelInfo modelInfo) {
-        return new LlmDriver() {
-            @Override
-            public void init(LlmConfig config) {
-                log.warn("[STUB] Stub driver init() called");
+    private void registerDeepSeekProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "deepseek"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("deepseek-chat", "deepseek-reasoner", "deepseek-coder", "deepseek-v3");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("deepseek", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://api.deepseek.com/v1/chat/completions",
+                        null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("deepseek-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<DriverChatResponse> chat(DriverChatRequest request) {
-                log.warn("[STUB] Stub driver chat() called");
-                DriverChatResponse response = new DriverChatResponse();
-                response.setId("stub-" + System.currentTimeMillis());
-                response.setModel(modelInfo.getModelId());
-                ChatMessage message = ChatMessage.assistant("[STUB] This is a stub driver response");
-                response.setMessage(message);
-                response.setCreatedTime(System.currentTimeMillis());
-                return CompletableFuture.completedFuture(response);
+    private void registerXiaomiProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "xiaomi"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("mimo-v2-flash", "mimo-v2.5-pro", "mimo-v2-pro");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("xiaomi-mimo", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://api.xiaomimimo.com/v1/chat/completions",
+                        null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("mimo-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<DriverChatResponse> chatStream(DriverChatRequest request, ChatStreamHandler handler) {
-                log.warn("[STUB] Stub driver chatStream() called");
-                handler.onToken("[STUB] ");
-                handler.onToken("Stream ");
-                handler.onToken("response");
-                
-                DriverChatResponse response = new DriverChatResponse();
-                response.setId("stub-stream-" + System.currentTimeMillis());
-                response.setModel(modelInfo.getModelId());
-                ChatMessage message = ChatMessage.assistant("[STUB] Stream response");
-                response.setMessage(message);
-                response.setCreatedTime(System.currentTimeMillis());
-                
-                handler.onComplete(response);
-                return CompletableFuture.completedFuture(response);
+    private void registerQwenProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "qwen"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("qwen-turbo", "qwen-plus", "qwen-max", "qwen-long", "qwen-vl-plus", "qwen-vl-max");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("qwen", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+                        "https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings");
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("qwen-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<EmbeddingResponse> embed(EmbeddingRequest request) {
-                log.warn("[STUB] Stub driver embed() called");
-                EmbeddingResponse response = new EmbeddingResponse();
-                response.setModel(modelInfo.getModelId());
-                return CompletableFuture.completedFuture(response);
+    private void registerMoonshotProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "moonshot"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("moonshot", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://api.moonshot.cn/v1/chat/completions",
+                        null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("moonshot-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<CompletionResponse> complete(CompletionRequest request) {
-                log.warn("[STUB] Stub driver complete() called");
-                CompletionResponse response = new CompletionResponse();
-                response.setId("stub-completion-" + System.currentTimeMillis());
-                response.setModel(modelInfo.getModelId());
-                return CompletableFuture.completedFuture(response);
+    private void registerBaiduProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "baidu"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("ernie-bot", "ernie-bot-turbo", "ernie-speed", "ernie-lite", "ernie-4.0-turbo-8k");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("baidu-wenxin", "2.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://qianfan.baidubce.com/v2/chat/completions",
+                        "https://qianfan.baidubce.com/v2/embeddings");
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("ernie-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<TokenCountResponse> countTokens(String text) {
-                log.warn("[STUB] Stub driver countTokens() called");
-                TokenCountResponse response = new TokenCountResponse();
-                response.setTokenCount(text != null ? text.length() / 4 : 0);
-                return CompletableFuture.completedFuture(response);
+    private void registerAnthropicProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "anthropic"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("claude-3-opus", "claude-3-sonnet", "claude-3-haiku",
+                        "claude-3.5-sonnet", "claude-3.5-haiku");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("anthropic", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://api.anthropic.com/v1/messages",
+                        null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("claude-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<List<String>> listModels() {
-                log.warn("[STUB] Stub driver listModels() called");
-                return CompletableFuture.completedFuture(Arrays.asList(modelInfo.getModelId()));
+    private void registerSparkProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "spark"; }
+            @Override public List<String> getSupportedModels() {
+                return Arrays.asList("spark-v3.5", "spark-v3.0", "spark-v2.0", "spark-v4.0-ultra");
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("spark", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo,
+                        "https://spark-api-open.xf-yun.com/v1/chat/completions",
+                        null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return modelId != null && modelId.startsWith("spark-");
+            }
+        });
+    }
 
-            @Override
-            public CompletableFuture<ModelInfo> getModelInfo(String modelId) {
-                log.warn("[STUB] Stub driver getModelInfo() called");
-                ModelInfo info = new ModelInfo();
-                info.setModelId(modelId);
-                info.setModelName(modelId);
-                info.setProvider("stub");
-                return CompletableFuture.completedFuture(info);
+    private void registerOpenAiCompatibleProvider() {
+        registerProvider(new DriverProvider() {
+            @Override public String getName() { return "openai-compatible"; }
+            @Override public List<String> getSupportedModels() {
+                return Collections.emptyList();
             }
+            @Override public LlmDriver createDriver(ModelInfo modelInfo) {
+                OpenAiCompatibleDriver driver = new OpenAiCompatibleDriver("openai-compatible", "1.0.0");
+                LlmDriver.LlmConfig config = buildConfig(modelInfo, null, null);
+                driver.init(config);
+                return driver;
+            }
+            @Override public boolean supports(String modelId) {
+                return false;
+            }
+        });
+    }
 
-            @Override
-            public boolean supportsStreaming() {
-                return true;
+    private LlmDriver.LlmConfig buildConfig(ModelInfo modelInfo, String defaultEndpoint, String defaultEmbeddingsEndpoint) {
+        LlmDriver.LlmConfig config = new LlmDriver.LlmConfig();
+        if (modelInfo.getApiKey() != null) {
+            config.setApiKey(modelInfo.getApiKey());
+        }
+        if (modelInfo.getEndpoint() != null && !modelInfo.getEndpoint().isEmpty()) {
+            config.setEndpoint(modelInfo.getEndpoint());
+        } else if (defaultEndpoint != null) {
+            config.setEndpoint(defaultEndpoint);
+        }
+        if (modelInfo.getModelId() != null) {
+            config.setModel(modelInfo.getModelId());
+            config.setDefaultModel(modelInfo.getModelId());
+        }
+        if (modelInfo.getMaxTokens() != null && modelInfo.getMaxTokens() > 0) {
+            config.setMaxTokens(modelInfo.getMaxTokens());
+        }
+        if (modelInfo.getTemperature() != null && modelInfo.getTemperature() > 0) {
+            config.setTemperature(modelInfo.getTemperature());
+        }
+        if (defaultEmbeddingsEndpoint != null) {
+            Map<String, Object> props = new HashMap<>();
+            props.put("embeddingsEndpoint", defaultEmbeddingsEndpoint);
+            config.setProperties(props);
+        }
+        if (modelInfo.getThinkingEnabled() != null && modelInfo.getThinkingEnabled()) {
+            if (config.getProperties() == null || config.getProperties().isEmpty()) {
+                config.setProperties(new HashMap<>());
             }
-
-            @Override
-            public boolean supportsEmbeddings() {
-                return true;
-            }
-
-            @Override
-            public boolean supportsFunctionCalling() {
-                return true;
-            }
-
-            @Override
-            public int getMaxContextLength(String modelId) {
-                return 4096;
-            }
-
-            @Override
-            public void close() {
-                log.warn("[STUB] Stub driver close() called");
-            }
-
-            @Override
-            public boolean isConnected() {
-                return true;
-            }
-
-            @Override
-            public String getDriverName() {
-                return "StubDriver";
-            }
-
-            @Override
-            public String getDriverVersion() {
-                return "1.0.0";
-            }
-        };
+            config.getProperties().put("thinkingEnabled", "true");
+        }
+        return config;
     }
 }

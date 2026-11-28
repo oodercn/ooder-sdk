@@ -13,7 +13,7 @@ public class CapabilityInfoImpl implements CapabilityInfo {
     private String endpoint;
     private String protocol;
     private Map<String, Object> config;
-    private CapabilityType type;
+    private InfrastructureCapabilityType type;
     private String sceneName;
     private String version;
     
@@ -53,8 +53,8 @@ public class CapabilityInfoImpl implements CapabilityInfo {
     public void setConfig(Map<String, Object> config) { this.config = config; }
     
     @Override
-    public CapabilityType getType() { return type; }
-    public void setType(CapabilityType type) { this.type = type; }
+    public InfrastructureCapabilityType getType() { return type; }
+    public void setType(InfrastructureCapabilityType type) { this.type = type; }
     
     public String getSceneName() { return sceneName; }
     public void setSceneName(String sceneName) { this.sceneName = sceneName; }

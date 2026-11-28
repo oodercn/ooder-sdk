@@ -30,6 +30,8 @@ public enum SkillCategory {
     WORKFLOW("workflow", "流程类", "流程", new String[]{".flow", ".pipeline", ".bpmn"}, "定义业务流程的技能"),
     DATA("data", "数据类", "数据", new String[]{".db", ".json", ".csv"}, "处理数据的技能"),
     SERVICE("service", "服务类", "服务", new String[]{".service", ".api", ".wsdl"}, "封装外部服务的技能"),
+    FORM("form", "表单类", "表单", new String[]{".form", ".xform"}, "提供表单交互的技能"),
+    COMM("comm", "通讯类", "通讯", new String[]{".msg", ".chat", ".comm"}, "处理通讯服务的技能"),
     UI("ui", "界面类", "界面", new String[]{".ui", ".html", ".vue"}, "提供界面交互的技能"),
     OTHER("other", "其他", "未知", new String[]{".*"}, "未分类的技能");
     

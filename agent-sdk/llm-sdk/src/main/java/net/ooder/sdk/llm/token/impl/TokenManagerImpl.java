@@ -1,7 +1,8 @@
 package net.ooder.sdk.llm.token.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.token.TokenManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -9,8 +10,9 @@ import java.util.Map;
 /**
  * Token 管理器实现
  */
-@Slf4j
+
 public class TokenManagerImpl implements TokenManager {
+    private static final Logger log = LoggerFactory.getLogger(TokenManagerImpl.class);
 
     // 简化的 Token 限制配置
     private final Map<String, TokenLimit> tokenLimits = new HashMap<>();

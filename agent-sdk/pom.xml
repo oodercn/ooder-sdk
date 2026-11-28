@@ -5,22 +5,25 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.1</version>
-        <relativePath/>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sdk-parent</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
 
     <groupId>net.ooder</groupId>
     <artifactId>agent-sdk</artifactId>
-    <version>3.0.3</version>
+    <version>5.0.0</version>
     <packaging>pom</packaging>
 
   <modules>
-        <!-- agent-sdk-api 已合并到 agent-sdk-core -->
         <module>llm-sdk</module>
+        <module>skill-spi</module>
+        <module>context-spi</module>
         <module>skills-framework</module>
         <module>agent-sdk-core</module>
+        <module>agent-sdk-cli</module>
+        <module>agent-sdk-cli-starter</module>
         <module>agent-sdk-spring-boot-starter</module>
     </modules>
     <name>Ooder Agent SDK</name>
@@ -62,15 +65,13 @@
     </scm>
 
     <properties>
-        <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
         <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
-        <maven.javadoc.skip>false</maven.javadoc.skip>
-        <maven.source.skip>false</maven.source.skip>
-        <spring-boot.version>3.4.1</spring-boot.version>
-        <lombok.version>1.18.36</lombok.version>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <gpg.skip>true</gpg.skip>
+        <spring-boot.version>3.5.3</spring-boot.version>
+        <lombok.version>1.18.44</lombok.version>
         <fastjson2.version>2.0.52</fastjson2.version>
         <jackson.version>2.18.2</jackson.version>
         <slf4j.version>2.0.17</slf4j.version>
@@ -79,6 +80,12 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-workflow</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
@@ -210,12 +217,11 @@
                 <version>3.13.0</version>
                 <configuration>
                     <compilerArgs>
+                        
+                        <arg>-proc:full</arg>
                         <arg>-parameters</arg>
                     </compilerArgs>
-                    <source>21</source>
-                    <target>21</target>
                     <encoding>UTF-8</encoding>
-                    <release>21</release>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -245,63 +251,57 @@
             </plugin>
             
             <!-- Javadoc Plugin - 仅在 release 模式执行 -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <version>3.6.3</version>
-                <configuration>
-                    <skip>${maven.javadoc.skip}</skip>
-                    <source>21</source>
-                    <additionalJOption>-Xdoclint:none</additionalJOption>
-                    <failOnError>false</failOnError>
-                    <charset>UTF-8</charset>
-                    <encoding>UTF-8</encoding>
-                    <docencoding>UTF-8</docencoding>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>attach-javadocs</id>
-                        <goals>
-                            <goal>jar</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
+<!--            <plugin>-->
+<!--                <groupId>org.apache.maven.plugins</groupId>-->
+<!--                <artifactId>maven-javadoc-plugin</artifactId>-->
+<!--                <version>3.6.3</version>-->
+<!--                <configuration>-->
+<!--                    <skip>${maven.javadoc.skip}</skip>-->
+<!--                    <source>11</source>-->
+<!--                    <additionalJOption>-Xdoclint:none</additionalJOption>-->
+<!--                    <failOnError>false</failOnError>-->
+<!--                    <charset>UTF-8</charset>-->
+<!--                    <encoding>UTF-8</encoding>-->
+<!--                    <docencoding>UTF-8</docencoding>-->
+<!--                </configuration>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <id>attach-javadocs</id>-->
+<!--                        <goals>-->
+<!--                            <goal>jar</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
             
             <!-- Maven Central Publishing Plugin -->
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.4.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                    <tokenAuth>true</tokenAuth>
-                </configuration>
-            </plugin>
+<!--            <plugin>-->
+<!--                <groupId>org.sonatype.central</groupId>-->
+<!--                <artifactId>central-publishing-maven-plugin</artifactId>-->
+<!--                <version>0.4.0</version>-->
+<!--                <extensions>true</extensions>-->
+<!--                <configuration>-->
+<!--                    <publishingServerId>central</publishingServerId>-->
+<!--                    <tokenAuth>true</tokenAuth>-->
+<!--                </configuration>-->
+<!--            </plugin>-->
             
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-gpg-plugin</artifactId>
-                <version>3.2.4</version>
-                <executions>
-                    <execution>
-                        <id>sign-artifacts</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>sign</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
+<!--            <plugin>-->
+<!--                <groupId>org.apache.maven.plugins</groupId>-->
+<!--                <artifactId>maven-gpg-plugin</artifactId>-->
+<!--                <version>3.2.4</version>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <id>sign-artifacts</id>-->
+<!--                        <phase>verify</phase>-->
+<!--                        <goals>-->
+<!--                            <goal>sign</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
             
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <configuration>
-                    <finalName>agent-sdk-${project.version}</finalName>
-                </configuration>
-            </plugin>
+
             
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

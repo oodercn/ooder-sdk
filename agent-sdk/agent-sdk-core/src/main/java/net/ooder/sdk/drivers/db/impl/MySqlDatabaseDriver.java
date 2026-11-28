@@ -33,7 +33,9 @@ public class MySqlDatabaseDriver implements DatabaseDriver {
             String username = config.getUsername();
             String password = config.getPassword();
             
-            Class.forName("com.mysql.cj.jdbc.Driver");
+            // ★ Phase2B保留: JDBC驱动加载必须使用Class.forName，无法用SPI替代
+            @SuppressWarnings("unused")
+            Class<?> driverClass = Class.forName("com.mysql.cj.jdbc.Driver");
             
             connection = DriverManager.getConnection(url, username, password);
             connection.setAutoCommit(config.isAutoCommit());

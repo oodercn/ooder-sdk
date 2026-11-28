@@ -1,7 +1,6 @@
 package net.ooder.sdk.agent.collaboration.impl;
 
 import net.ooder.sdk.agent.collaboration.SceneCollaborationApi;
-import net.ooder.sdk.a2a.A2AClient;
 import net.ooder.sdk.api.scene.SceneGroupManager;
 import net.ooder.sdk.api.scene.SceneManager;
 import org.slf4j.Logger;
@@ -24,7 +23,6 @@ public class SceneCollaborationApiImpl implements SceneCollaborationApi {
 
     private final SceneManager sceneManager;
     private final SceneGroupManager sceneGroupManager;
-    private final A2AClient a2aClient;
     
     // 存储订阅信息
     private final Map<String, SubscriptionInfo> subscriptions = new ConcurrentHashMap<>();
@@ -38,13 +36,8 @@ public class SceneCollaborationApiImpl implements SceneCollaborationApi {
     private static final String SUBSCRIPTION_PREFIX = "sub_";
 
     public SceneCollaborationApiImpl(SceneManager sceneManager, SceneGroupManager sceneGroupManager) {
-        this(sceneManager, sceneGroupManager, null);
-    }
-
-    public SceneCollaborationApiImpl(SceneManager sceneManager, SceneGroupManager sceneGroupManager, A2AClient a2aClient) {
         this.sceneManager = sceneManager;
         this.sceneGroupManager = sceneGroupManager;
-        this.a2aClient = a2aClient;
         logger.info("SceneCollaborationApiImpl initialized");
     }
 
@@ -215,33 +208,13 @@ public class SceneCollaborationApiImpl implements SceneCollaborationApi {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 logger.debug("Inviting member: {} to group: {} as {}", agentId, groupId, role);
-                
-                Map<String, Object> invitation = new HashMap<>();
-                invitation.put("groupId", groupId);
-                invitation.put("role", role.name());
-                invitation.put("inviter", getCurrentAgentId());
-                invitation.put("type", "SCENE_INVITATION");
-                
-                // 使用A2A客户端发送邀请
-                if (a2aClient != null) {
-                    a2aClient.sendMessage(agentId, invitation)
-                        .thenAccept(success -> {
-                            if (success) {
-                                logger.info("Successfully sent invitation to member: {} for group: {}", agentId, groupId);
-                            } else {
-                                logger.warn("Failed to send invitation to member: {} for group: {}", agentId, groupId);
-                            }
-                        })
-                        .exceptionally(ex -> {
-                            logger.error("Error sending invitation to member: {} for group: {}", agentId, groupId, ex);
-                            return null;
-                        });
-                } else {
-                    logger.warn("A2AClient not available, invitation not sent to: {}", agentId);
-                }
-                
-                logger.info("Successfully invited member: {} to group: {}", agentId, groupId);
-                return true;
+
+                // ★ L3 执行体目录层（2026-09-11 A2A 跨层重构）：A2AClient 已随协议层下沉/删除，
+                //   邀请消息不再具备发送通道，显式降级为未实现，避免静默假成功。
+                // TODO: 待 L2 协议层（net.ooder.a2a）提供对外发送端口后重新接线。
+                logger.warn("Member invitation not implemented (no A2A send channel): agentId={}, groupId={}",
+                        agentId, groupId);
+                return false;
             } catch (Exception e) {
                 logger.error("Failed to invite member: {} to group: {}", agentId, groupId, e);
                 return false;

@@ -1,19 +1,19 @@
 package net.ooder.sdk.llm.scene.transfer.impl;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
-import lombok.extern.slf4j.Slf4j;
-import net.ooder.sdk.llm.scene.*;
+import net.ooder.sdk.llm.scene.LlmSceneContext;
+import net.ooder.sdk.llm.scene.SceneContextInitializer;
 import net.ooder.sdk.llm.scene.transfer.ContextTransfer;
 import net.ooder.sdk.llm.scene.transfer.ContextTransferHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
 /**
  * 上下文传递处理器实现
  */
-@Slf4j
 public class ContextTransferHandlerImpl implements ContextTransferHandler {
+    private static final Logger log = LoggerFactory.getLogger(ContextTransferHandlerImpl.class);
 
     private final SceneContextInitializer contextInitializer;
 

@@ -1,5 +1,7 @@
 package net.ooder.sdk.capability.model;
 
+import net.ooder.sdk.api.capability.CapabilityType;
+
 import java.util.List;
 import java.util.Map;
 

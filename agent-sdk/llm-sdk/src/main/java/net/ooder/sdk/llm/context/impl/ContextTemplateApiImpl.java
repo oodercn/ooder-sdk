@@ -1,7 +1,9 @@
 package net.ooder.sdk.llm.context.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.context.*;
+import net.ooder.sdk.llm.pool.impl.LlmRouterImpl;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,8 +13,9 @@ import java.util.regex.Pattern;
 /**
  * 上下文模板 API 实现
  */
-@Slf4j
+
 public class ContextTemplateApiImpl implements ContextTemplateApi {
+    private static final Logger log = LoggerFactory.getLogger(ContextTemplateApiImpl.class);
 
     private final Map<String, ContextTemplate> templateRegistry = new ConcurrentHashMap<>();
     private final Map<String, ContextInstance> instanceRegistry = new ConcurrentHashMap<>();

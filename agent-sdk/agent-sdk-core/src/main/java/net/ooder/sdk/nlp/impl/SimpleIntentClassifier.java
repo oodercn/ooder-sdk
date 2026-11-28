@@ -67,18 +67,24 @@ public class SimpleIntentClassifier implements IntentClassifier {
         
         if (!sorted.isEmpty()) {
             Map.Entry<String, Double> best = sorted.get(0);
-            result.setIntentId(best.getKey());
-            result.setIntentName(best.getKey());
-            result.setConfidence(best.getValue());
-            
-            List<AlternativeIntent> alternatives = new ArrayList<>();
-            for (int i = 1; i < Math.min(sorted.size(), 4); i++) {
-                AlternativeIntent alt = new AlternativeIntent();
-                alt.setIntentId(sorted.get(i).getKey());
-                alt.setConfidence(sorted.get(i).getValue());
-                alternatives.add(alt);
+            // ★ 零分兜底：当最高得分=0.0时，说明没有匹配任何意图，返回unknown而非随机意图
+            if (best.getValue() <= 0.0) {
+                result.setIntentId("unknown");
+                result.setConfidence(0.0);
+            } else {
+                result.setIntentId(best.getKey());
+                result.setIntentName(best.getKey());
+                result.setConfidence(best.getValue());
+
+                List<AlternativeIntent> alternatives = new ArrayList<>();
+                for (int i = 1; i < Math.min(sorted.size(), 4); i++) {
+                    AlternativeIntent alt = new AlternativeIntent();
+                    alt.setIntentId(sorted.get(i).getKey());
+                    alt.setConfidence(sorted.get(i).getValue());
+                    alternatives.add(alt);
+                }
+                result.setAlternatives(alternatives);
             }
-            result.setAlternatives(alternatives);
         } else {
             result.setIntentId("unknown");
             result.setConfidence(0.0);

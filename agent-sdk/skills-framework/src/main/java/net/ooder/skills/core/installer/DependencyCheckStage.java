@@ -210,6 +210,7 @@ public class DependencyCheckStage implements InstallStage {
         String className = depInfo.name;
         
         try {
+            // ★ Phase2B保留: 依赖检查需要验证类存在性，Class.forName是标准做法
             Class<?> clazz = Class.forName(className);
             log.debug("Java class dependency satisfied: {}", className);
             return true;

@@ -21,11 +21,32 @@ public class TaskInfo {
     private boolean recurring;
     private String error;
     private int executionCount;
+    private long timeoutMs;
+    private long hungThresholdMs;
+    private String threadName;
+    private int priority;
 
     public TaskInfo() {
         this.status = TaskStatus.PENDING;
         this.createdAt = System.currentTimeMillis();
         this.executionCount = 0;
+        this.timeoutMs = 0;
+        this.hungThresholdMs = 300000;
+        this.priority = 5;
+    }
+
+    public long getRunningDuration() {
+        if (status == TaskStatus.RUNNING && executedAt > 0) {
+            return System.currentTimeMillis() - executedAt;
+        }
+        return 0;
+    }
+
+    public boolean isPotentiallyHung() {
+        return status == TaskStatus.RUNNING
+                && executedAt > 0
+                && hungThresholdMs > 0
+                && getRunningDuration() > hungThresholdMs;
     }
 
     public String getTaskId() { return taskId; }
@@ -73,6 +94,18 @@ public class TaskInfo {
     public void incrementExecutionCount() {
         this.executionCount++;
     }
+
+    public long getTimeoutMs() { return timeoutMs; }
+    public void setTimeoutMs(long timeoutMs) { this.timeoutMs = timeoutMs; }
+
+    public long getHungThresholdMs() { return hungThresholdMs; }
+    public void setHungThresholdMs(long hungThresholdMs) { this.hungThresholdMs = hungThresholdMs; }
+
+    public String getThreadName() { return threadName; }
+    public void setThreadName(String threadName) { this.threadName = threadName; }
+
+    public int getPriority() { return priority; }
+    public void setPriority(int priority) { this.priority = priority; }
 
     @Override
     public String toString() {

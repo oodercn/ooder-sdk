@@ -4,6 +4,7 @@ import net.ooder.sdk.api.capability.Capability;
 import net.ooder.sdk.api.capability.CapRegistry;
 import net.ooder.sdk.api.capability.CapabilityStatus;
 import net.ooder.sdk.api.scene.CapabilityInvoker;
+import net.ooder.sdk.llm.tool.impl.ExtensionPointRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -361,7 +362,14 @@ public class CapabilityInvokerImpl implements CapabilityInvoker {
      * 获取或创建实现类实例
      */
     private Object getOrCreateInstance(String className) throws Exception {
-        // 简单的单例缓存
+        // ★ Phase2B: 优先通过ExtensionPointRegistry SPI查找
+       ExtensionPointRegistry registry =
+        ExtensionPointRegistry.getInstance();
+        Object instance = registry.getFirstExtension(Object.class);
+        if (instance != null && instance.getClass().getName().equals(className)) {
+            return instance;
+        }
+        // SPI未注册时fallback到Class.forName反射加载
         return instanceCache.computeIfAbsent(className, k -> {
             try {
                 Class<?> clazz = Class.forName(k);

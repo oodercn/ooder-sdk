@@ -42,10 +42,13 @@ public class DriverChatRequest {
      * 最大Token数
      */
     private Integer maxTokens;
-    
-    /**
-     * 工具列表
-     */
+
+    private Integer maxCompletionTokens;
+
+    private Boolean thinkingEnabled;
+
+    private String reasoningEffort;
+
     private List<ToolDefinition> tools;
     
     /**

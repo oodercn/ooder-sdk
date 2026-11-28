@@ -1,11 +1,12 @@
 package net.ooder.sdk.llm.output.impl;
 
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONArray;
-import lombok.extern.slf4j.Slf4j;
+import com.alibaba.fastjson2.JSONObject;
 import net.ooder.sdk.llm.output.*;
 import net.ooder.sdk.llm.tool.ToolChatRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,8 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * @version 2.3.1
  * @since 2.3.1
  */
-@Slf4j
 public class StructuredOutputApiImpl implements StructuredOutputApi {
+    private static final Logger log = LoggerFactory.getLogger(StructuredOutputApiImpl.class);
+
 
     private final Map<String, Map<String, Object>> schemaRegistry = new ConcurrentHashMap<>();
 
@@ -368,7 +370,7 @@ public class StructuredOutputApiImpl implements StructuredOutputApi {
         Map<String, Object> map = new HashMap<>();
         map.put("type", schema.getType());
         map.put("description", schema.getDescription());
-        
+
         if (schema.getProperties() != null) {
             Map<String, Object> properties = new HashMap<>();
             for (ResponseSchema.SchemaProperty prop : schema.getProperties()) {
@@ -376,11 +378,11 @@ public class StructuredOutputApiImpl implements StructuredOutputApi {
             }
             map.put("properties", properties);
         }
-        
+
         if (schema.getRequired() != null) {
             map.put("required", schema.getRequired());
         }
-        
+
         return map;
     }
 
@@ -389,11 +391,11 @@ public class StructuredOutputApiImpl implements StructuredOutputApi {
         map.put("type", prop.getType());
         map.put("description", prop.getDescription());
         map.put("default", prop.getDefaultValue());
-        
+
         if (prop.getEnumValues() != null) {
             map.put("enum", prop.getEnumValues());
         }
-        
+
         if (prop.getNestedProperties() != null) {
             Map<String, Object> nestedProps = new HashMap<>();
             for (ResponseSchema.SchemaProperty nested : prop.getNestedProperties()) {
@@ -401,7 +403,7 @@ public class StructuredOutputApiImpl implements StructuredOutputApi {
             }
             map.put("properties", nestedProps);
         }
-        
+
         return map;
     }
 }

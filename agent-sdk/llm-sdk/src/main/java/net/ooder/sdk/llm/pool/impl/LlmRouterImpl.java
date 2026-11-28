@@ -1,10 +1,12 @@
 package net.ooder.sdk.llm.pool.impl;
 
-import lombok.extern.slf4j.Slf4j;
-import net.ooder.sdk.llm.model.ModelInfo;
+
 import net.ooder.sdk.llm.adapter.model.ModelSelectionCriteria;
+import net.ooder.sdk.llm.model.ModelInfo;
 import net.ooder.sdk.llm.pool.LlmPoolManager;
 import net.ooder.sdk.llm.pool.LlmRouter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,8 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * LLM 路由器实现
  */
-@Slf4j
+
 public class LlmRouterImpl implements LlmRouter {
+    private static final Logger log = LoggerFactory.getLogger(LlmRouterImpl.class);
 
     private final LlmPoolManager poolManager;
     private final Map<StrategyType, RoutingStrategy> strategies = new ConcurrentHashMap<>();
@@ -36,7 +39,7 @@ public class LlmRouterImpl implements LlmRouter {
         if (criteria.getRequiredCapabilities() != null && !criteria.getRequiredCapabilities().isEmpty()) {
             // 根据能力筛选 - 将 CapabilityType 转换为 String
             candidates = new ArrayList<>();
-            for (net.ooder.sdk.llm.common.enums.CapabilityType capability : criteria.getRequiredCapabilities()) {
+            for (net.ooder.sdk.llm.common.enums.LlmCapabilityType capability : criteria.getRequiredCapabilities()) {
                 candidates.addAll(poolManager.getModelsByCapability(capability.name()));
             }
             // 去重
@@ -170,12 +173,12 @@ public class LlmRouterImpl implements LlmRouter {
     /**
      * 计算能力匹配数
      */
-    private int countMatchingCapabilities(ModelInfo model, List<net.ooder.sdk.llm.common.enums.CapabilityType> requiredCapabilities) {
+    private int countMatchingCapabilities(ModelInfo model, List<net.ooder.sdk.llm.common.enums.LlmCapabilityType> requiredCapabilities) {
         if (model.getCapabilities() == null || requiredCapabilities == null) {
             return 0;
         }
         int count = 0;
-        for (net.ooder.sdk.llm.common.enums.CapabilityType capability : requiredCapabilities) {
+        for (net.ooder.sdk.llm.common.enums.LlmCapabilityType capability : requiredCapabilities) {
             if (model.getCapabilities().contains(capability.name())) {
                 count++;
             }

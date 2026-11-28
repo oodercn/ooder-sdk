@@ -31,4 +31,10 @@ public class JsonSchema {
      * 必填字段
      */
     private List<String> required;
+
+    /**
+     * ★ 是否允许额外属性 — DeepSeek/OpenAI 严格模式要求 object 类型必须为 false
+     * <p>缺失此字段会导致 HTTP 400: "object" is not of types "boolean", "object"
+     */
+    private Boolean additionalProperties;
 }

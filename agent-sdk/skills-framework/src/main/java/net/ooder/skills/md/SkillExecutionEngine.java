@@ -9,7 +9,7 @@ public interface SkillExecutionEngine {
     
     CompletableFuture<SkillExecutionResult> execute(SkillMdDocument skill, Map<String, Object> params);
     
-    void registerExecutor(String skillId, SkillExecutor executor);
+    void registerExecutor(String skillId, MdSkillExecutor executor);
     
     void unregisterExecutor(String skillId);
     
@@ -145,7 +145,7 @@ public interface SkillExecutionEngine {
         public void setResult(Object result) { this.result = result; }
     }
     
-    interface SkillExecutor {
+    interface MdSkillExecutor {
         
         CompletableFuture<SkillExecutionResult> execute(Map<String, Object> params);
         

@@ -257,7 +257,8 @@ public class ConfigurationStage implements InstallStage {
             String mainClass = props.getProperty("skill.main.class");
             if (mainClass != null && !mainClass.isEmpty()) {
                 try {
-                    Class.forName(mainClass);
+                        // ★ Phase2B保留: 安装校验需要验证类存在性，Class.forName是标准做法
+                        Class.forName(mainClass);
                     log.debug("Main class validated: {}", mainClass);
                 } catch (ClassNotFoundException e) {
                     log.warn("Main class not found in classpath: {}", mainClass);

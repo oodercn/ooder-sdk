@@ -9,26 +9,56 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * ★ A批#33(2026-09-12) 说明（原实现有误导性）：
+ *
+ * <p>本类虽然注册为 {@code skill-cache-redis}，并曾打印 {@code "Redis cache initialized (simulated mode)"}，
+ * 但<b>其数据全部落在本进程 {@link ConcurrentHashMap}，从不连接 Redis</b>（{@code redisClient} 字段从未被赋值）。
+ * 因此它具有以下真实语义：</p>
+ * <ul>
+ *   <li><b>进程内</b>：集群多节点之间<b>不共享</b>；</li>
+ *   <li><b>非持久</b>：进程重启即丢；</li>
+ *   <li><b>不能</b>承载需要分布式一致性的场景（如集群会话、跨节点锁）。</li>
+ * </ul>
+ *
+ * <p>若需要<b>真实 Redis</b>，请使用 {@code ooder-common} 的
+ * {@code net.ooder.common.cache.redis.RedisCacheManager} / {@code RedisPoolUtil}
+ * （支持哨兵、连接池、跨节点共享），不要把本实现当作 Redis 使用。</p>
+ *
+ * <p>本次同时修正了 {@link #increment(String, long)} 的并发语义（原实现非原子）。</p>
+ */
 @DriverImplementation(value = "CacheDriver", skillId = "skill-cache-redis")
 public class RedisCacheDriver implements CacheDriver {
-    
+
     private static final Logger log = LoggerFactory.getLogger(RedisCacheDriver.class);
-    
+
     private CacheConfig config;
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
     private final AtomicBoolean connected = new AtomicBoolean(false);
-    
+
     private Object redisClient;
-    
+
     @Override
     public void init(CacheConfig config) {
         this.config = config;
-        
+
         scheduler.scheduleAtFixedRate(this::evictExpired, 60, 60, TimeUnit.SECONDS);
-        
+
         connected.set(true);
-        log.info("Redis cache initialized (simulated mode)");
+        // ★ A批#33: 明确声明"这不是 Redis"，避免运维误以为已获得分布式缓存。
+        log.warn("[CacheDriver] skill-cache-redis 实为【进程内内存实现】(provider=memory, realRedis=false)："
+                + "数据不跨节点共享、进程重启即丢；如需真实 Redis 请改用 ooder-common RedisCacheManager。");
+    }
+
+    /** ★ A批#33: 是否为真实 Redis 后端（本实现恒为 false，供配置/UI/健康检查识别）。 */
+    public boolean isRealRedis() {
+        return false;
+    }
+
+    /** ★ A批#33: 后端实现名（供可观测性识别，本实现恒为 {@code memory}）。 */
+    public String providerName() {
+        return "memory";
     }
     
     @Override
@@ -152,14 +182,17 @@ public class RedisCacheDriver implements CacheDriver {
     public CompletableFuture<Long> increment(String key, long delta) {
         return CompletableFuture.supplyAsync(() -> {
             CacheEntry entry = cache.computeIfAbsent(key, k -> new CacheEntry());
-            if (entry.value == null) {
-                entry.value = delta;
-            } else if (entry.value instanceof Number) {
-                entry.value = ((Number) entry.value).longValue() + delta;
-            } else {
-                throw new RuntimeException("Value is not a number");
+            // ★ A批#33(2026-09-12): 原实现为"读-改-写"非原子操作，并发下会丢失计数（decrement 复用之，一并修正）。
+            synchronized (entry) {
+                if (entry.value == null) {
+                    entry.value = delta;
+                } else if (entry.value instanceof Number) {
+                    entry.value = ((Number) entry.value).longValue() + delta;
+                } else {
+                    throw new RuntimeException("Value is not a number");
+                }
+                return ((Number) entry.value).longValue();
             }
-            return ((Number) entry.value).longValue();
         });
     }
     

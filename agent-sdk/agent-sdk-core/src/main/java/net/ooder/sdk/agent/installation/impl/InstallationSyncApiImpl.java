@@ -1,7 +1,6 @@
 package net.ooder.sdk.agent.installation.impl;
 
 import net.ooder.sdk.agent.installation.InstallationSyncApi;
-import net.ooder.sdk.a2a.A2AClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,14 +21,8 @@ public class InstallationSyncApiImpl implements InstallationSyncApi {
 
     private final Map<String, InstallationStatus> installationStatuses = new ConcurrentHashMap<>();
     private final Map<String, InstallationStatusListener> listeners = new ConcurrentHashMap<>();
-    private final A2AClient a2aClient;
 
     public InstallationSyncApiImpl() {
-        this(null);
-    }
-
-    public InstallationSyncApiImpl(A2AClient a2aClient) {
-        this.a2aClient = a2aClient;
         logger.info("InstallationSyncApiImpl initialized");
     }
 
@@ -101,34 +94,17 @@ public class InstallationSyncApiImpl implements InstallationSyncApi {
                 logger.debug("Syncing installation status for scene: {} to agent: {}", sceneId, targetAgentId);
                 
                 InstallationStatus status = installationStatuses.get(sceneId);
-                if (status != null) {
-                    // 使用A2A客户端发送状态
-                    if (a2aClient != null) {
-                        Map<String, Object> message = new HashMap<>();
-                        message.put("type", "INSTALLATION_STATUS_SYNC");
-                        message.put("sceneId", sceneId);
-                        message.put("status", status);
-                        
-                        a2aClient.sendMessage(targetAgentId, message)
-                            .thenAccept(success -> {
-                                if (success) {
-                                    logger.info("Successfully synced installation status for scene: {} to agent: {}", sceneId, targetAgentId);
-                                } else {
-                                    logger.warn("Failed to sync installation status for scene: {} to agent: {}", sceneId, targetAgentId);
-                                }
-                            })
-                            .exceptionally(ex -> {
-                                logger.error("Error syncing installation status for scene: {} to agent: {}", sceneId, targetAgentId, ex);
-                                return null;
-                            });
-                    } else {
-                        logger.warn("A2AClient not available, installation status not synced to: {}", targetAgentId);
-                    }
-                } else {
+                if (status == null) {
                     logger.warn("No installation status found for scene: {}", sceneId);
+                    return false;
                 }
-                
-                return true;
+
+                // ★ L3 执行体目录层（2026-09-11 A2A 跨层重构）：A2AClient 已随协议层下沉/删除，
+                //   本方法不再具备跨 Agent 同步能力，显式降级为未实现，避免静默假成功。
+                // TODO: 待 L2 协议层（net.ooder.a2a）提供对外发送端口后重新接线。
+                logger.warn("Installation status sync not implemented: sceneId={}, targetAgentId={}",
+                        sceneId, targetAgentId);
+                return false;
             } catch (Exception e) {
                 logger.error("Failed to sync installation status for scene: {} to agent: {}", sceneId, targetAgentId, e);
                 return false;

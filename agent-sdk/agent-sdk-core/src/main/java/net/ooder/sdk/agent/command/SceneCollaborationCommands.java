@@ -1,6 +1,5 @@
 package net.ooder.sdk.agent.command;
 
-import net.ooder.sdk.a2a.A2ACommand;
 import net.ooder.sdk.common.enums.MemberRole;
 
 import java.util.HashMap;

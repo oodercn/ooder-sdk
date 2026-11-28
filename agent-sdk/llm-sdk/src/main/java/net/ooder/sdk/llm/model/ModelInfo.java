@@ -76,6 +76,16 @@ public class ModelInfo {
      * 是否支持函数调用
      */
     private Boolean supportsFunctionCalling;
+
+    private String apiKey;
+
+    private String endpoint;
+
+    private Double temperature;
+
+    private Integer timeout;
+
+    private Boolean thinkingEnabled;
     
     /**
      * 获取有效的最大Token数

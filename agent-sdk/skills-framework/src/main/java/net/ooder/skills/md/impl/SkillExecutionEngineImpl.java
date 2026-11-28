@@ -1,7 +1,7 @@
 package net.ooder.skills.md.impl;
 
 import net.ooder.skills.md.SkillExecutionEngine;
-import net.ooder.skills.md.SkillExecutionEngine.SkillExecutor;
+import net.ooder.skills.md.SkillExecutionEngine.MdSkillExecutor;
 import net.ooder.skills.md.SkillExecutionEngine.SkillExecutionListener;
 import net.ooder.skills.md.SkillExecutionEngine.SkillExecutionResult;
 import net.ooder.skills.md.SkillExecutionEngine.SkillExecutionStats;
@@ -17,7 +17,7 @@ import java.util.concurrent.TimeoutException;
 public class SkillExecutionEngineImpl implements SkillExecutionEngine {
 
     private final SkillMdRegistry skillRegistry;
-    private final Map<String, SkillExecutor> executors = new ConcurrentHashMap<>();
+    private final Map<String, MdSkillExecutor> executors = new ConcurrentHashMap<>();
     private final List<SkillExecutionListener> listeners = new CopyOnWriteArrayList<>();
     private final Map<String, SkillExecutionStats> statsMap = new ConcurrentHashMap<>();
     private final Queue<SkillExecutionRecord> recentExecutions = new ConcurrentLinkedQueue<>();
@@ -66,7 +66,7 @@ public class SkillExecutionEngineImpl implements SkillExecutionEngine {
 
         notifyExecutionStarted(skillId, params);
 
-        SkillExecutor executor = executors.get(skillId);
+        MdSkillExecutor executor = executors.get(skillId);
         if (executor == null) {
             executor = createDefaultExecutor(skill);
         }
@@ -121,7 +121,7 @@ public class SkillExecutionEngineImpl implements SkillExecutionEngine {
     }
 
     @Override
-    public void registerExecutor(String skillId, SkillExecutor executor) {
+    public void registerExecutor(String skillId, MdSkillExecutor executor) {
         if (skillId == null || executor == null) {
             throw new IllegalArgumentException("Skill ID and executor cannot be null");
         }
@@ -186,8 +186,8 @@ public class SkillExecutionEngineImpl implements SkillExecutionEngine {
         return "exec-" + System.currentTimeMillis() + "-" + executionIdGenerator.incrementAndGet();
     }
 
-    private SkillExecutor createDefaultExecutor(SkillMdDocument skill) {
-        return new SkillExecutor() {
+    private MdSkillExecutor createDefaultExecutor(SkillMdDocument skill) {
+        return new MdSkillExecutor() {
             @Override
             public CompletableFuture<SkillExecutionResult> execute(Map<String, Object> params) {
                 return CompletableFuture.completedFuture(

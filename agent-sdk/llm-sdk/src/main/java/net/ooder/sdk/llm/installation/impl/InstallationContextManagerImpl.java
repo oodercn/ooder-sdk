@@ -1,17 +1,22 @@
 package net.ooder.sdk.llm.installation.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.installation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
  * 安装上下文管理器实现
  */
-@Slf4j
+
 public class InstallationContextManagerImpl implements InstallationContextManager {
+    private static final Logger log = LoggerFactory.getLogger(InstallationContextManagerImpl.class);
 
     private final Map<String, InstallationContext> contextRegistry = new ConcurrentHashMap<>();
 

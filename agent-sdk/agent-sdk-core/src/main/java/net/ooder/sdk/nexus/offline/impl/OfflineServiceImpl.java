@@ -108,7 +108,7 @@ public class OfflineServiceImpl implements OfflineService {
             
             OfflineCapability skillCap = new OfflineCapability();
             skillCap.setCapabilityId("cap-skill");
-            skillCap.setCapabilityType(OfflineCapability.CapabilityType.SKILL.name());
+            skillCap.setCapabilityType(OfflineCapability.OfflineCapabilityCategory.SKILL.name());
             skillCap.setName("Offline Skills");
             skillCap.setAvailable(true);
             skillCap.setDescription("Skills available for offline execution");
@@ -116,7 +116,7 @@ public class OfflineServiceImpl implements OfflineService {
             
             OfflineCapability dataCap = new OfflineCapability();
             dataCap.setCapabilityId("cap-data");
-            dataCap.setCapabilityType(OfflineCapability.CapabilityType.DATA.name());
+            dataCap.setCapabilityType(OfflineCapability.OfflineCapabilityCategory.DATA.name());
             dataCap.setName("Offline Data");
             dataCap.setAvailable(true);
             dataCap.setDescription("Data cached for offline access");
@@ -124,7 +124,7 @@ public class OfflineServiceImpl implements OfflineService {
             
             OfflineCapability storageCap = new OfflineCapability();
             storageCap.setCapabilityId("cap-storage");
-            storageCap.setCapabilityType(OfflineCapability.CapabilityType.STORAGE.name());
+            storageCap.setCapabilityType(OfflineCapability.OfflineCapabilityCategory.STORAGE.name());
             storageCap.setName("Offline Storage");
             storageCap.setAvailable(true);
             storageCap.setDescription("Local storage available offline");

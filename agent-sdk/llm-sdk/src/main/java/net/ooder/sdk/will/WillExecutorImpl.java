@@ -1,5 +1,6 @@
 package net.ooder.sdk.will;
 
+import net.ooder.bpm.enums.ActivityStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -280,7 +281,8 @@ public class WillExecutorImpl implements WillExecutor {
                 return evaluation;
             }
             
-            boolean completed = "COMPLETED".equals(status.getStatus());
+            // ★ Phase2B: 使用ActivityStatus枚举替代字符串比较
+            boolean completed = ActivityStatus.COMPLETED.matches(status.getStatus());
             evaluation.setGoalAchieved(completed);
             evaluation.setAchievementRate(completed ? 1.0 : status.getProgress());
             
@@ -334,7 +336,7 @@ public class WillExecutorImpl implements WillExecutor {
     @Override
     public void cancel(String willId) {
         ExecutionStatus status = executionStatuses.get(willId);
-        if (status != null && "RUNNING".equals(status.getStatus())) {
+        if (status != null && ActivityStatus.RUNNING.matches(status.getStatus())) {
             status.setStatus("CANCELLED");
             log.info("Will execution cancelled: {}", willId);
         }

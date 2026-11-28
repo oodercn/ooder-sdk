@@ -1,9 +1,11 @@
 package net.ooder.sdk.llm.rag.impl;
 
-import lombok.extern.slf4j.Slf4j;
+import net.ooder.sdk.llm.pool.impl.LlmPoolManagerImpl;
 import net.ooder.sdk.llm.rag.RagService;
 import net.ooder.sdk.llm.scene.KnowledgeContext;
 import net.ooder.sdk.llm.scene.LlmSceneContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +14,9 @@ import java.util.stream.Collectors;
 /**
  * RAG 服务实现
  */
-@Slf4j
+
 public class RagServiceImpl implements RagService {
+    private static final Logger log = LoggerFactory.getLogger(RagServiceImpl.class);
 
     @Override
     public List<RetrievalResult> retrieve(KnowledgeContext context, String query) {

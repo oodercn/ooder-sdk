@@ -2,6 +2,8 @@ package net.ooder.skills.config.watch;
 
 import net.ooder.skills.config.ConfigNode;
 import net.ooder.skills.config.exception.ConfigException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -19,6 +21,7 @@ import java.util.function.Consumer;
  * @since 2.4.0
  */
 public class ConfigWatcher {
+    private static final Logger log = LoggerFactory.getLogger(ConfigWatcher.class);
 
     private final WatchService watchService;
     private final ConcurrentMap<Path, WatchTarget> watchTargets;
@@ -204,7 +207,7 @@ public class ConfigWatcher {
                     callback.accept(event);
                 } catch (Exception e) {
                     // Log error but don't stop watching
-                    System.err.println("Error notifying config watcher: " + e.getMessage());
+                    log.error("Error notifying config watcher: {}", e.getMessage());
                 }
             }
         }

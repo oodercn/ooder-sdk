@@ -21,7 +21,7 @@ public interface LocalCapabilityRepository {
 
     List<CapabilityInfo> findCapabilitiesByScene(String sceneName);
 
-    List<CapabilityInfo> findCapabilitiesByType(CapabilityInfo.CapabilityType type);
+    List<CapabilityInfo> findCapabilitiesByType(CapabilityInfo.InfrastructureCapabilityType type);
 
     boolean hasCapability(String capabilityId);
 

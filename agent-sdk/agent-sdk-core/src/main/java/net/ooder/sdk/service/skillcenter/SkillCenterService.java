@@ -35,6 +35,23 @@ public class SkillCenterService {
     public String getEndpoint() {
         return client.getEndpoint();
     }
+
+    /**
+     * ★ 2026-10-11（写面归一）：设置本节点 ID —— nodeClient 写（register/unregister/metadata）的身份。
+     * 宿主应在启动期注入（与 {@code SkillCenterNodeReporter} 的节点 ID 同源）。
+     */
+    public void setNodeId(String nodeId) {
+        client.setNodeId(nodeId);
+    }
+
+    public String getNodeId() {
+        return client.getNodeId();
+    }
+
+    /** ★ 2026-10-11（写面归一）：设置技能持有 agentId。 */
+    public void setOwnerAgentId(String ownerAgentId) {
+        client.setOwnerAgentId(ownerAgentId);
+    }
     
     public CompletableFuture<Void> connect() {
         return client.connect();

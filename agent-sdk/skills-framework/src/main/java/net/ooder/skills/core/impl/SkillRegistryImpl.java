@@ -315,6 +315,24 @@ public class SkillRegistryImpl implements SkillRegistry {
         }
         
         log.info("Loading skills from persistence");
+        try {
+            List<SkillRegistration> allSkills = skillStore.listSkillsByScene(null);
+            for (SkillRegistration registration : allSkills) {
+                try {
+                    definitions.put(registration.getSkillId(), null);
+                    heartbeats.put(registration.getSkillId(), registration.getLastHeartbeat());
+                    registerTimes.put(registration.getSkillId(), registration.getRegisterTime());
+                    log.debug("Loaded skill from persistence: id={} scene={} type={}",
+                            registration.getSkillId(), registration.getSceneId(), registration.getSkillType());
+                } catch (Exception e) {
+                    log.warn("Failed to load skill from persistence: id={} error={}",
+                            registration.getSkillId(), e.getMessage());
+                }
+            }
+            log.info("Loaded {} skills from persistence", allSkills.size());
+        } catch (Exception e) {
+            log.error("Failed to load skills from persistence: {}", e.getMessage());
+        }
     }
     
     private SkillRegistration createRegistration(SkillDefinition definition, SkillService service) {

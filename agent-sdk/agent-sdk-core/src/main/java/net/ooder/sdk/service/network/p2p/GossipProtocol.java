@@ -3,9 +3,12 @@ package net.ooder.sdk.service.network.p2p;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -21,8 +24,8 @@ public class GossipProtocol {
     private final String localNodeId;
     private final Map<String, GossipMessage> messageStore;
     private final Map<String, Long> seenMessages;
-    private final List<GossipPeer> peers;
-    private final List<GossipListener> listeners;
+    private final CopyOnWriteArrayList<GossipPeer> peers;
+    private final CopyOnWriteArrayList<GossipListener> listeners;
     private final ScheduledExecutorService scheduler;
     
     private int fanout = 3;
@@ -31,10 +34,10 @@ public class GossipProtocol {
     
     public GossipProtocol(String localNodeId) {
         this.localNodeId = localNodeId;
-        this.messageStore = new HashMap<>();
-        this.seenMessages = new HashMap<>();
-        this.peers = new ArrayList<>();
-        this.listeners = new ArrayList<>();
+        this.messageStore = new ConcurrentHashMap<>();
+        this.seenMessages = new ConcurrentHashMap<>();
+        this.peers = new CopyOnWriteArrayList<>();
+        this.listeners = new CopyOnWriteArrayList<>();
         this.scheduler = Executors.newSingleThreadScheduledExecutor();
         this.running = false;
     }
@@ -156,6 +159,7 @@ public class GossipProtocol {
     
     public void setFanout(int fanout) { this.fanout = fanout; }
     public void setMessageTtl(long ttl) { this.messageTtl = ttl; }
+    public List<GossipPeer> getPeers() { return Collections.unmodifiableList(peers); }
     
     public static class GossipMessage {
         private String messageId;

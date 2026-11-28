@@ -1,13 +1,13 @@
 package net.ooder.sdk.llm.adapter.model;
 
-import net.ooder.sdk.llm.common.enums.CapabilityType;
+import net.ooder.sdk.llm.common.enums.LlmCapabilityType;
 import net.ooder.sdk.llm.common.enums.LlmType;
 
 import java.util.List;
 
 public class ModelSelectionCriteria {
     private LlmType preferredLlmType;
-    private List<CapabilityType> requiredCapabilities;
+    private List<LlmCapabilityType> requiredCapabilities;
     private Integer minMaxTokens;
     private Double maxCostPerToken;
     private Double maxLatencyMs;
@@ -24,11 +24,11 @@ public class ModelSelectionCriteria {
         this.preferredLlmType = preferredLlmType;
     }
 
-    public List<CapabilityType> getRequiredCapabilities() {
+    public List<LlmCapabilityType> getRequiredCapabilities() {
         return requiredCapabilities;
     }
 
-    public void setRequiredCapabilities(List<CapabilityType> requiredCapabilities) {
+    public void setRequiredCapabilities(List<LlmCapabilityType> requiredCapabilities) {
         this.requiredCapabilities = requiredCapabilities;
     }
 

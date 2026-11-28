@@ -1,15 +1,17 @@
 package net.ooder.sdk.llm.embedding.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.embedding.EmbeddingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
 /**
  * 文本向量化服务实现
  */
-@Slf4j
+
 public class EmbeddingServiceImpl implements EmbeddingService {
+    private static final Logger log = LoggerFactory.getLogger(EmbeddingServiceImpl.class);
 
     private final List<String> supportedModels = Arrays.asList(
             "text-embedding-3-small",

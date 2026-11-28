@@ -3,7 +3,12 @@ package net.ooder.skills.sync.event;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class EventListenerRegistry {
+
+    private static final Logger log = LoggerFactory.getLogger(EventListenerRegistry.class);
     
     private final List<SyncEventListener> listeners;
     
@@ -28,7 +33,7 @@ public class EventListenerRegistry {
                     listener.onEvent(event);
                 }
             } catch (Exception e) {
-                System.err.println("Error notifying listener for event " + event.getType() + ": " + e.getMessage());
+                log.error("Error notifying listener for event {}: {}", event.getType(), e.getMessage());
             }
         }
     }

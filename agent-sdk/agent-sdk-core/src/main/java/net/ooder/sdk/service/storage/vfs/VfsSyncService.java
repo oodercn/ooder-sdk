@@ -2,19 +2,26 @@ package net.ooder.sdk.service.storage.vfs;
 
 import net.ooder.sdk.api.scene.store.SyncEvent;
 import net.ooder.sdk.api.scene.store.SyncListener;
+import net.ooder.vfs.ct.CtVfsFactory;
+import net.ooder.vfs.ct.CtVfsService;
+import net.ooder.common.JDSException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 
+/**
+ * VFS 同步服务 — 对 {@link CtVfsService} 的定时同步适配（VFS 驱动归一，去除外部 HTTP 连接）。
+ * CtVfsService 自带缓存/同步机制，本类仅保留调度与失败重试外壳。
+ */
 public class VfsSyncService {
     
     private static final Logger log = LoggerFactory.getLogger(VfsSyncService.class);
     
-    private final VfsClient vfsClient;
     private final ScheduledExecutorService scheduler;
     private final Map<String, PendingSyncItem> pendingSyncs;
     private final List<SyncListener> syncListeners;
@@ -23,8 +30,7 @@ public class VfsSyncService {
     private ScheduledFuture<?> syncTask;
     private long syncIntervalMs = 60000;
     
-    public VfsSyncService(VfsClient vfsClient) {
-        this.vfsClient = vfsClient;
+    public VfsSyncService() {
         this.scheduler = Executors.newSingleThreadScheduledExecutor();
         this.pendingSyncs = new ConcurrentHashMap<>();
         this.syncListeners = new CopyOnWriteArrayList<>();
@@ -82,7 +88,7 @@ public class VfsSyncService {
     }
     
     public void syncPendingItems() {
-        if (!vfsClient.isConnected()) {
+        if (CtVfsFactory.getCtVfsService() == null) {
             log.debug("VFS not connected, skip sync");
             return;
         }
@@ -119,16 +125,35 @@ public class VfsSyncService {
     }
     
     private void syncItem(PendingSyncItem item) {
+        CtVfsService ct = CtVfsFactory.getCtVfsService();
+        if (ct == null) {
+            throw new RuntimeException("CtVfsService 不可用，无法同步: " + item.getPath());
+        }
         switch (item.getType()) {
             case UPLOAD:
-                vfsClient.writeFile(item.getPath(), item.getData()).join();
+                try {
+                    ct.saveFileAsContent(item.getPath(), new String(item.getData(), StandardCharsets.UTF_8), "UTF-8");
+                } catch (JDSException e) {
+                    throw new RuntimeException(e);
+                }
                 break;
             case DOWNLOAD:
-                byte[] data = vfsClient.readFile(item.getPath()).join();
-                item.setData(data);
+                try {
+                    StringBuffer sb = ct.readFileAsString(item.getPath(), "UTF-8");
+                    item.setData(sb != null ? sb.toString().getBytes(StandardCharsets.UTF_8) : null);
+                } catch (JDSException e) {
+                    throw new RuntimeException(e);
+                }
                 break;
             case DELETE:
-                vfsClient.delete(item.getPath()).join();
+                try {
+                    net.ooder.vfs.FileInfo fi = ct.getFileByPath(item.getPath());
+                    if (fi != null && fi.getID() != null) {
+                        ct.deleteFile(fi.getID());
+                    }
+                } catch (JDSException e) {
+                    throw new RuntimeException(e);
+                }
                 break;
             default:
                 log.warn("Unknown sync type: {}", item.getType());

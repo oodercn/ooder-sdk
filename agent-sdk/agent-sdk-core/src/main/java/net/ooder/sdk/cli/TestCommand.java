@@ -6,7 +6,12 @@ import net.ooder.sdk.test.TestReport;
 import net.ooder.sdk.test.TestType;
 import net.ooder.sdk.validator.ScenePackage;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class TestCommand implements CliCommand {
+
+    private static final Logger log = LoggerFactory.getLogger(TestCommand.class);
     
     private TestType type = null;
     private String testName = null;
@@ -56,20 +61,20 @@ public class TestCommand implements CliCommand {
                 System.exit(1);
             }
         } catch (Exception e) {
-            System.err.println("Test failed: " + e.getMessage());
+            log.error("Test failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }
     }
     
     private void printReport(TestReport report) {
-        System.out.println("Test Report:");
-        System.out.println("============");
-        System.out.println("Total: " + report.getTotal());
-        System.out.println("Passed: " + report.getPassed());
-        System.out.println("Failed: " + report.getFailed());
-        System.out.println("Skipped: " + report.getSkipped());
-        System.out.println("Duration: " + report.getDuration() + "ms");
-        System.out.println("Coverage: " + report.getCoverage() + "%");
+        log.info("Test Report:");
+        log.info("============");
+        log.info("Total: {}", report.getTotal());
+        log.info("Passed: {}", report.getPassed());
+        log.info("Failed: {}", report.getFailed());
+        log.info("Skipped: {}", report.getSkipped());
+        log.info("Duration: {}ms", report.getDuration());
+        log.info("Coverage: {}%", report.getCoverage());
     }
 }

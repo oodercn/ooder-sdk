@@ -1,9 +1,12 @@
 package net.ooder.sdk.llm.scene.impl;
 
-import lombok.extern.slf4j.Slf4j;
+
+import net.ooder.sdk.llm.context.impl.ContextTemplateApiImpl;
 import net.ooder.sdk.llm.scene.NlpComponentContext;
 import net.ooder.sdk.llm.scene.NlpContext;
 import net.ooder.sdk.llm.scene.NlpContextManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
@@ -14,8 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * NLP 上下文管理器实现
  */
-@Slf4j
+
 public class NlpContextManagerImpl implements NlpContextManager {
+    private static final Logger log = LoggerFactory.getLogger(NlpContextManagerImpl.class);
 
     private final Map<String, NlpContext> nlpContextStore = new ConcurrentHashMap<>();
     private final SpelExpressionParser expressionParser = new SpelExpressionParser();

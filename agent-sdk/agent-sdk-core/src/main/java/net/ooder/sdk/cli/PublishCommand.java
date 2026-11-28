@@ -1,15 +1,20 @@
 package net.ooder.sdk.cli;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class PublishCommand implements CliCommand {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(PublishCommand.class);
+
     private String path = ".";
     private String registry = "https://registry.ooder.net";
     private String apiKey = "";
-    
+
     public PublishCommand(String[] args) {
         parseArgs(args);
     }
-    
+
     private void parseArgs(String[] args) {
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("--path")) {
@@ -24,17 +29,17 @@ public class PublishCommand implements CliCommand {
             }
         }
     }
-    
+
     @Override
     public void execute() {
         try {
-            System.out.println("Publishing scene...");
-            System.out.println("Path: " + path);
-            System.out.println("Registry: " + registry);
+            log.info("Publishing scene...");
+            log.info("Path: {}", path);
+            log.info("Registry: {}", registry);
             // 这里应该实现发布逻辑
-            System.out.println("Scene published successfully!");
+            log.info("Scene published successfully!");
         } catch (Exception e) {
-            System.err.println("Publishing failed: " + e.getMessage());
+            log.error("Publishing failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }

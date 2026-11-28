@@ -1,6 +1,6 @@
 package net.ooder.sdk.llm.capability.model;
 
-import net.ooder.sdk.llm.common.enums.CapabilityType;
+import net.ooder.sdk.llm.common.enums.LlmCapabilityType;
 import net.ooder.sdk.llm.common.enums.Priority;
 
 import java.time.Duration;
@@ -8,7 +8,7 @@ import java.util.Map;
 
 public class CapabilityRequest {
     private String agentId;
-    private CapabilityType capabilityType;
+    private LlmCapabilityType capabilityType;
     private ResourceRequirement resourceRequirement;
     private Priority priority;
     private Duration timeRequirement;
@@ -25,11 +25,11 @@ public class CapabilityRequest {
         this.agentId = agentId;
     }
 
-    public CapabilityType getCapabilityType() {
+    public LlmCapabilityType getLlmCapabilityType() {
         return capabilityType;
     }
 
-    public void setCapabilityType(CapabilityType capabilityType) {
+    public void setLlmCapabilityType(LlmCapabilityType capabilityType) {
         this.capabilityType = capabilityType;
     }
 

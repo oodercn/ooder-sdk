@@ -1,9 +1,11 @@
 package net.ooder.sdk.llm.pool.impl;
 
-import lombok.extern.slf4j.Slf4j;
+import net.ooder.sdk.drivers.llm.OpenAiCompatibleDriver;
 import net.ooder.sdk.llm.model.ModelInfo;
 import net.ooder.sdk.llm.pool.LlmConnectionPool;
 import net.ooder.sdk.llm.pool.LlmPoolManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -15,8 +17,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * FIXME: 当前为简化实现，仅提供基本功能。
  * 实际生产环境建议使用 Apache Commons Pool 或 HikariCP 等成熟连接池方案。
  */
-@Slf4j
+
 public class LlmConnectionPoolImpl implements LlmConnectionPool {
+    private static final Logger log = LoggerFactory.getLogger(LlmConnectionPoolImpl.class);
 
     private final Map<String, ModelPool> pools = new ConcurrentHashMap<>();
     private final LlmPoolManager poolManager;

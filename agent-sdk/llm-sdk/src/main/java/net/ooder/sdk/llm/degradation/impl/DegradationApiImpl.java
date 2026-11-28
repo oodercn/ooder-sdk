@@ -2,6 +2,8 @@ package net.ooder.sdk.llm.degradation.impl;
 
 import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.degradation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10,8 +12,9 @@ import java.util.stream.Collectors;
 /**
  * 降级策略 API 实现
  */
-@Slf4j
+
 public class DegradationApiImpl implements DegradationApi {
+    private static final Logger log = LoggerFactory.getLogger(DegradationApiImpl.class);
 
     private final Map<String, DegradationStrategy> strategyRegistry = new ConcurrentHashMap<>();
     private final Map<String, DegradationStatus> statusRegistry = new ConcurrentHashMap<>();

@@ -1,9 +1,12 @@
 package net.ooder.sdk.llm.token.impl;
 
-import lombok.extern.slf4j.Slf4j;
 import net.ooder.sdk.llm.token.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -12,8 +15,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * @version 2.3.1
  * @since 2.3.1
  */
-@Slf4j
+
 public class TokenQuotaServiceImpl implements TokenQuotaService {
+    private static final Logger log = LoggerFactory.getLogger(TokenQuotaServiceImpl.class);
 
     private final Map<String, Integer> quotaLimits = new ConcurrentHashMap<>();
     private final Map<String, Integer> quotaUsed = new ConcurrentHashMap<>();
@@ -48,7 +52,7 @@ public class TokenQuotaServiceImpl implements TokenQuotaService {
             return QuotaCheckResult.allowed(available, limit, used);
         }
 
-        return QuotaCheckResult.denied("Insufficient quota. Available: " + available + 
+        return QuotaCheckResult.denied("Insufficient quota. Available: " + available +
                 ", Requested: " + quotaRequest.getRequestedTokens());
     }
 

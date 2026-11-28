@@ -31,16 +31,14 @@ public class ChatMessage {
      * 名称（用于tool消息）
      */
     private String name;
-    
-    /**
-     * 工具调用（assistant消息）
-     */
+
+    private String toolCallId;
+
     private List<ToolCall> toolCalls;
     
-    /**
-     * 单个工具调用
-     */
     private ToolCall toolCall;
+
+    private String reasoningContent;
     
     public ChatMessage(String role, String content) {
         this.role = role;
@@ -62,6 +60,12 @@ public class ChatMessage {
     public static ChatMessage tool(String content, String name) {
         ChatMessage message = new ChatMessage("tool", content);
         message.setName(name);
+        return message;
+    }
+
+    public static ChatMessage toolWithCallId(String content, String toolCallId) {
+        ChatMessage message = new ChatMessage("tool", content);
+        message.setToolCallId(toolCallId);
         return message;
     }
 }

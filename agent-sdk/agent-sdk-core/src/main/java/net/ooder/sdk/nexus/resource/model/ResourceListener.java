@@ -6,7 +6,7 @@ public interface ResourceListener {
     
     void onSkillUninstalled(String skillId);
     
-    void onSkillExecuted(String skillId, SkillResult result);
+    void onSkillExecuted(String skillId, SkillExecutionRecord result);
     
     void onStorageConfigured(StorageStatus status);
     

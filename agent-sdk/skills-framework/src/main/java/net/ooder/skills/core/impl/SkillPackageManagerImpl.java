@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import net.ooder.skills.common.enums.DiscoveryMethod;
 import net.ooder.skills.common.enums.SkillStatus;
@@ -46,7 +49,25 @@ import net.ooder.skills.core.version.VersionCompatibilityCheckerImpl;
 public class SkillPackageManagerImpl implements SkillPackageManager {
     
     private static final Logger log = LoggerFactory.getLogger(SkillPackageManagerImpl.class);
-    
+
+    private static final long REMOTE_CALL_TIMEOUT_MS = 30_000L; // 30 seconds
+
+    private <T> T joinWithTimeout(CompletableFuture<T> future, String operationName) {
+        try {
+            return future.get(REMOTE_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException te) {
+            log.error("[SkillPackageManager] {} TIMEOUT after {}ms", operationName, REMOTE_CALL_TIMEOUT_MS);
+            throw new RuntimeException(operationName + " 超时");
+        } catch (ExecutionException ee) {
+            Throwable cause = ee.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new RuntimeException(cause);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(operationName + " 被中断", ie);
+        }
+    }
+
     private final LocalSkillRegistry registry;
     private final Map<DiscoveryMethod, SkillDiscoverer> discoverers;
     private final List<SkillPackageObserver> observers;
@@ -83,7 +104,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             }
             
             try {
-                return discoverer.discover(skillId).join();
+                return joinWithTimeout(discoverer.discover(skillId), "discover");
             } catch (Exception e) {
                 log.error("Failed to discover skill: {}", skillId, e);
                 throw new SkillException(skillId, "Discovery failed", e);
@@ -100,7 +121,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             }
             
             try {
-                return discoverer.discover().join();
+                return joinWithTimeout(discoverer.discover(), "discoverAll");
             } catch (Exception e) {
                 log.error("Failed to discover skills", e);
                 return new ArrayList<>();
@@ -117,7 +138,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             }
             
             try {
-                return discoverer.discoverByScene(sceneId).join();
+                return joinWithTimeout(discoverer.discoverByScene(sceneId), "discoverByScene");
             } catch (Exception e) {
                 log.error("Failed to discover skills for scene: {}", sceneId, e);
                 return new ArrayList<>();
@@ -140,9 +161,9 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                 SkillPackage skillPackage = null;
                 
                 if (request.getDownloadUrl() != null && !request.getDownloadUrl().isEmpty()) {
-                    skillPackage = downloadFromUrl(request.getDownloadUrl(), request.getSkillId()).join();
+                    skillPackage = joinWithTimeout(downloadFromUrl(request.getDownloadUrl(), request.getSkillId()), "download");
                 } else {
-                    skillPackage = discover(request.getSkillId(), method).join();
+                    skillPackage = joinWithTimeout(discover(request.getSkillId(), method), "discover");
                 }
                 
                 if (skillPackage == null) {
@@ -209,7 +230,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             
             try {
                 // 1. 获取 Skill 元数据
-                SkillManifest manifest = getManifest(skillId).join();
+                SkillManifest manifest = joinWithTimeout(getManifest(skillId), "getManifest");
                 if (manifest == null) {
                     result.setSuccess(false);
                     result.setStatus("failed");
@@ -227,10 +248,10 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                 if (dependencies != null) {
                     for (SkillManifest.Dependency dep : dependencies) {
                         String depSkillId = dep.getSkillId();
-                        if (!isInstalled(depSkillId).join()) {
+                        if (!joinWithTimeout(isInstalled(depSkillId), "isInstalled")) {
                             try {
                                 log.info("[installWithDependencies] Installing dependency: {}", depSkillId);
-                                InstallResultWithDependencies depResult = installWithDependencies(depSkillId, mode).join();
+                                InstallResultWithDependencies depResult = joinWithTimeout(installWithDependencies(depSkillId, mode), "installWithDependencies");
                                 
                                 if (depResult.isSuccess()) {
                                     result.addInstalledDependency(depSkillId);
@@ -261,7 +282,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                 }
                 
                 // 5. 检查主 Skill 是否已安装
-                if (isInstalled(skillId).join()) {
+                if (joinWithTimeout(isInstalled(skillId), "isInstalled")) {
                     result.setSuccess(true);
                     result.setStatus("existing");
                     result.addExistingDependency(skillId);
@@ -276,7 +297,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                 request.setMode(mode);
                 request.setInstallDependencies(false);  // 已经手动安装了依赖
                 
-                InstallResult mainResult = install(request).join();
+                InstallResult mainResult = joinWithTimeout(install(request), "install");
                 
                 if (mainResult.isSuccess()) {
                     result.setSuccess(true);
@@ -432,10 +453,10 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             if (discoverer == null) {
                 return new ArrayList<>();
             }
-            return discoverer.search(query).join();
+            return joinWithTimeout(discoverer.search(query), "search");
         });
     }
-    
+
     @Override
     public CompletableFuture<List<SkillPackage>> searchByCapability(String capabilityId, DiscoveryMethod method) {
         return CompletableFuture.supplyAsync(() -> {
@@ -443,7 +464,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
             if (discoverer == null) {
                 return new ArrayList<>();
             }
-            return discoverer.searchByCapability(capabilityId).join();
+            return joinWithTimeout(discoverer.searchByCapability(capabilityId), "searchByCapability");
         });
     }
     
@@ -572,7 +593,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                     itemResult.setVersion(dep.getVersionRange());
 
                     try {
-                        boolean isInstalled = isInstalled(depSkillId).join();
+                        boolean isInstalled = joinWithTimeout(isInstalled(depSkillId), "isInstalled");
 
                         if (isInstalled) {
                             itemResult.setAction(DependencyResult.DependencyItemResult.DependencyAction.SKIPPED);
@@ -586,7 +607,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                             InstallRequest installRequest = new InstallRequest();
                             installRequest.setSkillId(depSkillId);
 
-                            InstallResult installResult = install(installRequest).join();
+                            InstallResult installResult = joinWithTimeout(install(installRequest), "install");
 
                             if (installResult != null && installResult.isSuccess()) {
                                 itemResult.setAction(DependencyResult.DependencyItemResult.DependencyAction.INSTALLED);
@@ -596,7 +617,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                                 log.info("Dependency installed: {}", depSkillId);
 
                                 // 递归安装子依赖
-                                DependencyResult subResult = installDependencies(depSkillId).join();
+                                DependencyResult subResult = joinWithTimeout(installDependencies(depSkillId), "installDependencies");
                                 if (subResult != null && subResult.hasFailures()) {
                                     log.warn("Some sub-dependencies failed for: {}", depSkillId);
                                 }
@@ -698,7 +719,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                             updateRequest.setSkillId(depSkillId);
                             updateRequest.setMode(InstallRequest.InstallMode.FORCE);
                             
-                            InstallResult updateResult = install(updateRequest).join();
+                            InstallResult updateResult = joinWithTimeout(install(updateRequest), "install");
                             
                             if (updateResult != null && updateResult.isSuccess()) {
                                 itemResult.setAction(DependencyResult.DependencyItemResult.DependencyAction.UPDATED);
@@ -909,10 +930,10 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                 return result;
             }
             
-            List<InterfaceDependency> required = getRequiredInterfaces(skillId).join();
-            
+            List<InterfaceDependency> required = joinWithTimeout(getRequiredInterfaces(skillId), "getRequiredInterfaces");
+
             for (InterfaceDependency dep : required) {
-                List<String> providers = findSkillsProvidingInterface(dep.getInterfaceId()).join();
+                List<String> providers = joinWithTimeout(findSkillsProvidingInterface(dep.getInterfaceId()), "findSkillsProvidingInterface");
                 
                 if (!providers.isEmpty()) {
                     result.getResolvedInterfaces().add(dep.getInterfaceId());
@@ -999,7 +1020,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                     }
 
                     // 检查是否已安装
-                    boolean alreadyInstalled = isInstalled(skillId).join();
+                    boolean alreadyInstalled = joinWithTimeout(isInstalled(skillId), "isInstalled");
                     if (alreadyInstalled && finalOptions.isSkipInstalled() && !finalOptions.isForceReinstall()) {
                         log.info("[installFromTemplate] Skipping already installed skill: {}", skillId);
                         result.addSkippedSkill(skillId);
@@ -1024,7 +1045,7 @@ public class SkillPackageManagerImpl implements SkillPackageManager {
                             // 配置覆盖逻辑
                         }
 
-                        InstallResult installResult = install(request).join();
+                        InstallResult installResult = joinWithTimeout(install(request), "install");
 
                         TemplateInstallResult.SkillInstallDetail detail = new TemplateInstallResult.SkillInstallDetail();
                         detail.setSkillId(skillId);

@@ -9,17 +9,42 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * 南向登录协议实现（内存态）。
+ *
+ * <p>★ A批#19(2026-09-12) 重要变更：<b>移除"免密登录"</b>。</p>
+ * <ul>
+ *   <li>原 {@code doLogin} 不校验任何凭据，用户名空即随机生成 {@code user-xxxx} 身份 —— 等价于"无认证"；</li>
+ *   <li>现登录必须先通过宿主注入的 {@link CredentialAuthenticator} 校验；<b>未注入时一律拒绝登录</b>（fail-closed）；</li>
+ *   <li>会话主体由认证结果决定，不再由请求方自报或随机生成。</li>
+ * </ul>
+ *
+ * <p>⚠️ 接线状态：本仓未发现该协议族的 HTTP/生产装配点（方案 §11.2 勘察结论）。若确未接线，
+ * 建议在装配层显式禁用；如后续接线，请注入 {@link CredentialAuthenticator}
+ * （推荐委托 org-server {@code OrgClient.verifyPerson}）。</p>
+ */
 public class LoginProtocolImpl implements LoginProtocol {
-    
+
     private static final Logger log = LoggerFactory.getLogger(LoginProtocolImpl.class);
-    
+
     private final Map<String, SessionInfo> sessions;
     private final Map<String, Credential> savedCredentials;
     private final Map<String, DomainPolicy> domainPolicies;
     private final List<LoginListener> listeners;
     private final ExecutorService executor;
     private final AtomicReference<SessionInfo> currentSession;
-    
+
+    /**
+     * ★ A批#19(2026-09-12): 凭据校验委托点。
+     *
+     * @return 认证通过返回权威 userId；失败返回 null
+     */
+    public interface CredentialAuthenticator {
+        String authenticate(LoginRequest request);
+    }
+
+    private volatile CredentialAuthenticator credentialAuthenticator;
+
     public LoginProtocolImpl() {
         this.sessions = new ConcurrentHashMap<String, SessionInfo>();
         this.savedCredentials = new ConcurrentHashMap<String, Credential>();
@@ -29,32 +54,47 @@ public class LoginProtocolImpl implements LoginProtocol {
         this.currentSession = new AtomicReference<SessionInfo>();
         log.info("LoginProtocolImpl initialized");
     }
-    
+
+    /** ★ A批#19: 注入凭据校验实现（未注入时登录一律失败）。 */
+    public void setCredentialAuthenticator(CredentialAuthenticator credentialAuthenticator) {
+        this.credentialAuthenticator = credentialAuthenticator;
+    }
+
     @Override
     public CompletableFuture<LoginResult> login(LoginRequest request) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Login attempt: username={}", request.getUsername());
-            
+
             LoginResult result = new LoginResult();
-            
+
             try {
-                SessionInfo session = doLogin(request);
-                
+                // ★ A批#19(2026-09-12): 先校验凭据，再建会话（原实现跳过校验直接用自报用户名建会话）。
+                String authenticatedUserId = authenticate(request);
+                if (authenticatedUserId == null || authenticatedUserId.isEmpty()) {
+                    result.setSuccess(false);
+                    result.setErrorCode("AUTH_FAILED");
+                    result.setErrorMessage("认证失败：用户名或凭据无效");
+                    notifyLoginFailure("AUTH_FAILED", result.getErrorMessage());
+                    return result;
+                }
+
+                SessionInfo session = doLogin(request, authenticatedUserId);
+
                 result.setSuccess(true);
                 result.setSessionId(session.getSessionId());
                 result.setUserId(session.getUserId());
                 result.setUserName(session.getUserName());
                 result.setExpiresAt(session.getExpiresAt());
-                
+
                 sessions.put(session.getSessionId(), session);
                 currentSession.set(session);
-                
+
                 if (session.getDomainId() != null) {
                     DomainPolicy policy = getDomainPolicy(session.getUserId()).join();
                     result.setPolicy(policy);
                     notifyPolicyApplied(session.getDomainId(), policy);
                 }
-                
+
                 notifyLoginSuccess(result);
                 log.info("Login successful: userId={}", session.getUserId());
             } catch (Exception e) {
@@ -64,30 +104,48 @@ public class LoginProtocolImpl implements LoginProtocol {
                 result.setErrorMessage(e.getMessage());
                 notifyLoginFailure("LOGIN_FAILED", e.getMessage());
             }
-            
+
             return result;
         }, executor);
     }
-    
-    private SessionInfo doLogin(LoginRequest request) {
+
+    /**
+     * ★ A批#19(2026-09-12): 凭据校验（委托宿主实现）。
+     *
+     * @return 权威 userId；未配置校验器或校验失败返回 null
+     */
+    private String authenticate(LoginRequest request) {
+        CredentialAuthenticator authenticator = this.credentialAuthenticator;
+        if (authenticator == null) {
+            log.warn("[LoginProtocolImpl] 未配置 CredentialAuthenticator，拒绝登录"
+                    + "（A批#19 已移除免密登录）: user={}", request == null ? null : request.getUsername());
+            return null;
+        }
+        try {
+            return authenticator.authenticate(request);
+        } catch (Exception e) {
+            log.warn("[LoginProtocolImpl] 凭据校验执行异常，按失败处理: user={}, err={}",
+                    request == null ? null : request.getUsername(), e.getMessage());
+            return null;
+        }
+    }
+
+    /** 会话构造：主体 userId 由认证结果传入，不再自报/随机。 */
+    private SessionInfo doLogin(LoginRequest request, String authenticatedUserId) {
         SessionInfo session = new SessionInfo();
         session.setSessionId(UUID.randomUUID().toString());
-        
-        String userId = request.getUsername();
-        if (userId == null || userId.isEmpty()) {
-            userId = "user-" + UUID.randomUUID().toString().substring(0, 8);
-        }
-        session.setUserId(userId);
+
+        session.setUserId(authenticatedUserId);
         session.setUserName(request.getUsername());
         session.setCreatedAt(System.currentTimeMillis());
         session.setExpiresAt(System.currentTimeMillis() + 86400000);
         session.setLastActiveAt(System.currentTimeMillis());
         session.setStatus(SessionStatus.ACTIVE);
-        
+
         if (request.getDomain() != null) {
             session.setDomainId(request.getDomain());
         }
-        
+
         return session;
     }
     

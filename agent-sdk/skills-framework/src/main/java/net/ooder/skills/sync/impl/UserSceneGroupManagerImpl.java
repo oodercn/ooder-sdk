@@ -7,14 +7,18 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.ooder.skills.api.CollaborativeSceneGroupManager;
+import net.ooder.skills.config.watch.ConfigWatcher;
 import net.ooder.skills.sync.Participant;
 import net.ooder.skills.sync.SkillBinding;
 import net.ooder.skills.sync.UserSceneGroup;
 import net.ooder.skills.sync.UserSceneGroupManager;
 import net.ooder.skills.sync.event.SyncEventPublisher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class UserSceneGroupManagerImpl implements UserSceneGroupManager {
-    
+    private static final Logger log = LoggerFactory.getLogger(UserSceneGroupManager.class);
+
     private final Map<String, UserSceneGroup> sceneGroups;
     private final List<UserSceneGroupListener> listeners;
     private final CollaborativeSceneGroupManager sdkSceneGroupManager;
@@ -113,7 +117,7 @@ public class UserSceneGroupManagerImpl implements UserSceneGroupManager {
             try {
                 listener.onSceneGroupCreated(group);
             } catch (Exception e) {
-                System.err.println("Error notifying listener on group created: " + e.getMessage());
+                log.error("Error notifying listener on group created: {}", e.getMessage());
             }
         }
     }
@@ -123,7 +127,7 @@ public class UserSceneGroupManagerImpl implements UserSceneGroupManager {
             try {
                 listener.onSceneGroupRemoved(sceneGroupId);
             } catch (Exception e) {
-                System.err.println("Error notifying listener on group removed: " + e.getMessage());
+                log.error("Error notifying listener on group removed: {}", e.getMessage());
             }
         }
     }

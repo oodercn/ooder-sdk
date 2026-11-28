@@ -17,6 +17,9 @@ import net.ooder.sdk.llm.scene.SceneContextInitializer;
 import net.ooder.sdk.llm.scene.transfer.ContextTransferHandler;
 import net.ooder.sdk.llm.scheduling.SchedulingApi;
 import net.ooder.sdk.llm.security.SecurityApi;
+import net.ooder.sdk.llm.nlp.NlpService;
+import net.ooder.sdk.llm.service.LlmService;
+import net.ooder.sdk.llm.service.UnifiedLlmService;
 import net.ooder.sdk.llm.tool.ToolCallingApi;
 
 public interface LlmSdk {
@@ -93,6 +96,12 @@ public interface LlmSdk {
      * 获取LLM路由器 (LLM-SDK-005)
      */
     LlmRouter getLlmRouter();
+
+    LlmService getLlmService();
+
+    UnifiedLlmService getUnifiedLlmService();
+
+    NlpService getNlpService();
 
     String getVersion();
 

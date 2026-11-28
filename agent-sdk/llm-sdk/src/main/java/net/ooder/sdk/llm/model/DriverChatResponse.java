@@ -40,8 +40,7 @@ public class DriverChatResponse {
      */
     private String finishReason;
     
-    /**
-     * 创建时间
-     */
     private Long createdTime;
+
+    private String reasoningContent;
 }

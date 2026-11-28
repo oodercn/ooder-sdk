@@ -28,8 +28,19 @@ import net.ooder.sdk.llm.scene.transfer.ContextTransferHandler;
 import net.ooder.sdk.llm.scene.transfer.impl.ContextTransferHandlerImpl;
 import net.ooder.sdk.llm.scheduling.SchedulingApi;
 import net.ooder.sdk.llm.security.SecurityApi;
+import net.ooder.sdk.llm.nlp.NlpService;
+import net.ooder.sdk.llm.nlp.impl.NlpServiceImpl;
+import net.ooder.sdk.llm.service.LlmService;
+import net.ooder.sdk.llm.service.UnifiedLlmService;
+import net.ooder.sdk.llm.service.impl.LlmServiceImpl;
+import net.ooder.sdk.llm.service.impl.UnifiedLlmServiceImpl;
 import net.ooder.sdk.llm.tool.ToolCallingApi;
 import net.ooder.sdk.llm.tool.impl.ToolCallingApiImpl;
+import net.ooder.sdk.drivers.llm.LlmDriverFactory;
+import net.ooder.sdk.drivers.llm.impl.LlmDriverFactoryImpl;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class LlmSdkFactory {
 
@@ -71,6 +82,9 @@ public class LlmSdkFactory {
         private final RagService ragService;
         private final LlmPoolManager llmPoolManager;
         private final LlmRouter llmRouter;
+        private final LlmService llmService;
+        private final UnifiedLlmService unifiedLlmService;
+        private final NlpService nlpService;
 
         LlmSdkImpl(LlmSdkConfig config) {
             this.config = config;
@@ -83,7 +97,9 @@ public class LlmSdkFactory {
             this.monitoringApi = new MonitoringApiImpl();
 
             // 初始化新增 API
-            this.toolCallingApi = new ToolCallingApiImpl();
+            ToolCallingApiImpl toolCallingApiImpl = new ToolCallingApiImpl();
+            toolCallingApiImpl.configure(config);
+            this.toolCallingApi = toolCallingApiImpl;
             this.structuredOutputApi = new StructuredOutputApiImpl();
             this.contextTemplateApi = new ContextTemplateApiImpl();
             this.degradationApi = new DegradationApiImpl();
@@ -97,6 +113,37 @@ public class LlmSdkFactory {
             // 初始化 LLM Pool 和 Router
             this.llmPoolManager = new LlmPoolManagerImpl();
             this.llmRouter = new LlmRouterImpl(llmPoolManager);
+
+            // 初始化 LLM Driver Factory 和 LlmService
+            LlmDriverFactory driverFactory = new LlmDriverFactoryImpl();
+            String defaultModel = config.getDefaultModel() != null ? config.getDefaultModel() : "mimo-v2.5-pro";
+            Map<String, Object> driverConfig = new HashMap<>();
+            if (config.getDefaultEndpoint() != null) {
+                driverConfig.put("endpoint", config.getDefaultEndpoint());
+            }
+            if (config.getApiKey() != null) {
+                driverConfig.put("apiKey", config.getApiKey());
+            }
+            if (config.getConnectionTimeout() != null) {
+                driverConfig.put("timeout", config.getConnectionTimeout());
+            }
+            if (config.getCustomConfig() != null) {
+                Object thinking = config.getCustomConfig().get("thinking");
+                if (thinking != null) {
+                    driverConfig.put("thinkingEnabled", thinking);
+                }
+                Object maxTokens = config.getCustomConfig().get("maxTokens");
+                if (maxTokens != null) {
+                    driverConfig.put("maxTokens", maxTokens);
+                }
+                Object temperature = config.getCustomConfig().get("temperature");
+                if (temperature != null) {
+                    driverConfig.put("temperature", temperature);
+                }
+            }
+            this.llmService = new LlmServiceImpl(driverFactory, defaultModel, driverConfig);
+            this.unifiedLlmService = new UnifiedLlmServiceImpl(this);
+            this.nlpService = new NlpServiceImpl(this.unifiedLlmService);
         }
 
         @Override
@@ -191,6 +238,21 @@ public class LlmSdkFactory {
         @Override
         public LlmRouter getLlmRouter() {
             return llmRouter;
+        }
+
+        @Override
+        public LlmService getLlmService() {
+            return llmService;
+        }
+
+        @Override
+        public UnifiedLlmService getUnifiedLlmService() {
+            return unifiedLlmService;
+        }
+
+        @Override
+        public NlpService getNlpService() {
+            return nlpService;
         }
 
         @Override

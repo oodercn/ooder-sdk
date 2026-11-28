@@ -2,9 +2,15 @@ package net.ooder.skills.core.activation;
 
 import net.ooder.skills.api.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 场景激活流程实现
@@ -14,6 +20,26 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @since 2.3.0
  */
 public class SceneActivationFlowImpl implements SceneActivationFlow {
+
+    private static final Logger log = LoggerFactory.getLogger(SceneActivationFlowImpl.class);
+
+    private static final long ACTIVATION_TIMEOUT_MS = 60_000L; // 60 seconds
+
+    private <T> T getWithTimeout(CompletableFuture<T> future, String operationName) {
+        try {
+            return future.get(ACTIVATION_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException te) {
+            log.error("[SceneActivation] {} TIMEOUT after {}ms", operationName, ACTIVATION_TIMEOUT_MS);
+            throw new RuntimeException(operationName + " 超时");
+        } catch (ExecutionException ee) {
+            Throwable cause = ee.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new RuntimeException(cause);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(operationName + " 被中断", ie);
+        }
+    }
 
     private final SkillRegistry skillRegistry;
     private final CapabilityBindingService bindingService;
@@ -112,9 +138,9 @@ public class SceneActivationFlowImpl implements SceneActivationFlow {
                         bindings.add(binding);
                     }
 
-                    CapabilityBindingService.BatchBindingResult bindResult = bindingService.bindCapabilities(
+                    CapabilityBindingService.BatchBindingResult bindResult = getWithTimeout(bindingService.bindCapabilities(
                         sceneId, bindings, config.getInitParams()
-                    ).get();
+                    ), "bindCapabilities");
 
                     if (bindResult.isAllSuccess()) {
                         for (CapabilityBindingService.BindingResult br : bindResult.getResults()) {
@@ -147,7 +173,7 @@ public class SceneActivationFlowImpl implements SceneActivationFlow {
                     groupRequest.setCollaborativeCapabilityIds(collaborativeCapabilities);
                     groupRequest.setSharedState(config.getInitParams());
 
-                    CollaborativeSceneGroupManager.SceneGroupInfo groupInfo = groupManager.createGroup(groupRequest).get();
+                    CollaborativeSceneGroupManager.SceneGroupInfo groupInfo = getWithTimeout(groupManager.createGroup(groupRequest), "createGroup");
                     result.setGroupId(groupInfo.getGroupId());
 
                     groupStep.setStatus(ActivationStep.StepStatus.COMPLETED);
@@ -171,7 +197,7 @@ public class SceneActivationFlowImpl implements SceneActivationFlow {
                         collabConfig.setInitParams(config.getInitParams());
                         collabConfig.setAutoSyncState(true);
 
-                        mainFirstService.startCollaboration(sceneId, collabConfig).get();
+                        getWithTimeout(mainFirstService.startCollaboration(sceneId, collabConfig), "startCollaboration");
                     }
 
                     result.getCollaborativeScenes().addAll(collaborativeCapabilities);
@@ -190,7 +216,7 @@ public class SceneActivationFlowImpl implements SceneActivationFlow {
                 notifyActivationStep(sceneId, "SYNC_INITIAL_STATE", ActivationStep.StepStatus.RUNNING);
 
                 if (result.getGroupId() != null && config.getInitParams() != null) {
-                    groupManager.syncGroupState(result.getGroupId(), config.getInitParams()).get();
+                    getWithTimeout(groupManager.syncGroupState(result.getGroupId(), config.getInitParams()), "syncGroupState");
                 }
 
                 syncStep.setStatus(ActivationStep.StepStatus.COMPLETED);
@@ -239,20 +265,20 @@ public class SceneActivationFlowImpl implements SceneActivationFlow {
                 sceneStates.put(sceneId, SceneState.DEACTIVATING);
 
                 // 1. 停止协作
-                mainFirstService.gracefulShutdown(sceneId).get();
+                getWithTimeout(mainFirstService.gracefulShutdown(sceneId), "gracefulShutdown");
 
                 // 2. 解绑能力
-                List<CapabilityBindingService.CapabilityBinding> bindings = bindingService.getBindings(sceneId).get();
+                List<CapabilityBindingService.CapabilityBinding> bindings = getWithTimeout(bindingService.getBindings(sceneId), "getBindings");
                 if (bindings != null) {
                     for (CapabilityBindingService.CapabilityBinding binding : bindings) {
-                        bindingService.unbind(sceneId, binding.getCapabilityId()).get();
+                        getWithTimeout(bindingService.unbind(sceneId, binding.getCapabilityId()), "unbind");
                     }
                 }
 
                 // 3. 解散场景组
-                List<CollaborativeSceneGroupManager.SceneGroupInfo> groups = groupManager.listGroupsByMainCapability(sceneId).get();
+                List<CollaborativeSceneGroupManager.SceneGroupInfo> groups = getWithTimeout(groupManager.listGroupsByMainCapability(sceneId), "listGroupsByMainCapability");
                 for (CollaborativeSceneGroupManager.SceneGroupInfo group : groups) {
-                    groupManager.disbandGroup(group.getGroupId()).get();
+                    getWithTimeout(groupManager.disbandGroup(group.getGroupId()), "disbandGroup");
                 }
 
                 sceneStates.put(sceneId, SceneState.INACTIVE);

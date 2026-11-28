@@ -8,6 +8,7 @@ public class ValidationRule {
     private Object min;
     private Object max;
     private List<Object> allowedValues;
+    private List<Object> forbiddenValues;
     
     public String getPattern() { return pattern; }
     public void setPattern(String pattern) { this.pattern = pattern; }
@@ -20,4 +21,6 @@ public class ValidationRule {
     
     public List<Object> getAllowedValues() { return allowedValues; }
     public void setAllowedValues(List<Object> allowedValues) { this.allowedValues = allowedValues; }
+    public List<Object> getForbiddenValues() { return forbiddenValues; }
+    public void setForbiddenValues(List<Object> forbiddenValues) { this.forbiddenValues = forbiddenValues; }
 }

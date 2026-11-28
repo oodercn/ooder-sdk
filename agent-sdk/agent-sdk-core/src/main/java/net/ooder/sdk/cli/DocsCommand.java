@@ -1,15 +1,20 @@
 package net.ooder.sdk.cli;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class DocsCommand implements CliCommand {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(DocsCommand.class);
+
     private String path = ".";
     private String output = "./docs";
     private String format = "html";
-    
+
     public DocsCommand(String[] args) {
         parseArgs(args);
     }
-    
+
     private void parseArgs(String[] args) {
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("--path")) {
@@ -24,18 +29,18 @@ public class DocsCommand implements CliCommand {
             }
         }
     }
-    
+
     @Override
     public void execute() {
         try {
-            System.out.println("Generating documentation...");
-            System.out.println("Path: " + path);
-            System.out.println("Output: " + output);
-            System.out.println("Format: " + format);
+            log.info("Generating documentation...");
+            log.info("Path: {}", path);
+            log.info("Output: {}", output);
+            log.info("Format: {}", format);
             // 这里应该实现文档生成逻辑
-            System.out.println("Documentation generated successfully!");
+            log.info("Documentation generated successfully!");
         } catch (Exception e) {
-            System.err.println("Documentation generation failed: " + e.getMessage());
+            log.error("Documentation generation failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }

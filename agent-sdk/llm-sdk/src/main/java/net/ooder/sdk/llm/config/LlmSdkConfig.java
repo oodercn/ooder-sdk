@@ -8,6 +8,8 @@ public class LlmSdkConfig {
     private String sdkVersion;
     private LlmType defaultLlmType;
     private String defaultEndpoint;
+    private String apiKey;
+    private String defaultModel;
     private Integer connectionTimeout;
     private Integer readTimeout;
     private Integer maxRetries;
@@ -46,6 +48,22 @@ public class LlmSdkConfig {
 
     public void setDefaultEndpoint(String defaultEndpoint) {
         this.defaultEndpoint = defaultEndpoint;
+    }
+
+    public String getApiKey() {
+        return apiKey;
+    }
+
+    public void setApiKey(String apiKey) {
+        this.apiKey = apiKey;
+    }
+
+    public String getDefaultModel() {
+        return defaultModel;
+    }
+
+    public void setDefaultModel(String defaultModel) {
+        this.defaultModel = defaultModel;
     }
 
     public Integer getConnectionTimeout() {

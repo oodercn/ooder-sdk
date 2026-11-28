@@ -25,7 +25,7 @@ public interface CapabilityInfo {
 
     Map<String, Object> getConfig();
 
-    CapabilityType getType();
+    InfrastructureCapabilityType getType();
 
     /**
      * 获取版本 (新增)
@@ -34,7 +34,7 @@ public interface CapabilityInfo {
      */
     String getVersion();
 
-    enum CapabilityType {
+    enum InfrastructureCapabilityType {
         SERVICE,
         STORAGE,
         COMMUNICATION,

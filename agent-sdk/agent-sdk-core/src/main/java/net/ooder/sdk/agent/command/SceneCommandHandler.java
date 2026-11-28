@@ -1,8 +1,5 @@
 package net.ooder.sdk.agent.command;
 
-import net.ooder.sdk.a2a.A2ACommand;
-import net.ooder.sdk.a2a.A2ACommandResponse;
-
 /**
  * 场景协作命令处理器
  * 

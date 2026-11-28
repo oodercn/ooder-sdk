@@ -1,5 +1,6 @@
 package net.ooder.sdk.service.capability;
 
+import net.ooder.bpm.enums.ActivityStatus;
 import net.ooder.sdk.api.capability.Capability;
 import net.ooder.sdk.service.capability.dist.CapabilityDistService;
 
@@ -45,7 +46,8 @@ public class CapabilityDistServiceImpl implements CapabilityDistService {
         return CompletableFuture.supplyAsync(() -> {
             List<String> pending = new ArrayList<>();
             for (Map.Entry<String, String> entry : distStatuses.entrySet()) {
-                if ("PENDING".equals(entry.getValue()) || "RUNNING".equals(entry.getValue())) {
+                // ★ Phase2B: 使用ActivityStatus枚举替代字符串比较
+                if (ActivityStatus.PENDING.matches(entry.getValue()) || ActivityStatus.RUNNING.matches(entry.getValue())) {
                     pending.add(entry.getKey());
                 }
             }

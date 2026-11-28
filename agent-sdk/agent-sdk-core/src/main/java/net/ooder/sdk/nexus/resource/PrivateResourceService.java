@@ -2,7 +2,7 @@ package net.ooder.sdk.nexus.resource;
 
 import net.ooder.sdk.nexus.resource.model.SkillPackage;
 import net.ooder.sdk.nexus.resource.model.SkillInfo;
-import net.ooder.sdk.nexus.resource.model.SkillResult;
+import net.ooder.sdk.nexus.resource.model.SkillExecutionRecord;
 import net.ooder.sdk.nexus.resource.model.StorageConfig;
 import net.ooder.sdk.nexus.resource.model.StorageStatus;
 import net.ooder.sdk.nexus.resource.model.ShareLink;
@@ -22,7 +22,7 @@ public interface PrivateResourceService {
     
     CompletableFuture<List<SkillInfo>> listInstalledSkills();
     
-    CompletableFuture<SkillResult> executeSkill(String skillId, Map<String, Object> params);
+    CompletableFuture<SkillExecutionRecord> executeSkill(String skillId, Map<String, Object> params);
     
     CompletableFuture<Void> configureStorage(StorageConfig config);
     

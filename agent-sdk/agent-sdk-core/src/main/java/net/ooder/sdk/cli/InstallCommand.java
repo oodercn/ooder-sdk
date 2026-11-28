@@ -1,15 +1,20 @@
 package net.ooder.sdk.cli;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class InstallCommand implements CliCommand {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(InstallCommand.class);
+
     private String skillId = "";
     private String version = "latest";
     private String mode = "FULL_INSTALL";
-    
+
     public InstallCommand(String[] args) {
         parseArgs(args);
     }
-    
+
     private void parseArgs(String[] args) {
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("--skill-id")) {
@@ -24,18 +29,18 @@ public class InstallCommand implements CliCommand {
             }
         }
     }
-    
+
     @Override
     public void execute() {
         try {
-            System.out.println("Installing scene...");
-            System.out.println("Skill ID: " + skillId);
-            System.out.println("Version: " + version);
-            System.out.println("Mode: " + mode);
+            log.info("Installing scene...");
+            log.info("Skill ID: {}", skillId);
+            log.info("Version: {}", version);
+            log.info("Mode: {}", mode);
             // 这里应该实现安装逻辑
-            System.out.println("Scene installed successfully!");
+            log.info("Scene installed successfully!");
         } catch (Exception e) {
-            System.err.println("Installation failed: " + e.getMessage());
+            log.error("Installation failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }

@@ -3,7 +3,7 @@ package net.ooder.sdk.nexus.resource.impl;
 import net.ooder.sdk.nexus.resource.PrivateResourceService;
 import net.ooder.sdk.nexus.resource.model.SkillPackage;
 import net.ooder.sdk.nexus.resource.model.SkillInfo;
-import net.ooder.sdk.nexus.resource.model.SkillResult;
+import net.ooder.sdk.nexus.resource.model.SkillExecutionRecord;
 import net.ooder.sdk.nexus.resource.model.SkillStatus;
 import net.ooder.sdk.nexus.resource.model.StorageConfig;
 import net.ooder.sdk.nexus.resource.model.StorageStatus;
@@ -80,13 +80,13 @@ public class PrivateResourceServiceImpl implements PrivateResourceService {
     }
     
     @Override
-    public CompletableFuture<SkillResult> executeSkill(String skillId, Map<String, Object> params) {
+    public CompletableFuture<SkillExecutionRecord> executeSkill(String skillId, Map<String, Object> params) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Executing skill: {}", skillId);
             
             SkillInfo skill = installedSkills.get(skillId);
             if (skill == null) {
-                SkillResult result = new SkillResult();
+                SkillExecutionRecord result = new SkillExecutionRecord();
                 result.setSkillId(skillId);
                 result.setSuccess(false);
                 result.setErrorCode("SKILL_NOT_FOUND");
@@ -96,7 +96,7 @@ public class PrivateResourceServiceImpl implements PrivateResourceService {
             
             long startTime = System.currentTimeMillis();
             
-            SkillResult result = new SkillResult();
+            SkillExecutionRecord result = new SkillExecutionRecord();
             result.setExecutionId("exec-" + UUID.randomUUID().toString().substring(0, 8));
             result.setSkillId(skillId);
             result.setStartTime(startTime);
@@ -274,7 +274,7 @@ public class PrivateResourceServiceImpl implements PrivateResourceService {
         }
     }
     
-    private void notifySkillExecuted(String skillId, SkillResult result) {
+    private void notifySkillExecuted(String skillId, SkillExecutionRecord result) {
         for (ResourceListener listener : listeners) {
             try {
                 listener.onSkillExecuted(skillId, result);

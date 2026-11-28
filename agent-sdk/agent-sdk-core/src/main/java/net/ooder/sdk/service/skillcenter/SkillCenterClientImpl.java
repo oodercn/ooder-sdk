@@ -20,6 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.ooder.sc.client.dto.ApplySkillsRequest;
+import net.ooder.sc.client.dto.ProtocolJson;
+import net.ooder.sc.client.skillcenter.SkillCenterSession;
 import net.ooder.skills.api.SkillCenterClient;
 import net.ooder.skills.api.SkillManifest;
 import net.ooder.skills.api.SkillPackage;
@@ -27,11 +30,32 @@ import net.ooder.skills.api.SkillPackage;
 public class SkillCenterClientImpl implements SkillCenterClient {
     
     private static final Logger log = LoggerFactory.getLogger(SkillCenterClientImpl.class);
-    
-    private static final String API_SKILLS = "/api/v1/skills";
-    private static final String API_SCENES = "/api/v1/scenes";
-    private static final String API_CATEGORIES = "/api/v1/categories";
-    
+
+    /**
+     * ★ 2026-10-11（消费端归一）：读/发现面统一走 **appClient** {@code /api/sc/app/**}
+     * （服务端 {@code ScAppController}），不再走 SDK 兼容面 {@code /api/v1/**}。
+     * 可用系统属性 {@code skill.center.api-base} 覆盖。
+     */
+    private static final String API_BASE_DEFAULT = "/api/sc/app";
+    private String apiBase = System.getProperty("skill.center.api-base", API_BASE_DEFAULT);
+
+    /** SDK 兼容面：**场景成员加入/退出**无 appClient 等价端点，保留 {@code /api/v1/**}。 */
+    private static final String API_V1_SCENES = "/api/v1/scenes";
+
+    /** ★ 2026-10-11（写面归一）：nodeClient 技能写端点（行级 upsert / 软删）。 */
+    private static final String API_NODE_SKILLS = "/api/sc/node/skills";
+    private static final String API_NODE_SKILLS_APPLY = API_NODE_SKILLS + "/apply";
+
+    /**
+     * ★ 2026-10-11（写面归一）：**本节点身份**（nodeClient 写必需）。
+     * 缺省取系统属性 {@code ooder.a2a.node-id} / {@code ooder.cluster.node-id}；空则不写远端（仅本地缓存）。
+     */
+    private String nodeId = System.getProperty("ooder.a2a.node-id",
+            System.getProperty("ooder.cluster.node-id", ""));
+
+    /** ★ 2026-10-11（写面归一）：技能持有 agentId（nodeClient 写身份，可空）。 */
+    private String ownerAgentId = System.getProperty("ooder.a2a.agent-id", "");
+
     private String endpoint;
     private String authToken;
     private boolean connected = false;
@@ -57,8 +81,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SKILLS);
-                List<SkillPackage> skills = parseSkillPackages(response);
+                String response = httpGet(api("/skills"));
+                List<SkillPackage> skills = parseSkillPackages(unwrapList(response));
                 
                 for (SkillPackage pkg : skills) {
                     skillCache.put(pkg.getSkillId(), pkg);
@@ -81,7 +105,7 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SKILLS + "/" + skillId);
+                String response = httpGet(api("/skills/" + urlEncode(skillId)));
                 SkillPackage pkg = parseSkillPackage(response);
                 
                 if (pkg != null) {
@@ -105,8 +129,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             
             try {
                 String jsonBody = "{\"query\":\"" + escapeJson(query) + "\"}";
-                String response = httpPost(endpoint + API_SKILLS + "/search", jsonBody);
-                return parseSkillPackages(response);
+                String response = httpPost(api("/skills/search"), jsonBody);
+                return parseSkillPackages(unwrapList(response));
             } catch (IOException e) {
                 log.warn("Failed to search skills: {}, using cache", e.getMessage());
                 return searchInCache(query);
@@ -122,8 +146,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SKILLS + "/scene/" + sceneId);
-                return parseSkillPackages(response);
+                String response = httpGet(api("/skills?sceneId=" + urlEncode(sceneId)));
+                return parseSkillPackages(unwrapList(response));
             } catch (IOException e) {
                 log.warn("Failed to get skills by scene: {}, using cache", e.getMessage());
                 return filterByScene(sceneId);
@@ -144,12 +168,10 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String url = endpoint + API_SKILLS + "/category/" + category;
-                if (subCategory != null && !subCategory.isEmpty()) {
-                    url += "/" + subCategory;
-                }
+                // ★ 2026-10-11（消费端归一）：分类折入 appClient /skills 的能力过滤。
+                String url = api("/skills?capability=" + urlEncode(category));
                 String response = httpGet(url);
-                return parseSkillPackages(response);
+                return parseSkillPackages(unwrapList(response));
             } catch (IOException e) {
                 log.warn("Failed to get skills by category: {}, using cache", e.getMessage());
                 return filterByCategory(category, subCategory);
@@ -173,8 +195,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
                 tagsJson.append("]");
                 
                 String jsonBody = "{\"tags\":" + tagsJson.toString() + "}";
-                String response = httpPost(endpoint + API_SKILLS + "/tags/search", jsonBody);
-                return parseSkillPackages(response);
+                String response = httpPost(api("/skills/search"), jsonBody);
+                return parseSkillPackages(unwrapList(response));
             } catch (IOException e) {
                 log.warn("Failed to search skills by tags: {}, using cache", e.getMessage());
                 return filterByTags(tags);
@@ -190,8 +212,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_CATEGORIES);
-                List<CategoryInfo> categories = parseCategoryInfos(response);
+                String response = httpGet(api("/categories"));
+                List<CategoryInfo> categories = parseCategoryInfos(unwrapList(response));
                 
                 for (CategoryInfo category : categories) {
                     categoryCache.put(category.getId(), category);
@@ -225,7 +247,7 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SKILLS + "/" + skillId + "/manifest");
+                String response = httpGet(api("/skills/" + urlEncode(skillId) + "/manifest"));
                 return parseSkillManifest(response);
             } catch (IOException e) {
                 log.warn("Failed to get manifest for {}: {}", skillId, e.getMessage());
@@ -248,8 +270,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SKILLS + "/" + skillId + "/versions");
-                return parseVersions(response);
+                String response = httpGet(api("/skills/" + urlEncode(skillId) + "/versions"));
+                return parseVersions(unwrapList(response));
             } catch (IOException e) {
                 log.warn("Failed to get versions for {}: {}", skillId, e.getMessage());
                 return new ArrayList<>();
@@ -265,17 +287,17 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             skillCache.put(skillPackage.getSkillId(), skillPackage);
-            
-            if (connected && endpoint != null) {
+
+            if (connected && endpoint != null && nodeId != null && !nodeId.isEmpty()) {
                 try {
-                    String json = skillPackageToJson(skillPackage);
-                    httpPost(endpoint + API_SKILLS, json);
-                    log.info("Registered skill with SkillCenter: {}", skillPackage.getSkillId());
+                    String json = ProtocolJson.toJson(toApplyDto(skillPackage));
+                    httpPost(endpoint + API_NODE_SKILLS_APPLY, json);
+                    log.info("Registered skill with SkillCenter(nodeClient): {}", skillPackage.getSkillId());
                 } catch (IOException e) {
                     log.warn("Failed to register skill with SkillCenter: {}", e.getMessage());
                 }
             } else {
-                log.info("Registered skill locally: {}", skillPackage.getSkillId());
+                log.info("Registered skill locally(offline/no-nodeId): {}", skillPackage.getSkillId());
             }
         });
     }
@@ -287,8 +309,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             
             if (connected && endpoint != null) {
                 try {
-                    httpDelete(endpoint + API_SKILLS + "/" + skillId);
-                    log.info("Unregistered skill from SkillCenter: {}", skillId);
+                    httpDelete(endpoint + API_NODE_SKILLS + "/" + urlEncode(skillId));
+                    log.info("Unregistered skill from SkillCenter(nodeClient): {}", skillId);
                 } catch (IOException e) {
                     log.warn("Failed to unregister skill from SkillCenter: {}", e.getMessage());
                 }
@@ -308,11 +330,11 @@ public class SkillCenterClientImpl implements SkillCenterClient {
                 }
                 pkg.getMetadata().putAll(metadata);
                 
-                if (connected && endpoint != null) {
+                if (connected && endpoint != null && nodeId != null && !nodeId.isEmpty()) {
                     try {
-                        String json = mapToJson(metadata);
-                        httpPut(endpoint + API_SKILLS + "/" + skillId + "/metadata", json);
-                        log.info("Updated metadata for skill: {}", skillId);
+                        String json = ProtocolJson.toJson(toMetadataDto(skillId, metadata));
+                        httpPost(endpoint + API_NODE_SKILLS_APPLY, json);
+                        log.info("Updated metadata for skill SkillCenter(nodeClient): {}", skillId);
                     } catch (IOException e) {
                         log.warn("Failed to update metadata with SkillCenter: {}", e.getMessage());
                     }
@@ -329,8 +351,8 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SCENES);
-                List<SceneInfo> scenes = parseSceneInfos(response);
+                String response = httpGet(api("/scene"));
+                List<SceneInfo> scenes = parseSceneInfos(unwrapList(response));
                 
                 for (SceneInfo scene : scenes) {
                     sceneCache.put(scene.getSceneId(), scene);
@@ -352,8 +374,9 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             }
             
             try {
-                String response = httpGet(endpoint + API_SCENES + "/" + sceneId);
-                SceneInfo scene = parseSceneInfo(response);
+                String response = httpGet(api("/scene?sceneId=" + urlEncode(sceneId)));
+                List<SceneInfo> found = parseSceneInfos(unwrapList(response));
+                SceneInfo scene = found.isEmpty() ? null : found.get(0);
                 
                 if (scene != null) {
                     sceneCache.put(sceneId, scene);
@@ -393,7 +416,7 @@ public class SkillCenterClientImpl implements SkillCenterClient {
             
             try {
                 String jsonBody = "{\"agentId\":\"" + escapeJson(agentId) + "\"}";
-                String response = httpPost(endpoint + API_SCENES + "/" + sceneId + "/join", jsonBody);
+                String response = httpPost(endpoint + API_V1_SCENES + "/" + sceneId + "/join", jsonBody);
                 
                 Map<String, Object> data = parseJson(response);
                 result.setSuccess(getBoolean(data, "success", false));
@@ -415,7 +438,7 @@ public class SkillCenterClientImpl implements SkillCenterClient {
         return CompletableFuture.runAsync(() -> {
             if (connected && endpoint != null) {
                 try {
-                    httpPost(endpoint + API_SCENES + "/" + sceneId + "/leave", "{\"agentId\":\"" + escapeJson(agentId) + "\"}");
+                    httpPost(endpoint + API_V1_SCENES + "/" + sceneId + "/leave", "{\"agentId\":\"" + escapeJson(agentId) + "\"}");
                 } catch (IOException e) {
                     log.warn("Failed to leave scene: {}", e.getMessage());
                 }
@@ -483,6 +506,55 @@ public class SkillCenterClientImpl implements SkillCenterClient {
     public void setAuthToken(String authToken) {
         this.authToken = authToken;
     }
+
+    /** ★ 2026-10-11（写面归一）：设置本节点 ID（nodeClient 写身份）。 */
+    public void setNodeId(String nodeId) {
+        this.nodeId = nodeId;
+    }
+
+    public String getNodeId() {
+        return nodeId;
+    }
+
+    /** ★ 2026-10-11（写面归一）：设置技能持有 agentId。 */
+    public void setOwnerAgentId(String ownerAgentId) {
+        this.ownerAgentId = ownerAgentId;
+    }
+
+    public String getOwnerAgentId() {
+        return ownerAgentId;
+    }
+
+    /** SkillPackage → nodeClient 行级 upsert DTO（{@code version}=提供者位=本节点名；{@code skillVersion}=技能自身版本）。 */
+    private ApplySkillsRequest toApplyDto(SkillPackage pkg) {
+        ApplySkillsRequest req = new ApplySkillsRequest();
+        req.setSkillId(pkg.getSkillId());
+        req.setName(pkg.getName());
+        req.setDescription(pkg.getDescription());
+        req.setSkillVersion(pkg.getVersion());
+        req.setVersion(nodeId);
+        req.setNodeId(nodeId);
+        req.setOwnerAgentId(ownerAgentId);
+        req.setKind(pkg.getCategory());
+        req.setSchema(pkg.getMetadata());
+        return req;
+    }
+
+    /** 元数据更新 → nodeClient 行级 upsert DTO（{@code schema}=元数据）。 */
+    private ApplySkillsRequest toMetadataDto(String skillId, Map<String, Object> metadata) {
+        ApplySkillsRequest req = new ApplySkillsRequest();
+        SkillPackage pkg = skillCache.get(skillId);
+        req.setSkillId(skillId);
+        req.setVersion(nodeId);
+        req.setNodeId(nodeId);
+        req.setOwnerAgentId(ownerAgentId);
+        if (pkg != null) {
+            req.setName(pkg.getName());
+            req.setSkillVersion(pkg.getVersion());
+        }
+        req.setSchema(metadata);
+        return req;
+    }
     
     public void addSkillToCache(SkillPackage skillPackage) {
         if (skillPackage != null && skillPackage.getSkillId() != null) {
@@ -515,14 +587,74 @@ public class SkillCenterClientImpl implements SkillCenterClient {
     public void setRequestTimeout(long timeout) {
         this.requestTimeout = timeout;
     }
-    
+
+    /** ★ 2026-10-11（消费端归一）：拼接 appClient 全 URL。 */
+    private String api(String suffix) {
+        return endpoint + apiBase + suffix;
+    }
+
+    private static String urlEncode(String s) {
+        try {
+            return java.net.URLEncoder.encode(s == null ? "" : s, "UTF-8");
+        } catch (Exception e) {
+            return s == null ? "" : s;
+        }
+    }
+
+    /**
+     * ★ 2026-10-11（消费端归一）：appClient 列表端点返回**信封**（{@code {skills:[...],count:n}} 等），
+     * 本类解析器期望**裸数组** —— 此处抽取首个列表字段的数组。
+     */
+    private static String unwrapList(String json) {
+        if (json == null) {
+            return null;
+        }
+        String t = json.trim();
+        if (t.isEmpty() || t.charAt(0) != '{') {
+            return t;
+        }
+        int keyIdx = -1;
+        for (String key : new String[]{"\"skills\"", "\"categories\"", "\"versions\"", "\"scenes\"", "\"nodes\""}) {
+            keyIdx = t.indexOf(key);
+            if (keyIdx >= 0) {
+                break;
+            }
+        }
+        if (keyIdx < 0) {
+            return t;
+        }
+        int b = t.indexOf('[', keyIdx);
+        if (b < 0) {
+            return t;
+        }
+        int depth = 0;
+        boolean inString = false;
+        for (int i = b; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c == '"' && (i == 0 || t.charAt(i - 1) != '\\')) {
+                inString = !inString;
+            }
+            if (!inString) {
+                if (c == '[') {
+                    depth++;
+                } else if (c == ']') {
+                    depth--;
+                    if (depth == 0) {
+                        return t.substring(b, i + 1);
+                    }
+                }
+            }
+        }
+        return t;
+    }
+
     private String httpGet(String urlStr) throws IOException {
         URL url = new URL(urlStr);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         
         try {
             conn.setRequestMethod("GET");
-            setAuthHeader(conn);
+            setAuthHeader(conn, urlStr);
             conn.setRequestProperty("Accept", "application/json");
             conn.setConnectTimeout((int) requestTimeout);
             conn.setReadTimeout((int) requestTimeout);
@@ -544,36 +676,9 @@ public class SkillCenterClientImpl implements SkillCenterClient {
         
         try {
             conn.setRequestMethod("POST");
-            setAuthHeader(conn);
+            setAuthHeader(conn, urlStr);
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setConnectTimeout((int) requestTimeout);
-            conn.setReadTimeout((int) requestTimeout);
-            conn.setDoOutput(true);
-            
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.getBytes(StandardCharsets.UTF_8));
-            }
-            
-            int responseCode = conn.getResponseCode();
-            if (responseCode != 200 && responseCode != 201) {
-                throw new IOException("HTTP error: " + responseCode);
-            }
-            
-            return readResponse(conn.getInputStream());
-        } finally {
-            conn.disconnect();
-        }
-    }
-    
-    private String httpPut(String urlStr, String body) throws IOException {
-        URL url = new URL(urlStr);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        
-        try {
-            conn.setRequestMethod("PUT");
-            setAuthHeader(conn);
-            conn.setRequestProperty("Content-Type", "application/json");
             conn.setConnectTimeout((int) requestTimeout);
             conn.setReadTimeout((int) requestTimeout);
             conn.setDoOutput(true);
@@ -599,7 +704,7 @@ public class SkillCenterClientImpl implements SkillCenterClient {
         
         try {
             conn.setRequestMethod("DELETE");
-            setAuthHeader(conn);
+            setAuthHeader(conn, urlStr);
             conn.setConnectTimeout((int) requestTimeout);
             conn.setReadTimeout((int) requestTimeout);
             
@@ -614,10 +719,37 @@ public class SkillCenterClientImpl implements SkillCenterClient {
         }
     }
     
-    private void setAuthHeader(HttpURLConnection conn) {
-        if (authToken != null && !authToken.isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + authToken);
+    /**
+     * ★ 2026-10-11（写面归一）：按路径选令牌 —— {@code /api/sc/node/**}（写）用**登录会话令牌**
+     * （{@link SkillCenterSession}，由 {@code SkillCenterNodeReporter} 登录成功时写入），其余读路径用静态 token。
+     * 版本协商头 {@code X-SC-Protocol:1} 恒带。
+     */
+    private void setAuthHeader(HttpURLConnection conn, String urlStr) {
+        conn.setRequestProperty("X-SC-Protocol", "1");
+        String t;
+        if (urlStr != null && urlStr.contains("/api/sc/node")) {
+            t = SkillCenterSession.token();
+            if (t == null || t.isEmpty()) {
+                t = staticToken();
+            }
+        } else {
+            t = staticToken();
         }
+        if (t != null && !t.isEmpty()) {
+            conn.setRequestProperty("Authorization", "Bearer " + t);
+        }
+    }
+
+    /** 静态 token：显式 {@code setAuthToken} 优先 → 配置/环境回退 → 空（不带头）。 */
+    private String staticToken() {
+        if (authToken != null && !authToken.isEmpty()) {
+            return authToken;
+        }
+        String sys = System.getProperty("skill.center.token");
+        if (sys != null && !sys.isEmpty()) {
+            return sys;
+        }
+        return System.getenv().getOrDefault("SKILL_CENTER_TOKEN", "");
     }
     
     private String readResponse(InputStream is) throws IOException {
@@ -1019,52 +1151,5 @@ public class SkillCenterClientImpl implements SkillCenterClient {
                 .replace("\n", "\\n")
                 .replace("\r", "\\r")
                 .replace("\t", "\\t");
-    }
-    
-    private String skillPackageToJson(SkillPackage pkg) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{");
-        sb.append("\"skillId\":\"").append(escapeJson(pkg.getSkillId())).append("\",");
-        sb.append("\"name\":\"").append(escapeJson(pkg.getName() != null ? pkg.getName() : "")).append("\",");
-        sb.append("\"description\":\"").append(escapeJson(pkg.getDescription() != null ? pkg.getDescription() : "")).append("\",");
-        sb.append("\"version\":\"").append(escapeJson(pkg.getVersion() != null ? pkg.getVersion() : "")).append("\",");
-        sb.append("\"sceneId\":\"").append(escapeJson(pkg.getSceneId() != null ? pkg.getSceneId() : "")).append("\",");
-        sb.append("\"category\":\"").append(escapeJson(pkg.getCategory() != null ? pkg.getCategory() : "")).append("\",");
-        sb.append("\"subCategory\":\"").append(escapeJson(pkg.getSubCategory() != null ? pkg.getSubCategory() : "")).append("\"");
-        
-        if (pkg.getTags() != null && !pkg.getTags().isEmpty()) {
-            sb.append(",\"tags\":[");
-            for (int i = 0; i < pkg.getTags().size(); i++) {
-                if (i > 0) sb.append(",");
-                sb.append("\"").append(escapeJson(pkg.getTags().get(i))).append("\"");
-            }
-            sb.append("]");
-        }
-        
-        sb.append("}");
-        return sb.toString();
-    }
-    
-    private String mapToJson(Map<String, Object> map) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{");
-        boolean first = true;
-        for (Map.Entry<String, Object> entry : map.entrySet()) {
-            if (!first) sb.append(",");
-            sb.append("\"").append(escapeJson(entry.getKey())).append("\":");
-            Object value = entry.getValue();
-            if (value == null) {
-                sb.append("null");
-            } else if (value instanceof String) {
-                sb.append("\"").append(escapeJson(value.toString())).append("\"");
-            } else if (value instanceof Boolean || value instanceof Number) {
-                sb.append(value);
-            } else {
-                sb.append("\"").append(escapeJson(value.toString())).append("\"");
-            }
-            first = false;
-        }
-        sb.append("}");
-        return sb.toString();
     }
 }

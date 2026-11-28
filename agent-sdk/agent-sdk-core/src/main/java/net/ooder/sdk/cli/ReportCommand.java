@@ -1,15 +1,20 @@
 package net.ooder.sdk.cli;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class ReportCommand implements CliCommand {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(ReportCommand.class);
+
     private String path = ".";
     private String format = "yaml";
     private String output = "report";
-    
+
     public ReportCommand(String[] args) {
         parseArgs(args);
     }
-    
+
     private void parseArgs(String[] args) {
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("--path")) {
@@ -24,18 +29,18 @@ public class ReportCommand implements CliCommand {
             }
         }
     }
-    
+
     @Override
     public void execute() {
         try {
-            System.out.println("Generating report...");
-            System.out.println("Path: " + path);
-            System.out.println("Format: " + format);
-            System.out.println("Output: " + output);
+            log.info("Generating report...");
+            log.info("Path: {}", path);
+            log.info("Format: {}", format);
+            log.info("Output: {}", output);
             // 这里应该实现报告生成逻辑
-            System.out.println("Report generated successfully!");
+            log.info("Report generated successfully!");
         } catch (Exception e) {
-            System.err.println("Report generation failed: " + e.getMessage());
+            log.error("Report generation failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }

@@ -111,6 +111,7 @@ public interface LlmDriver {
      */
     interface ChatStreamHandler {
         void onToken(String token);
+        void onReasoning(String reasoning);
         void onMessage(ChatMessage message);
         void onComplete(DriverChatResponse response);
         void onError(Throwable error);

@@ -1,11 +1,11 @@
-# Ooder Agent SDK 3.0.1
+# Ooder Agent SDK 5.0.0
 
-[![Maven Central](https://img.shields.io/badge/Maven%20Central-v3.0.1-blue)](https://central.sonatype.com/artifact/net/ooder/agent-sdk)
+[![Maven Central](https://img.shields.io/badge/Maven%20Central-v5.0.0-blue)](https://central.sonatype.com/artifact/net/ooder/agent-sdk)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://www.java.com/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.1-brightgreen)](https://spring.io/projects/spring-boot)
+[![Java](https://img.shields.io/badge/Java-25%2B-orange)](https://www.java.com/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)](https://spring.io/projects/spring-boot)
 
-> **重要变更**: 3.0.1 版本修复了 `GitRepositoryDiscovererAdapter` 占位实现问题，完成 Gitee/GitHub API 集成。
+> **5.0.0**: 统一版本基线，新增 `context-spi`、`skill-spi`、CLI 与 CLI Starter。
 
 ## 简介
 
@@ -16,11 +16,15 @@ Ooder Agent SDK 是一个面向南向协议实现的轻量级 Agent SDK，提供
 ### 1. 模块化设计
 
 ```
-agent-sdk (父工程) 3.0.1
+agent-sdk (父工程) 5.0.0
 ├── llm-sdk                              # LLM SDK
+├── skill-spi                            # 技能契约
+├── context-spi                          # 上下文契约
 ├── skills-framework                     # 技能框架
 ├── agent-sdk-core                       # 核心实现
-└── agent-sdk-spring-boot-starter        # Spring Boot Starter (新增)
+├── agent-sdk-cli                        # CLI
+├── agent-sdk-cli-starter                # CLI Starter
+└── agent-sdk-spring-boot-starter         # Spring Boot Starter
 ```
 
 ### 2. 核心功能

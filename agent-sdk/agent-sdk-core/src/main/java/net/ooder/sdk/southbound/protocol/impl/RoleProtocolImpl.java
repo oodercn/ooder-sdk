@@ -36,15 +36,20 @@ public class RoleProtocolImpl implements RoleProtocol {
             decision.setContext(context);
             decision.setDecidedTime(System.currentTimeMillis());
             
+            // ★ S4-c(2026-10-11)：角色判定归一为 3 业务执行体角色（对齐 §8.13）：
+            //   hasMcp     —— 宿主内嵌/具备路由编排能力 ⇒ ROUTE_AGENT（有状态/寄宿）
+            //   hasNetwork —— 独立部署的集群成员（无本地 MCP 服务）⇒ MCP_AGENT（有状态/独立账号）
+            //   否则        —— 无状态末端 ⇒ END_AGENT
+            //   映射顺序与语义在 S4-c 前即为 3 角色，本次仅**明确口径**（零行为变化）。
             if (context.isHasMcp()) {
                 decision.setDecidedRole(RoleType.ROUTE_AGENT);
-                decision.setReason("MCP detected, registering as RouteAgent");
+                decision.setReason("宿主内嵌/可路由(MCP detected) ⇒ ROUTE_AGENT");
             } else if (context.isHasNetwork()) {
                 decision.setDecidedRole(RoleType.MCP_AGENT);
-                decision.setReason("No MCP detected, upgrading to McpAgent");
+                decision.setReason("独立部署/集群成员(no local MCP) ⇒ MCP_AGENT");
             } else {
                 decision.setDecidedRole(RoleType.END_AGENT);
-                decision.setReason("No network, running as EndAgent");
+                decision.setReason("无状态末端(no network) ⇒ END_AGENT");
             }
             
             currentDecision.set(decision);
