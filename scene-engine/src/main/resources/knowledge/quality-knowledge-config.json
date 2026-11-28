@@ -1,0 +1,212 @@
+{
+  "version": "1.0",
+  "description": "OODER NLP质量层知识库 - 场景完整性检测清单与规则",
+
+  "universalChecklist": [
+    "U-01: className必须使用view.前缀的英文驼峰命名（如view.QingjiaDan）",
+    "U-02: key必须为ood.Module",
+    "U-03: moduleViewType必须与组件类型匹配（具体映射以组件知识库Schema中moduleViewType的取值为准）",
+    "U-05: 不应有乱码（???等问号字符）",
+    "U-07: moduleName不应为哈希值（如M2177625）",
+    "U-08: 组件树结构应完整，不应有空的children数组或null引用",
+    "U-09: URL路径（saveUrl/dataUrl/searchUrl）不应包含中文字符",
+    "U-10: moduleName应为有意义的英文PascalCase命名，不应为纯拼音（如Yuangongguanlixitong应为EmployeeManagement）",
+    "U-11: Grid/TreeGrid场景必须有dataUrl属性配置",
+    "U-12: Form场景必须有saveUrl属性配置"
+  ],
+
+  "scenarioChecklists": {
+    "CRUD_FORM": {
+      "name": "CRUD表单场景",
+      "requiredComponents": ["FormLayout", "ButtonLayout", "PAGECTX"],
+      "requiredEvents": ["SAVE", "FormCallBack"],
+      "items": [
+        "CF-01: 必须有FormLayout组件，包含完整的字段列表（字段数>=3）",
+        "CF-02: 每个字段必须有caption（中文显示名）和name（英文标识）属性",
+        "CF-03: 必须有SAVE事件，绑定FormCallBack，用于表单提交",
+        "CF-06: 字段类型应合理：日期→DatePicker，状态→ComboInput，原因→TextArea，数字→NumberInput，邮箱→EmailInput",
+        "CF-07: 必须有PAGECTX隐藏上下文组件（visibility=collapse）",
+        "CF-08: 表单URL路径必须配置（saveUrl/dataUrl/searchUrl至少有saveUrl）",
+        "CF-09: 不应使用默认字段[ID,名称,编码,状态]（说明字段提取失败，需LLM重新提取）",
+        "CF-10: 按钮区域应有ButtonLayout或Block容器，不应按钮散落无组织",
+        "CF-11: 表单字段应与用户需求描述的业务字段一致（如请假单应有请假日期、请假天数、请假原因等）",
+        "CF-12: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    },
+    "CRUD_GRID": {
+      "name": "CRUD列表场景",
+      "requiredComponents": ["TreeGrid", "Button", "PAGECTX"],
+      "requiredEvents": ["RELOAD", "GridCallBack"],
+      "items": [
+        "CG-01: 必须有TreeGrid组件，包含完整的header列定义（列数>=3）",
+        "CG-02: 每列必须有id、caption、width属性，caption应为中文列名",
+        "CG-03: 必须有RELOAD事件，绑定GridCallBack，用于数据刷新",
+        "CG-04: 必须有新增按钮（Button组件，caption为'新增'，触发新增操作）",
+        "CG-05: 必须有编辑操作（行内编辑按钮或双击编辑，触发编辑操作）",
+        "CG-06: 必须有删除操作（删除按钮，触发删除确认和删除操作）",
+        "CG-07: 列定义应与用户需求描述的业务列一致（如员工列表应有姓名、部门、职位等）",
+        "CG-08: 必须配置dataUrl数据加载路径",
+        "CG-09: 必须有PAGECTX隐藏上下文组件",
+        "CG-10: 不应只有1列（说明列提取严重失败）",
+        "CG-11: 列宽不应全部相同150（说明未做自适应宽度）",
+        "CG-12: 操作列应包含完整操作按钮（新增/编辑/删除至少有2个）",
+        "CG-13: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    },
+    "NAVIGATION": {
+      "name": "导航场景",
+      "requiredComponents": ["NavTree", "PAGECTX"],
+      "requiredEvents": ["SELECT", "NavCallBack"],
+      "items": [
+        "NV-01: 必须有NavTree或NavView组件",
+        "NV-02: 必须有SELECT事件，绑定NavCallBack，用于节点选择",
+        "NV-03: 导航节点应有层级结构（children嵌套），至少2级",
+        "NV-04: 必须有PAGECTX隐藏上下文组件",
+        "NV-05: 导航应与内容区域联动（SELECT事件触发内容区域切换）",
+        "NV-06: 导航节点caption应有明确的中文描述",
+        "NV-07: 不应有乱码（???等问号字符）"
+      ]
+    },
+    "DASHBOARD": {
+      "name": "仪表盘场景",
+      "requiredComponents": ["Layout", "Gallery", "ECharts", "TreeGrid", "PAGECTX"],
+      "requiredEvents": ["TOGGLE", "LayoutCallBack"],
+      "items": [
+        "DB-01: 必须有Layout组件实现区域划分（至少2个区域）",
+        "DB-02: 必须有KPI指标展示组件（Gallery/Label，显示关键数值）",
+        "DB-03: 必须有图表展示区域（ECharts/SVGPaper，至少1个图表）",
+        "DB-04: 必须有数据明细表格（TreeGrid，展示详细数据）",
+        "DB-05: 必须有工具栏区域（ButtonLayout/Block，包含筛选/刷新等操作）",
+        "DB-06: 必须有PAGECTX隐藏上下文组件",
+        "DB-07: Layout应有TOGGLE事件，绑定LayoutCallBack",
+        "DB-08: KPI指标应与用户需求描述的业务指标一致",
+        "DB-09: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    },
+    "CHART_REPORT": {
+      "name": "图表报表场景",
+      "requiredComponents": ["ECharts", "PAGECTX"],
+      "requiredEvents": ["RELOAD", "ChartCallBack"],
+      "items": [
+        "CR-01: 必须有ECharts或FusionChartsXT图表组件",
+        "CR-02: 图表组件必须有chartOption(ECharts)或JSONData(FChart)核心数据配置",
+        "CR-03: 图表必须有RELOAD事件，绑定ChartCallBack，用于数据刷新",
+        "CR-04: 图表应有CLICK事件，绑定ChartCallBack，支持数据点点击交互",
+        "CR-05: 图表必须配置数据绑定(JSONUrl或dataUrl)，确保数据可加载",
+        "CR-06: 图表类型(chartCategory)应与用户需求一致(柱状图→bar, 折线图→line, 饼图→pie等)",
+        "CR-07: chartOption中应有title/tooltip/legend完整配置",
+        "CR-08: 多系列图表应配置多个series项",
+        "CR-09: 如用户要求统计后做报表，应有Layout布局包含图表+表格+筛选区域",
+        "CR-10: 必须有PAGECTX隐藏上下文组件",
+        "CR-11: 不应有乱码（???等问号字符），caption不应为空或仅1个字符",
+        "CR-12: actionMapping应包含CustomChartAction.RELOAD和CustomChartAction.EXPORTIMAGE"
+      ]
+    },
+    "SVG_REPORT": {
+      "name": "SVG图形场景",
+      "requiredComponents": ["SVGPaper", "PAGECTX"],
+      "requiredEvents": ["RENDER"],
+      "items": [
+        "SR-01: 必须有SVGPaper组件，key为ood.UI.SVGPaper",
+        "SR-02: 组件树结构应完整，SVGPaper应挂载在模块children/components中",
+        "SR-03: moduleViewType必须为SVGPAPERCONFIG（SVG图形场景专属视图类型）",
+        "SR-04: caption不应为空或仅1个字符，且应与用户需求描述的图形主题一致",
+        "SR-05: 不应有乱码（???等问号字符）",
+        "SR-06: SVGPaper画布应有图形内容（diagramType或childrens/html配置，避免空壳）"
+      ]
+    },
+    "LAYOUT": {
+      "name": "布局场景",
+      "requiredComponents": ["Layout", "PAGECTX"],
+      "requiredEvents": ["TOGGLE", "LayoutCallBack"],
+      "items": [
+        "LT-01: 必须有Layout组件，type为vertical或horizontal",
+        "LT-02: Layout必须有至少2个子区域（beforeArea/mainArea/afterArea等）",
+        "LT-03: 每个区域应有明确的caption描述",
+        "LT-04: 必须有PAGECTX隐藏上下文组件",
+        "LT-05: Layout应有TOGGLE事件，绑定LayoutCallBack",
+        "LT-06: 子区域内容应与用户需求描述一致",
+        "LT-07: 不应有乱码（???等问号字符）"
+      ]
+    },
+    "PORTAL": {
+      "name": "门户首页场景",
+      "requiredComponents": ["Layout", "Gallery", "Label", "PAGECTX"],
+      "requiredEvents": ["TOGGLE", "LayoutCallBack"],
+      "items": [
+        "PT-01: 必须有Layout组件，type为vertical",
+        "PT-02: 必须有Hero/Banner展示区域（Gallery/SVGPaper/TitleBlock，含大标题和副标题）",
+        "PT-03: 必须有特色展示区域（Gallery，展示多个特色卡片/功能入口）",
+        "PT-04: 必须有Footer区域（Label，包含版权信息或底部链接）",
+        "PT-05: Hero区域应有明确的标题文字（caption不为空）",
+        "PT-06: 特色展示区域应有多个子项（Gallery children数量>=3）",
+        "PT-07: 必须有PAGECTX隐藏上下文组件",
+        "PT-08: Layout应有TOGGLE事件，绑定LayoutCallBack",
+        "PT-09: 整体布局应与用户描述的门户首页一致",
+        "PT-10: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    },
+    "WORKFLOW": {
+      "name": "流程审批场景",
+      "requiredComponents": ["Layout", "SVGPaper", "FormLayout", "ButtonLayout", "PAGECTX"],
+      "requiredEvents": ["SAVE", "FormCallBack", "RENDER"],
+      "items": [
+        "WF-01: 必须有Layout组件实现区域划分",
+        "WF-02: 必须有流程图展示区域（SVGPaper，展示流程节点和连线）",
+        "WF-03: 必须有审批表单区域（FormLayout，包含审批意见等字段）",
+        "WF-04: 必须有审批操作按钮（ButtonLayout，包含提交/驳回/转办等按钮）",
+        "WF-05: 审批表单字段应与用户需求一致（如请假审批应有请假类型、日期、原因等）",
+        "WF-06: 必须有SAVE事件，绑定FormCallBack",
+        "WF-07: 流程图SVGPaper应有RENDER事件",
+        "WF-08: 必须有PAGECTX隐藏上下文组件",
+        "WF-09: 按钮区域应有ButtonLayout容器，不应按钮散落无组织",
+        "WF-10: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    },
+    "NAVFRAME": {
+      "name": "导航框架场景",
+      "requiredComponents": ["Layout", "NavTree", "PAGECTX"],
+      "requiredEvents": ["SELECT", "NavCallBack", "TOGGLE", "LayoutCallBack"],
+      "items": [
+        "NF-01: 必须有Layout组件，type为horizontal（侧边栏+主内容区）",
+        "NF-02: 必须有侧边栏导航区域（NavTree/NavView，包含菜单树）",
+        "NF-03: 必须有主内容展示区域（Block/FormLayout/TreeGrid等）",
+        "NF-04: 导航菜单应有层级结构（children嵌套），至少2级",
+        "NF-05: 必须有SELECT事件，绑定NavCallBack，用于菜单选择",
+        "NF-06: 导航节点caption应有明确的中文描述",
+        "NF-07: 侧边栏与主内容区应通过事件联动",
+        "NF-08: 必须有PAGECTX隐藏上下文组件",
+        "NF-09: Layout应有TOGGLE事件，绑定LayoutCallBack",
+        "NF-10: 不应有乱码（???等问号字符），caption不应为空或仅1个字符"
+      ]
+    }
+  },
+
+  "scenarioMapping": {
+    "FormLayout": "CRUD_FORM",
+    "TreeGrid": "CRUD_GRID",
+    "NavTree": "NAVIGATION",
+    "TreeView": "NAVIGATION",
+    "Layout": "LAYOUT",
+    "ECharts": "CHART_REPORT",
+    "FChart": "CHART_REPORT",
+    "SVGPaper": "SVG_REPORT",
+    "Gallery": "PORTAL"
+  },
+
+  "layoutSceneMapping": {
+    "dashboard": "DASHBOARD",
+    "portal": "PORTAL",
+    "workflow": "WORKFLOW",
+    "navframe": "CRUD_GRID"
+  },
+
+  "metadataSceneMapping": {
+    "DEEP_LAYOUT": "PORTAL",
+    "CHART_REPORT": "CHART_REPORT",
+    "CRUD_FORM": "CRUD_FORM",
+    "CRUD_GRID": "CRUD_GRID",
+    "LAYOUT": "LAYOUT",
+    "SVGPAPER": "SVG_REPORT"
+  }
+}

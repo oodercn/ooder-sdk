@@ -1,0 +1,425 @@
+{
+  "_meta": {
+    "version": "3.1",
+    "lastUpdated": "2026-09-11",
+    "description": "BPM流程属性设计知识库 — 基于属性知识图谱和5层知识架构的深度分析",
+    "layers": [
+      "L1_PRIVATE",
+      "L2_DOMAIN_PRIVATE",
+      "L3_SCENE_GROUP",
+      "L4_DOMAIN_GROUP",
+      "L5_COMMON"
+    ],
+    "note": "权威源=DB bpm_knowledge_card + VFS knowledge/bpm-cards/*.json；本文件为 classpath 本地缓存/首次迁移种子",
+    "stalePathPolicy": "已剔除无法成为面板字段的路径（字段已删/不存在/Map 子键），详见 docs/designer-smartfill-llm-qc-alignment-plan-20260911.md §8.3"
+  },
+  "categories": [
+    {
+      "code": "PROCESS_CLASSIFICATION",
+      "label": "流程分类知识",
+      "icon": "ri-folder-line"
+    },
+    {
+      "code": "PROCESS_CONFIG",
+      "label": "流程配置知识",
+      "icon": "ri-settings-3-line"
+    },
+    {
+      "code": "ACTIVITY_CONFIG",
+      "label": "活动基础配置知识",
+      "icon": "ri-node-tree"
+    },
+    {
+      "code": "PLUGIN_LIBRARY",
+      "label": "插件库配置知识",
+      "icon": "ri-plug-line"
+    },
+    {
+      "code": "SCENE_CONFIG",
+      "label": "场景配置知识",
+      "icon": "ri-layout-grid-line"
+    }
+  ],
+  "cards": [
+    {
+      "cardId": "cls_intent_dispatch",
+      "displayName": "意图分发流程 最佳实践",
+      "category": "PROCESS_CLASSIFICATION",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "classification",
+          "operator": "IN",
+          "value": "INTENT_DISPATCH,intent_dispatch"
+        }
+      ],
+      "tags": [
+        "意图",
+        "分发",
+        "NLP"
+      ],
+      "contentMd": "### 意图分发流程最佳实践\n\n- **首活动**: LLM_AGENT(SINGLE)负责意图识别，使用process_knowledge工具检索intentDictionary\n- **分支**: 事件触发分流或XOR_SPLIT条件路由\n- **工具**: list_flow_definitions(始终披露) + get_flow_detail(始终披露) + switch_scene_flow\n- **知识绑定**: intentDictionary + sceneRouting（2个知识绑定项）\n- **守卫**: maxLlmRounds=100, maxBackwardCount=3\n- **上下文**: standard级(SYSTEM+PROCESS+KNOWLEDGE+HISTORY+WORKING)\n- **扩展属性**: 必需conversationId, sessionId, sceneId, workMode, vfsRootPath; 可选pageId\n- **监听器**: [\"generic\"] 通用层\n- **路由条件**: confidence比较 + confirmed布尔匹配",
+      "recommendedProperties": {
+        "guardConfig.processLevel.maxLlmRounds": 100,
+        "guardConfig.processLevel.maxBackwardCount": 3,
+        "guardConfig.processLevel.maxTotalTokens": 500000,
+        "guardConfig.activityLevel.maxLlmLoopCount": 3,
+        "guardConfig.activityLevel.fcLoopMaxRounds": 5,
+        "contextLoadPolicy.defaultLoadLevel": "standard"
+      },
+      "fillableFieldPaths": [
+        "guardConfig.processLevel.maxLlmRounds",
+        "guardConfig.processLevel.maxBackwardCount",
+        "guardConfig.processLevel.maxTotalTokens",
+        "guardConfig.activityLevel.maxLlmLoopCount",
+        "guardConfig.activityLevel.fcLoopMaxRounds",
+        "contextLoadPolicy.defaultLoadLevel",
+        "knowledgeBindings"
+      ]
+    },
+    {
+      "cardId": "cls_ui_design",
+      "displayName": "UI设计流程 最佳实践",
+      "category": "PROCESS_CLASSIFICATION",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "classification",
+          "operator": "IN",
+          "value": "UI_DESIGN,ui_design,rad"
+        }
+      ],
+      "tags": [
+        "UI",
+        "设计",
+        "RAD"
+      ],
+      "contentMd": "### UI设计流程最佳实践\n\n- **工作模式**: designer+build\n- **核心工具**: nlp_build_component, insert_component, get_component_info, list_page_components, open_page\n- **知识绑定**: componentRegistry + componentRoles + intentDictionary + formDefaults（4项，最多）\n- **AGENT_EVENT**: cg_component_generated_event（组件生成完成事件）\n- **守卫**: maxLlmRounds=100, maxBackwardCount=3\n- **扩展属性**: 必需conversationId, sessionId, sceneId, workMode, pageId, vfsRootPath\n- **监听器**: [\"generic\"] + 可选领域层\n- **DBFirst分支**: dbfirst-build幻影流程(代码级分支,非独立注册)",
+      "recommendedProperties": {
+        "guardConfig.processLevel.maxLlmRounds": 100,
+        "guardConfig.processLevel.maxBackwardCount": 3,
+        "guardConfig.activityLevel.fcLoopMaxRounds": 8
+      },
+      "fillableFieldPaths": [
+        "guardConfig.processLevel.maxLlmRounds",
+        "guardConfig.processLevel.maxBackwardCount",
+        "guardConfig.activityLevel.fcLoopMaxRounds",
+        "knowledgeBindings"
+      ]
+    },
+    {
+      "cardId": "cls_bpm_orchestration",
+      "displayName": "BPM编排流程 最佳实践",
+      "category": "PROCESS_CLASSIFICATION",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "classification",
+          "operator": "IN",
+          "value": "BPM_ORCHESTRATION,bpm,bpm_scene"
+        }
+      ],
+      "tags": [
+        "BPM",
+        "编排",
+        "工作流"
+      ],
+      "contentMd": "### BPM编排流程最佳实践\n\n- **工作模式**: work\n- **核心工具**: human_confirm + process_knowledge\n- **知识绑定**: bpmPatterns（1项）\n- **AGENT_EVENT**: bpm_compile_verify（编译验证事件）\n- **HUMAN节点**: 必须配置humanConfirmRequired=true, branchConfig提供分支选项\n- **守卫**: maxLlmRounds=100, maxBackwardCount=3\n- **扩展属性**: 必需conversationId, sessionId, sceneId, workMode, vfsRootPath\n- **监听器**: [\"generic\"] + 可选domain:bpm",
+      "recommendedProperties": {
+        "guardConfig.processLevel.maxLlmRounds": 100,
+        "guardConfig.processLevel.maxBackwardCount": 3
+      },
+      "fillableFieldPaths": [
+        "guardConfig.processLevel.maxLlmRounds",
+        "guardConfig.processLevel.maxBackwardCount",
+        "humanConfirmRequired",
+        "config.eventType"
+      ]
+    },
+    {
+      "cardId": "cls_deep_design",
+      "displayName": "深度设计流程 最佳实践",
+      "category": "PROCESS_CLASSIFICATION",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "classification",
+          "operator": "IN",
+          "value": "DEEP_DESIGN,deep_design"
+        }
+      ],
+      "tags": [
+        "深度设计",
+        "多轮"
+      ],
+      "contentMd": "### 深度设计流程最佳实践\n\n- **工作模式**: designer+build\n- **知识绑定**: deepDesignerPattern（1项）\n- **守卫**: deepDesignRequired=true, 深度设计级上下文装载\n- **上下文**: deepDesign级(完整HISTORY+详细instanceData+高tokenBudget)\n- **扩展属性**: 必需conversationId, sessionId, sceneId, workMode, pageId, vfsRootPath\n- **HUMAN节点**: 用于设计决策确认",
+      "recommendedProperties": {
+        "guardConfig.processLevel.deepDesignRequired": true,
+        "contextLoadPolicy.defaultLoadLevel": "deepDesign"
+      },
+      "fillableFieldPaths": [
+        "guardConfig.processLevel.deepDesignRequired",
+        "contextLoadPolicy.defaultLoadLevel"
+      ]
+    },
+    {
+      "cardId": "act_llm_agent",
+      "displayName": "LLM_AGENT活动 最佳实践",
+      "category": "ACTIVITY_CONFIG",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "activityType",
+          "operator": "EQ",
+          "value": "LLM_AGENT"
+        }
+      ],
+      "tags": [
+        "LLM",
+        "FC-Loop"
+      ],
+      "contentMd": "### LLM_AGENT活动最佳实践\n\n- **执行语义**: FC-Loop驱动，LLM循环调用工具直到任务完成\n- **必填字段**: activityId, displayName, description, type=LLM_AGENT\n- **关键配置**:\n  - config.llmPluginRef: 引用LLM插件ID\n  - config.capabilityRefs: 能力引用列表\n  - humanConfirmRequired: 是否需要人工确认（harness模式必填true）\n- **FC-Loop控制**:\n  - fcLoopMaxRounds: Function Call最大轮次（SINGLE=5, HARNESS=10, PROGRESSIVE=15）\n  - maxLlmLoopCount: 活动内LLM循环最大次数\n- **上下文读写**: 读SYSTEM+PROCESS+KNOWLEDGE+HISTORY+WORKING，写WORKING\n- **工具绑定**: activityToolIds指定活动级工具，disclosureLevel控制披露时机\n- **监听器**: 继承流程级generic + 可选领域层 + 可选活动级定制\n- **命名约定**: activityId使用step前缀（sf_/dg_/build_/evt_等）\n- **splitMode**: 默认XOR_SPLIT，遇AGENT_EVENT强制AND_SPLIT\n- **产物**: 通过producedOutputs标识产出，下游通过requiredInputs消费",
+      "recommendedProperties": {
+        "config.contextReadLayers": "SYSTEM,PROCESS,KNOWLEDGE,HISTORY,WORKING",
+        "config.contextWriteLayer": "WORKING"
+      },
+      "fillableFieldPaths": [
+        "config.contextReadLayers",
+        "config.contextWriteLayer",
+        "humanConfirmRequired",
+        "requiredInputs",
+        "producedOutputs"
+      ]
+    },
+    {
+      "cardId": "act_human_agent",
+      "displayName": "HUMAN_AGENT活动 最佳实践",
+      "category": "ACTIVITY_CONFIG",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "activityType",
+          "operator": "IN",
+          "value": "HUMAN_AGENT,HUMAN"
+        }
+      ],
+      "tags": [
+        "HUMAN",
+        "确认"
+      ],
+      "contentMd": "### HUMAN_AGENT活动最佳实践\n\n- **执行语义**: 人工确认节点，推送选项等待用户选择\n- **必填字段**: activityId, displayName, description, type=HUMAN_AGENT\n- **关键配置**:\n  - humanConfirmRequired: 必须为true\n  - branchConfig.branches: 分支选项列表，每项含id/label/target\n- **超时**: 30秒自动确认（HUMAN_CONFIRM_TIMEOUT_SECONDS=30）\n- **SSE事件**: flow_step事件含stepLabel, pushStep=true\n- **路由**: 后续必须有显式Transition，条件使用selectedBranch匹配\n- **监听器**: 继承流程级，SseEventPushListener推送确认请求\n- **命名约定**: activityId使用hc_或confirm_前缀\n- **displayAnnotation**: 推荐icon=ri-user-check-line, showInPlan=true",
+      "recommendedProperties": {
+        "humanConfirmRequired": true
+      },
+      "fillableFieldPaths": [
+        "humanConfirmRequired"
+      ]
+    },
+    {
+      "cardId": "act_agent_event",
+      "displayName": "AGENT_EVENT活动 最佳实践",
+      "category": "ACTIVITY_CONFIG",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "activityType",
+          "operator": "EQ",
+          "value": "AGENT_EVENT"
+        }
+      ],
+      "tags": [
+        "事件",
+        "异步"
+      ],
+      "contentMd": "### AGENT_EVENT活动最佳实践\n\n- **执行语义**: 异步事件监听，等待外部事件触发后恢复\n- **强制分裂**: 无论splitMode如何，遇AGENT_EVENT强制AND_SPLIT\n- **事件配置**:\n  - config.eventType: 触发事件类型（如compile_completed, cg_component_generated_event）\n  - config.audienceType: BROADCAST/SAME_PROCESS\n  - config.matchCondition: 事件匹配条件表达式\n  - config.timeout: 处理超时(毫秒)\n  - config.timeoutPolicy: SKIP/FAIL\n  - config.hooks.onEvent/onTimeout/onError: 钩子动作\n  - config.factStoreEnabled: 是否启用事实存储\n- **合并模式**: AUTO_ADVANCE(默认) / JOIN_BACK / MERGE_JOIN\n- **命名约定**: activityId使用evt_前缀\n- **displayAnnotation**: 推荐icon=ri-flashlight-line",
+      "recommendedProperties": {
+        "config.audienceType": "SAME_PROCESS",
+        "config.timeoutPolicy": "SKIP"
+      },
+      "fillableFieldPaths": [
+        "config.audienceType",
+        "config.timeoutPolicy",
+        "config.eventType",
+        "config.timeout"
+      ]
+    },
+    {
+      "cardId": "act_sub_process",
+      "displayName": "SUB_PROCESS活动 最佳实践",
+      "category": "ACTIVITY_CONFIG",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "activityType",
+          "operator": "IN",
+          "value": "SUB_PROCESS,CALL_ACTIVITY"
+        }
+      ],
+      "tags": [
+        "子流程",
+        "场景组"
+      ],
+      "contentMd": "### SUB_PROCESS活动最佳实践\n\n- **执行语义**: 子流程调用，切换到子流程执行后返回\n- **工具**: switch_scene_flow工具驱动流程切换\n- **父流程引用**: parentFlowId指向父流程\n- **上下文继承**: 子流程可继承父流程的conversationId等扩展属性\n- **命名约定**: 无特殊前缀要求\n- **路由**: 子流程完成后沿默认Transition继续",
+      "recommendedProperties": {},
+      "fillableFieldPaths": [
+        "skillId"
+      ]
+    },
+    {
+      "cardId": "act_task",
+      "displayName": "TASK活动 最佳实践",
+      "category": "ACTIVITY_CONFIG",
+      "priority": 10,
+      "scopeMatchers": [
+        {
+          "field": "activityType",
+          "operator": "EQ",
+          "value": "TASK"
+        }
+      ],
+      "tags": [
+        "任务",
+        "技能"
+      ],
+      "contentMd": "### TASK活动最佳实践\n\n- **执行语义**: 直接任务执行(无LLM)，由skillId驱动\n- **必填字段**: skillId — 绑定的Skill执行器\n- **执行器**: config.executorType=local/remote/delegate\n- **重试**: config.maxRetry=0(默认), 幂等任务可设3\n- **命名约定**: ic_/dg_/build_等前缀标识阶段\n- **工具**: activityToolIds绑定工具",
+      "recommendedProperties": {
+        "config.maxRetry": 0
+      },
+      "fillableFieldPaths": [
+        "config.maxRetry",
+        "skillId"
+      ]
+    },
+    {
+      "cardId": "proc_guard_config",
+      "displayName": "守卫配置 知识图谱",
+      "category": "PROCESS_CONFIG",
+      "priority": 20,
+      "scopeMatchers": [],
+      "tags": [
+        "守卫",
+        "安全",
+        "限制"
+      ],
+      "contentMd": "### 守卫配置知识图谱\n\n**三级防护体系，防止Token爆炸和死循环**\n\n#### 流程级守卫\n- `maxLlmRounds`(int, 默认100): 流程级最大LLM调用轮次 → SkillFlowEngine守卫检查\n- `llmRoundWarnAt`(int, 默认80): LLM轮次预警阈值 → 日志警告\n- `maxTotalTokens`(int, 默认500000): Token总量上限 → SkillFlowEngine守卫检查\n- `tokenWarnAt`(int, 默认400000): Token预警阈值 → 日志警告\n- `maxBackwardCount`(int, 默认3): 最大回退次数 → 路由引擎\n- `deepDesignRequired`(boolean, 默认false): 强制深度设计模式 → ContextLoadPolicy\n\n#### 活动级守卫\n- `maxLlmLoopCount`(int, 默认3): 活动内LLM循环最大次数 → FC-Loop驱动器\n- `fcLoopMaxRounds`(int, 默认5): FC循环最大轮次 → FC-Loop驱动器\n- `maxRetry`(int, 默认0): 活动最大重试次数 → 活动执行器\n- `maxTokensPerCall`(int, 默认32000): 单次LLM调用Token上限 → LlmDelegate\n- `tokenBudgetPerActivity`(int, 默认64000): 单活动Token预算 → LlmDelegate\n\n**推荐值矩阵**:\n| 流程类型 | maxLlmRounds | fcLoopMaxRounds | tokenBudgetPerActivity |\n|---------|:---:|:---:|:---:|\n| intent-dispatch | 100 | 5 | 64000 |\n| dbfirst-build | 100 | 8 | 64000 |\n| designerfirst-build | 100 | 8 | 64000 |\n| bpm-scene | 100 | 5 | 64000 |\n| deep-design | 100 | 10 | 128000 |\n| patent-review | 100 | 8 | 128000 |",
+      "recommendedProperties": {
+        "guardConfig.processLevel.maxLlmRounds": 100,
+        "guardConfig.processLevel.maxTotalTokens": 500000,
+        "guardConfig.activityLevel.maxLlmLoopCount": 3,
+        "guardConfig.activityLevel.fcLoopMaxRounds": 5
+      },
+      "fillableFieldPaths": [
+        "guardConfig.processLevel.maxLlmRounds",
+        "guardConfig.processLevel.maxTotalTokens",
+        "guardConfig.activityLevel.maxLlmLoopCount",
+        "guardConfig.activityLevel.fcLoopMaxRounds",
+        "guardConfig.activityLevel.tokenBudgetPerActivity"
+      ]
+    },
+    {
+      "cardId": "proc_context_load",
+      "displayName": "上下文装载策略 知识图谱",
+      "category": "PROCESS_CONFIG",
+      "priority": 20,
+      "scopeMatchers": [],
+      "tags": [
+        "上下文",
+        "压缩",
+        "装载"
+      ],
+      "contentMd": "### 上下文装载策略知识图谱\n\n**对齐DeepSeek缓存优化的分级上下文装载**\n\n#### 6层上下文模型\n1. **SYSTEM**: 系统提示词(不变)\n2. **PROCESS**: 流程定义+活动描述(不变)\n3. **KNOWLEDGE**: 知识绑定内容(不变)\n4. **HISTORY**: 历史轮次对话(可压缩)\n5. **WORKING**: 当前工作数据(可压缩)\n6. **BRANCH**: 分支上下文(分裂时拷贝)\n\n#### 装载级别\n- **standard**: SYSTEM+PROCESS+KNOWLEDGE+HISTORY(摘要)+WORKING\n- **deepDesign**: SYSTEM+PROCESS+KNOWLEDGE+HISTORY(完整)+WORKING(详细)+高tokenBudget\n- **patentReview**: 专利审查专用，含审查规则\n\n#### 关键配置\n- `staticLayers`: [\"SYSTEM\",\"PROCESS\",\"KNOWLEDGE\"]\n- `dynamicLayers`: [\"HISTORY\",\"WORKING\"]\n- `defaultLoadLevel`: \"standard\"\n- `loadLevels.{level}.tokenBudget`: Token预算\n- `loadLevels.{level}.maxHistoryRounds`: 最大历史轮次\n- `loadLevels.{level}.instanceDataMode`: summary/detail",
+      "recommendedProperties": {
+        "contextLoadPolicy.defaultLoadLevel": "standard",
+        "contextLoadPolicy.staticLayers": [
+          "SYSTEM",
+          "PROCESS",
+          "KNOWLEDGE"
+        ],
+        "contextLoadPolicy.dynamicLayers": [
+          "HISTORY",
+          "WORKING"
+        ]
+      },
+      "fillableFieldPaths": [
+        "contextLoadPolicy.defaultLoadLevel",
+        "contextLoadPolicy.staticLayers",
+        "contextLoadPolicy.dynamicLayers"
+      ]
+    },
+    {
+      "cardId": "proc_knowledge_binding",
+      "displayName": "知识绑定 知识图谱",
+      "category": "PROCESS_CONFIG",
+      "priority": 20,
+      "scopeMatchers": [],
+      "tags": [
+        "知识绑定",
+        "RAG"
+      ],
+      "contentMd": "### 知识绑定知识图谱\n\n**5级粒度 × 5层知识**\n\n#### 5级绑定粒度\n1. 流程级 → 2. 泳道级 → 3. 活动级 → 4. 输入参数级 → 5. 输出转换级\n\n#### 5层知识体系\n| 层级 | 优先级 | 内容 | 示例 |\n|------|:---:|------|------|\n| L1 PRIVATE | 0(最高) | 用户/会话级 | 用户偏好、自定义模板 |\n| L2 DOMAIN_PRIVATE | 1 | 业务模块级 | 实体字段映射、API规范 |\n| L3 SCENE_GROUP | 2 | 场景组级 | intentKeywords, componentDefaults |\n| L4 DOMAIN_GROUP | 3 | 域组级 | componentTypeMapping, bpmPatterns |\n| L5 COMMON | 4(最低) | 全局通用 | textPatterns, validation |\n\n#### 各流程知识绑定\n- intent-dispatch: intentDictionary + sceneRouting (2项)\n- dbfirst-build: componentRegistry + componentRoles + intentDictionary + formDefaults (4项)\n- designerfirst-build: componentRegistry + componentRoles + intentDictionary + formDefaults (4项)\n- bpm-scene: bpmPatterns (1项)\n- deep-design-scene: deepDesignerPattern (1项)\n- patent-review-scene: patentExaminationRules + formReviewRules + substantiveReviewRules + userStories (4项)\n- ⚠️ chart-build/svg-paper-build/quality-validation: 空绑定，需补充",
+      "recommendedProperties": {},
+      "fillableFieldPaths": [
+        "knowledgeBindings"
+      ]
+    },
+    {
+      "cardId": "proc_extension_attrs",
+      "displayName": "扩展属性 知识图谱",
+      "category": "PROCESS_CONFIG",
+      "priority": 20,
+      "scopeMatchers": [],
+      "tags": [
+        "扩展属性",
+        "流程实例"
+      ],
+      "contentMd": "### 扩展属性知识图谱\n\n**流程实例运行时属性来源与消费**\n\n#### 通用必填属性\n| 属性 | 来源 | 消费 |\n|------|------|------|\n| conversationId | request.xxx | 全流程 |\n| sessionId | request.xxx | 全流程 |\n| sceneId | 静态值 | 场景路由 |\n| workMode | request.xxx | 模式匹配 |\n| vfsRootPath | request.xxx | VFS操作 |\n\n#### 按需属性\n| 属性 | 适用流程 | 来源 |\n|------|----------|------|\n| pageId | rad/deep-design/page-debug | request/build |\n| parentConversationId | rad/bpm/deep-design/persistence/config | request |\n| lastMessageCount | intent-dispatch | request |\n| messageCount | intent-dispatch | request |\n\n#### ⚠️ 缺失警告\npatent-review-scene缺失所有扩展属性（conversationId/sessionId/sceneId等），需补充",
+      "recommendedProperties": {},
+      "fillableFieldPaths": []
+    },
+    {
+      "cardId": "plug_tools",
+      "displayName": "工具定义 知识图谱",
+      "category": "PLUGIN_LIBRARY",
+      "priority": 30,
+      "scopeMatchers": [],
+      "tags": [
+        "工具",
+        "FC"
+      ],
+      "contentMd": "### 工具定义知识图谱\n\n**13个核心工具 × 3级披露策略**\n\n#### 披露级别\n- **ALWAYS**: LLM始终可见（list_flow_definitions, get_flow_detail, human_confirm, switch_scene_flow）\n- **ON_FLOW_SELECTED**: 流程选中后披露（nlp_build_component, insert_component, get_component_info, process_knowledge, chart_quick_view）\n- **ON_ACTIVITY_START**: 活动开始时披露（get_activity_prompt）\n\n#### 核心工具用途\n| 工具 | 用途 | 参数 |\n|------|------|------|\n| list_flow_definitions | 列出可用流程 | - |\n| get_flow_detail | 获取流程详情 | flowDefId |\n| get_activity_prompt | 获取活动提示词 | activityId |\n| human_confirm | 用户确认 | message, options, timeoutSeconds |\n| switch_scene_flow | 切换场景流程 | targetFlowDefId, context |\n| process_knowledge | 知识检索 | key, query |\n| nlp_build_component | NLP构建组件 | description, componentType |\n| insert_component | 插入组件 | component, pageId |",
+      "recommendedProperties": {},
+      "fillableFieldPaths": [
+        "flowToolIds"
+      ]
+    },
+    {
+      "cardId": "scene_5layer_knowledge",
+      "displayName": "5层知识架构 场景配置",
+      "category": "SCENE_CONFIG",
+      "priority": 40,
+      "scopeMatchers": [],
+      "tags": [
+        "场景",
+        "5层",
+        "知识架构"
+      ],
+      "contentMd": "### 5层知识架构场景配置\n\n#### 6大场景组知识分布\n\n| 场景组 | 职责 | 知识项数 |\n|--------|------|:---:|\n| SG-UNDERSTAND | 意图识别+场景路由 | 8 |\n| SG-DESIGN | 架构设计+四分离 | 9 |\n| SG-GENERATE | 配置生成+模板匹配 | 9 |\n| SG-QUALITY | 校验+审计+质量 | 5 |\n| SG-INTEGRATE | 集成+模式桥接 | 5 |\n| SG-WORK | 协作+技能+BPM | 6 |\n\n#### 3大域组\n| 域组 | 包含SG | 知识项数 |\n|------|---------|:---:|\n| DG-UI | UNDERSTAND+DESIGN+GENERATE+QUALITY | 16 |\n| DG-BUSINESS | INTEGRATE+WORK | 8 |\n| DG-INFRASTRUCTURE | 跨域 | 4 |\n\n#### 检索优先级\nL1 PRIVATE(0) → L2 DOMAIN_PRIVATE(1) → L3 SCENE_GROUP(2) → L4 DOMAIN_GROUP(3) → L5 COMMON(4)\n\n#### 预算分配\nPRIVATE 40% → DOMAIN_PRIVATE 20% → SCENE_GROUP 20% → DOMAIN_GROUP 10% → COMMON 10%",
+      "recommendedProperties": {},
+      "fillableFieldPaths": []
+    },
+    {
+      "cardId": "scene_flow_registry",
+      "displayName": "流程注册表 场景配置",
+      "category": "SCENE_CONFIG",
+      "priority": 40,
+      "scopeMatchers": [],
+      "tags": [
+        "流程注册",
+        "场景路由"
+      ],
+      "contentMd": "### 流程注册表场景配置\n\n#### 10个流程分类\n| 分类 | 枚举 | 工作模式 | 首轮可达 |\n|------|------|----------|:---:|\n| 意图分发 | INTENT_DISPATCH | all | ✅ |\n| UI设计 | UI_DESIGN | designer,build | ✅ |\n| BPM编排 | BPM_ORCHESTRATION | work | ✅ |\n| 深度设计 | DEEP_DESIGN | designer,build | ❌ |\n| 持久层 | PERSISTENCE_LAYER | build | ❌ |\n| 配置管理 | CONFIG_MANAGEMENT | work | ❌ |\n| Page调试 | PAGE_DEBUG | designer,work | ❌ |\n| 跨域协作 | HYBRID | all | ✅ |\n| 专利审查 | PATENT_EXAMINATION | work | ✅ |\n| DBFirst | DB_FIRST | build | ❌ |\n\n#### 流程继承关系\n```\nintent-dispatch (分发)\n  ├── dbfirst-build (DBFirst建模)\n  ├── designerfirst-build (视图建模)\n  ├── chart-build (图表建模)\n  ├── svg-paper-build (SVG图形建模)\n  ├── bpm-scene (BPM编排)\n  ├── deep-design-scene (深度设计)\n  ├── patent-review-scene (专利审查)\n  ├── page-debug-scene (Page调试)\n  ├── knowledge-retrieval (知识检索)\n  ├── attachment-subflow (附件处理)\n  ├── human-interaction (人工交互)\n  └── sandbox-devops (沙箱运维)\n```",
+      "recommendedProperties": {},
+      "fillableFieldPaths": []
+    }
+  ]
+}

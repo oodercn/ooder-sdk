@@ -9,13 +9,15 @@ import java.util.Map;
 
 /**
  * 知识能力接口
- * 
+ *
  * <p>作为独立Capability接入场景的知识检索服务</p>
- * <p>支持三层知识架构：</p>
+ * <p>支持五层知识架构：</p>
  * <ul>
- *   <li>GENERAL - 通用知识层</li>
- *   <li>PROFESSIONAL - 专业知识层</li>
- *   <li>SCENE - 场景知识层</li>
+ *   <li>PRIVATE - 私有知识层(L1)</li>
+ *   <li>DOMAIN_PRIVATE - 域私有知识层(L2)</li>
+ *   <li>SCENE_GROUP - 场景组知识层(L3)</li>
+ *   <li>DOMAIN_GROUP - 域组知识层(L4)</li>
+ *   <li>COMMON - 通用知识层(L5)</li>
  * </ul>
  *
  * @author ooder Team
@@ -42,9 +44,11 @@ public interface KnowledgeCapability {
     String getVersion();
 
     enum KnowledgeLayer {
-        GENERAL("general", "通用知识层", 0),
-        PROFESSIONAL("professional", "专业知识层", 1),
-        SCENE("scene", "场景知识层", 2);
+        PRIVATE("private", "私有知识层", 0),
+        DOMAIN_PRIVATE("domain_private", "域私有知识层", 1),
+        SCENE_GROUP("scene_group", "场景组知识层", 2),
+        DOMAIN_GROUP("domain_group", "域组知识层", 3),
+        COMMON("common", "通用知识层", 4);
 
         private final String code;
         private final String name;
@@ -70,14 +74,14 @@ public interface KnowledgeCapability {
 
         public static KnowledgeLayer fromCode(String code) {
             if (code == null) {
-                return SCENE;
+                return SCENE_GROUP;
             }
             for (KnowledgeLayer layer : values()) {
                 if (layer.code.equals(code)) {
                     return layer;
                 }
             }
-            return SCENE;
+            return SCENE_GROUP;
         }
     }
 

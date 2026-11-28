@@ -26,13 +26,13 @@ public class DefaultConflictResolver {
         conflict.setResolution(resolution);
 
         switch (resolution) {
-            case ConflictResolution.USE_ENTERPRISE:
+            case USE_ENTERPRISE:
                 conflict.setResolvedValue(conflict.getEnterpriseValue());
                 break;
-            case ConflictResolution.USE_SKILL:
+            case USE_SKILL:
                 conflict.setResolvedValue(conflict.getSkillValue());
                 break;
-            case ConflictResolution.MERGE:
+            case MERGE:
                 conflict.setResolvedValue(mergeValues(conflict.getEnterpriseValue(), conflict.getSkillValue()));
                 break;
             default:
@@ -50,12 +50,16 @@ public class DefaultConflictResolver {
             return ConflictResolution.USE_ENTERPRISE;
         }
 
-        return switch (priority) {
-            case ENTERPRISE_FIRST -> ConflictResolution.USE_ENTERPRISE;
-            case SKILL_FIRST -> ConflictResolution.USE_SKILL;
-            case MERGE -> ConflictResolution.MERGE;
-            default -> ConflictResolution.USE_ENTERPRISE;
-        };
+        switch (priority) {
+            case ENTERPRISE_FIRST:
+                return ConflictResolution.USE_ENTERPRISE;
+            case SKILL_FIRST:
+                return ConflictResolution.USE_SKILL;
+            case MERGE:
+                return ConflictResolution.MERGE;
+            default:
+                return ConflictResolution.USE_ENTERPRISE;
+        }
     }
 
     private FusionPriority getPriorityForField(String field, FusionStrategy strategy) {
@@ -63,14 +67,25 @@ public class DefaultConflictResolver {
             return null;
         }
 
-        return switch (field) {
-            case "roles", "role" -> strategy.getRolePriority();
-            case "activationSteps", "steps" -> strategy.getActivationStepPriority();
-            case "menus", "menu" -> strategy.getMenuPriority();
-            case "capabilities", "capability" -> strategy.getCapabilityPriority();
-            case "rules", "rule" -> strategy.getRulePriority();
-            default -> null;
-        };
+        switch (field) {
+            case "roles":
+            case "role":
+                return strategy.getRolePriority();
+            case "activationSteps":
+            case "steps":
+                return strategy.getActivationStepPriority();
+            case "menus":
+            case "menu":
+                return strategy.getMenuPriority();
+            case "capabilities":
+            case "capability":
+                return strategy.getCapabilityPriority();
+            case "rules":
+            case "rule":
+                return strategy.getRulePriority();
+            default:
+                return null;
+        }
     }
 
     private Object mergeValues(Object enterpriseValue, Object skillValue) {

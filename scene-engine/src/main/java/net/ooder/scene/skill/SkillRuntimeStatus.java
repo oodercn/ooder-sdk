@@ -1,5 +1,7 @@
 package net.ooder.scene.skill;
 
+import net.ooder.bpm.enums.ActivityStatus;
+
 public class SkillRuntimeStatus {
     private String skillId;
     private String status;
@@ -33,7 +35,7 @@ public class SkillRuntimeStatus {
     public void setLastError(String lastError) { this.lastError = lastError; }
 
     public boolean isRunning() {
-        return "RUNNING".equals(status);
+        return ActivityStatus.RUNNING.matches(status);
     }
 
     public double getErrorRate() {

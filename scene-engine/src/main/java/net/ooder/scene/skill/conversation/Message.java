@@ -18,23 +18,36 @@ public class Message {
     private List<ToolResultInfo> toolResults;
     private long createdAt;
     private int tokenCount;
-    
+    /** ★★★ 2026-08-16: 流程时间线数据(flow状态JSON) — 独立于content存储, 供历史对话跨刷新恢复完整时间线 */
+    private String flowData;
+    /** ★ M1 多用户协同(2026-09-08): 消息级发送者标识（区分 human1/human2；null=存量/匿名，消费端降级 role 二值） */
+    private String senderUserId;
+
     public static final String ROLE_SYSTEM = "system";
     public static final String ROLE_USER = "user";
     public static final String ROLE_ASSISTANT = "assistant";
     public static final String ROLE_TOOL = "tool";
-    
+
     public Message() {
     }
-    
+
     public Message(String role, String content) {
         this.role = role;
         this.content = content;
         this.createdAt = System.currentTimeMillis();
     }
-    
+
     public static Message user(String content) {
         return new Message(ROLE_USER, content);
+    }
+
+    /** ★ M1: 携带发送者身份的用户消息工厂（多用户协同时区分 human1/human2；senderUserId 可空） */
+    public static Message user(String content, String senderUserId) {
+        Message m = new Message(ROLE_USER, content);
+        if (senderUserId != null && !senderUserId.isEmpty()) {
+            m.senderUserId = senderUserId;
+        }
+        return m;
     }
     
     public static Message assistant(String content) {
@@ -107,6 +120,22 @@ public class Message {
     
     public void setTokenCount(int tokenCount) {
         this.tokenCount = tokenCount;
+    }
+    
+    public String getFlowData() {
+        return flowData;
+    }
+
+    public void setFlowData(String flowData) {
+        this.flowData = flowData;
+    }
+
+    public String getSenderUserId() {
+        return senderUserId;
+    }
+
+    public void setSenderUserId(String senderUserId) {
+        this.senderUserId = senderUserId;
     }
     
     public static class ToolCallInfo {

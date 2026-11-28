@@ -21,7 +21,7 @@ import java.util.*;
  */
 @Component
 @ConditionalOnMissingBean(VectorStore.class)
-@ConditionalOnProperty(prefix = "scene.engine.fallback", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "scene.vector-store.enabled", havingValue = "true", matchIfMissing = false)
 public class NoOpVectorStore implements VectorStore {
 
     private static final Logger log = LoggerFactory.getLogger(NoOpVectorStore.class);

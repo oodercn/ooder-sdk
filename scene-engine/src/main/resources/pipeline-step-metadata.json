@@ -1,0 +1,124 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "PipelineStep元数据配置 — 从PipelineStepAdapter硬编码switch-case抽取",
+    "extractedFrom": "PipelineStepAdapter.java:L590-L733",
+    "extractedDate": "2026-07-28"
+  },
+  "steps": {
+    "intent_classification": {
+      "groupId": "SG-UNDERSTAND",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["intent", "buildLevel", "sceneType"],
+      "requiredInputs": []
+    },
+    "entity_extraction": {
+      "groupId": "SG-UNDERSTAND",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["entities", "componentType", "fields"],
+      "requiredInputs": ["intent"]
+    },
+    "entity_resolution": {
+      "groupId": "SG-UNDERSTAND",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": ["moduleEnglishName", "fieldEnglishNames"],
+      "requiredInputs": ["entities"]
+    },
+    "system_design": {
+      "groupId": "SG-UNDERSTAND",
+      "failureStrategy": "FATAL",
+      "producedOutputs": ["systemDesignDoc", "systemType", "shouldDecompose"],
+      "requiredInputs": []
+    },
+    "entity_design": {
+      "groupId": "SG-UNDERSTAND",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "module_decomposition": {
+      "groupId": "SG-DESIGN",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["moduleSpecs"],
+      "requiredInputs": ["intent", "entities", "systemDesignDoc"]
+    },
+    "form_template_enhance": {
+      "groupId": "SG-DESIGN",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "config_generation": {
+      "groupId": "SG-GENERATE",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["genJson"],
+      "requiredInputs": ["intent", "entities", "moduleSpecs"]
+    },
+    "design_bridge": {
+      "groupId": "SG-GENERATE",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": ["designerResult"],
+      "requiredInputs": ["genJson"]
+    },
+    "design_stage_bridge": {
+      "groupId": "SG-GENERATE",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "skill_execution": {
+      "groupId": "SG-GENERATE",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "llm_fallback": {
+      "groupId": "SG-QUALITY",
+      "failureStrategy": "FATAL",
+      "producedOutputs": ["llmFallbackApplied"],
+      "requiredInputs": []
+    },
+    "cls_audit": {
+      "groupId": "SG-QUALITY",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": ["clsAuditResult"],
+      "requiredInputs": ["genJson"]
+    },
+    "cls_validation": {
+      "groupId": "SG-QUALITY",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["clsValidationResult"],
+      "requiredInputs": ["genJson", "clsAuditResult"]
+    },
+    "four_separation_enhanced": {
+      "groupId": "SG-QUALITY",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "designer_test_harness": {
+      "groupId": "SG-QUALITY",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    },
+    "project_integration": {
+      "groupId": "SG-INTEGRATE",
+      "failureStrategy": "FATAL",
+      "producedOutputs": ["integrationResult"],
+      "requiredInputs": ["genJson"]
+    },
+    "module_integration": {
+      "groupId": "SG-INTEGRATE",
+      "failureStrategy": "RECOVERABLE",
+      "producedOutputs": ["menus", "fkReferences", "m2mAssociations"],
+      "requiredInputs": ["integrationResult"]
+    },
+    "application_aggregation": {
+      "groupId": "SG-INTEGRATE",
+      "failureStrategy": "SKIPABLE",
+      "producedOutputs": [],
+      "requiredInputs": []
+    }
+  }
+}

@@ -97,4 +97,36 @@ public interface KnowledgeBaseApi {
      * @return 索引状态
      */
     IndexStatus getIndexStatus(String kbId);
+
+    // ══════════════════════════════════════════════════════════
+    // ★ 流程绑定API — 知识库与业务流程关联
+    // ══════════════════════════════════════════════════════════
+
+    /**
+     * ★ 将知识库绑定到流程定义
+     * @param kbId 知识库ID
+     * @param processDefId 流程定义ID
+     */
+    void bindToProcess(String kbId, String processDefId);
+
+    /**
+     * ★ 解除知识库与流程定义的绑定
+     * @param kbId 知识库ID
+     * @param processDefId 流程定义ID
+     */
+    void unbindFromProcess(String kbId, String processDefId);
+
+    /**
+     * ★ 获取知识库绑定的所有流程定义ID
+     * @param kbId 知识库ID
+     * @return 流程定义ID列表
+     */
+    List<String> getBoundProcesses(String kbId);
+
+    /**
+     * ★ 根据流程定义ID查找关联的知识库
+     * @param processDefId 流程定义ID
+     * @return 关联的知识库列表
+     */
+    List<KnowledgeBase> findByProcess(String processDefId);
 }

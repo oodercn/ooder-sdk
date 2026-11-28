@@ -1,14 +1,15 @@
 package net.ooder.scene.core.activation;
 
+import net.ooder.scene.core.activation.executor.EnhancedActivationStepExecutorAdapter;
 import net.ooder.scene.core.activation.model.ActivationProcess;
 import net.ooder.scene.core.menu.MenuGenerationEngine;
 import net.ooder.scene.core.menu.MenuItem;
 import net.ooder.scene.core.spi.ActivationStepExecutor;
-import net.ooder.scene.core.spi.ExtensionPointRegistry;
 import net.ooder.scene.core.template.ActivationStepConfig;
 import net.ooder.scene.core.template.RoleConfig;
 import net.ooder.scene.core.template.SceneTemplate;
 import net.ooder.scene.skill.install.SceneConfigLoader;
+import net.ooder.sdk.api.agent.EnhancedActivationStepExecutor;
 import net.ooder.skills.api.SkillPackage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,8 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import net.ooder.sdk.llm.tool.impl.ExtensionPointRegistry;
+import net.ooder.bpm.enums.ProcessStatus;
 
 /**
  * 场景激活服务实现
@@ -196,7 +199,25 @@ public class SceneActivationServiceImpl implements ActivationFlowEngine {
         if (extensionPointRegistry == null) {
             return null;
         }
-        return extensionPointRegistry.getExtensionByName(ActivationStepExecutor.class, stepType);
+
+        ActivationStepExecutor executor = extensionPointRegistry.getExtensionByName(ActivationStepExecutor.class, stepType);
+        if (executor != null) {
+            return executor;
+        }
+
+        EnhancedActivationStepExecutor enhancedExecutor = extensionPointRegistry.getExtensionByName(
+            EnhancedActivationStepExecutor.class, stepType);
+        if (enhancedExecutor != null) {
+            return new EnhancedActivationStepExecutorAdapter(enhancedExecutor);
+        }
+
+        for (EnhancedActivationStepExecutor candidate : extensionPointRegistry.getExtensions(EnhancedActivationStepExecutor.class)) {
+            if (stepType.equalsIgnoreCase(candidate.getStepType())) {
+                return new EnhancedActivationStepExecutorAdapter(candidate);
+            }
+        }
+
+        return null;
     }
 
     private void registerMenus(SceneTemplate template, ActivationRequest request) {
@@ -301,10 +322,10 @@ public class SceneActivationServiceImpl implements ActivationFlowEngine {
         return status;
     }
 
-    private ActivationPhase convertPhase(ActivationProcess.ProcessStatus processStatus) {
+    private ActivationPhase convertPhase(ProcessStatus processStatus) {
         switch (processStatus) {
             case CREATED: return ActivationPhase.INITIALIZING;
-            case EXECUTING: return ActivationPhase.ACTIVATING;
+            case RUNNING: return ActivationPhase.ACTIVATING;
             case COMPLETED: return ActivationPhase.COMPLETED;
             case FAILED: return ActivationPhase.FAILED;
             case CANCELLED: return ActivationPhase.FAILED;
@@ -330,7 +351,7 @@ public class SceneActivationServiceImpl implements ActivationFlowEngine {
             return false;
         }
         
-        if (process.getStatus() != ActivationProcess.ProcessStatus.EXECUTING) {
+        if (process.getStatus() != ProcessStatus.RUNNING) {
             log.warn("[pauseActivation] Cannot pause activation in status: {}", process.getStatus());
             return false;
         }
@@ -353,7 +374,7 @@ public class SceneActivationServiceImpl implements ActivationFlowEngine {
             return false;
         }
         
-        if (process.getStatus() != ActivationProcess.ProcessStatus.PAUSED) {
+        if (process.getStatus() != ProcessStatus.PAUSED) {
             log.warn("[resumeActivation] Cannot resume activation in status: {}", process.getStatus());
             return false;
         }

@@ -1,0 +1,562 @@
+﻿﻿﻿﻿{
+  "version": "2.0",
+  "description": "OODER NLP意图分发知识库配置 - 支持三模式(architect/business/chat)意图过滤（注: 三模式硬约束由 ChatScene.matchScore 屏蔽 + SceneGroupContextSwitcher._workMode 硬编码实现，此处不再冗余配置）",
+
+  "excludeFromLayoutUpgrade": ["ECharts", "FChart", "TreeGrid", "Grid", "NavTree", "NavTreeForm", "Gallery", "SVGPaper", "FormLayout"],
+  "buildLevelKeywords": {
+    "SIMPLE": ["图表", "chart", "echart", "统计", "可视化", "柱状图", "折线图", "饼图", "内容", "标题", "意见", "svg", "画布", "字典", "dic", "简单", "simple", "单表", "快速", "轻量"],
+    "FULL": ["树", "tree", "导航", "nav", "菜单", "组织架构", "目录", "多表", "关联", "聚合", "领域", "复杂", "full", "主从", "父子", "层级", "树形", "完整", "增删改查", "crud"],
+    "SYSTEM_NAV": ["管理系统", "管理平台", "后台系统", "后台管理", "crm", "erp", "oa", "mes", "wms", "hrm", "订单系统", "库存系统", "采购系统", "销售系统", "人事系统", "财务系统", "项目系统", "管理页面", "管理界面", "管理模块", "导航页面", "导航界面", "树形导航", "左侧导航"],
+    "DDD": ["角色", "role", "权限", "部门角色", "员工角色", "组织", "org", "多对多", "m2m", "角色管理", "角色分配", "权限管理", "ddd", "领域驱动", "聚合根", "权限系统", "角色系统", "组织架构管理"],
+    "ENTITY_ONLY": ["仅接口", "仅Entity", "只生成接口", "接口定义"],
+    "ENTITY_VIEW": ["接口+视图", "Entity+View", "轻量构建"],
+    "FULL_BUILD": ["完整构建", "全量生成", "含数据库", "含CRUD实现"],
+    "APP_AGGREGATION": ["应用聚合", "跨模块", "集成配置", "发布"]
+  },
+
+  "workModeStepMapping": {
+    "designer": {
+      "description": "Designer模式：仅到SPI层，编译后可独立运行",
+      "steps": [5, 10, 20, 22, 30, 35, 50],
+      "stepNames": ["system_design", "intent", "entity", "entity_resolution", "config_generation", "llm_fallback", "project_integration"],
+      "targetBuildLevel": "ENTITY_ONLY",
+      "channels": ["channel1_spi_only"]
+    },
+    "build": {
+      "description": "Build模式：全量构建，含Repository+API绑定+聚合根",
+      "steps": [5, 10, 20, 22, 25, 30, 35, 40, 45, 48, 50, 55, 60],
+      "stepNames": ["system_design", "intent", "entity", "entity_resolution", "module_decomposition", "config_generation", "llm_fallback", "design_bridge", "cls_audit", "cls_validation", "project_integration", "module_integration", "app_aggregation"],
+      "targetBuildLevel": "FULL_BUILD",
+      "channels": ["channel3_full_build", "channel4_repository_bridge"]
+    },
+    "work": {
+      "description": "Work模式：跨模块集成和发布，不走管线",
+      "steps": [],
+      "stepNames": [],
+      "targetBuildLevel": "APP_AGGREGATION",
+      "channels": ["channel5_app_aggregation"]
+    }
+  },
+
+  "currentPageKeywords": ["当前界面", "当前页面", "当前页", "本页面", "本页", "这个页面", "这个界面", "当前视图", "当前屏幕", "在当前", "在这个", "在本页", "在当前界面", "在当前页面"],
+
+  "injectActionPrefixes": ["添加", "加一个", "加个", "增加一个", "增加个", "增加", "插入", "插入一个", "放一个", "放个", "加", "添"],
+
+  "newModuleSignals": ["创建", "创建一个", "创建个", "新建", "新建一个", "做一个", "做个", "开发", "开发一个", "构建", "构建一个", "生成一个", "生成个", "程序", "系统", "平台", "页面", "管理", "应用"],
+
+  "bpmKeywords": ["审批节点", "审批活动", "LLM节点", "AI节点", "ai节点", "抄送节点", "抄送活动", "会签节点", "会签活动", "条件分支", "条件节点", "路由节点", "开始节点", "结束节点", "网关节点", "流程节点", "工作流节点", "bpm节点", "加一个审批", "加一个抄送", "增加一个审批", "添加一个审批", "加一个LLM", "增加一个LLM"],
+
+  "bpmProcessPatterns": ["申请流程", "审批流程", "报销流程", "采购流程", "入职流程", "离职流程", "出差流程", "请假流程", "工作流"],
+  "bpmBizActions": ["申请", "审批", "报销", "采购", "请假", "出差"],
+
+  "crudDetection": {
+    "formKeywords": ["表单", "编辑", "录入", "填写"],
+    "gridKeywords": ["列表", "表格", "清单", "明细"],
+    "managementKeywords": ["管理", "系统", "增删改查", "crud"],
+    "entityKeywords": ["实体", "信息管理", "增删改查", "crud", "数据管理"],
+    "navExclusionKeywords": ["导航", "菜单", "nav", "侧边栏", "树形导航", "树导航", "左树右内容", "左侧导航", "导航树", "部门树", "组织架构", "左侧树"]
+  },
+
+  "intentKeywords": {
+    "CREATE_FORM": {
+      "examples": ["创建表单", "新建表单", "表单", "form", "输入表单", "编辑表单", "录入表单", "填写表单", "登记表单", "请假单", "申请单", "审批单", "工单", "合同", "订单", "录入界面"],
+      "keywords": {"表单": 3, "form": 3, "输入": 2, "编辑": 2, "录入": 2, "填写": 2, "请假": 5, "申请": 5, "审批": 5, "单据": 4, "工单": 4, "合同": 4, "订单": 4, "部门": 1}
+    },
+    "CREATE_GRID": {
+      "examples": ["创建表格", "新建表格", "表格", "grid", "列表", "数据列表", "查询列表", "管理列表", "记录列表", "数据表格", "明细列表", "清单", "课程表", "日程表", "时间表", "排班表"],
+      "keywords": {"表格": 3, "grid": 3, "列表": 6, "数据": 2, "查询": 1, "记录": 4, "清单": 4, "明细": 3, "管理": 2, "课程表": 5, "日程表": 5, "时间表": 5, "排班表": 5, "考勤表": 5, "成绩表": 4, "通讯录": 4, "花名册": 4, "名册": 4, "账本": 4, "计划表": 4, "实体": 4, "信息": 2, "员工": 3, "学生": 3, "人员": 3, "商品": 3, "订单": 3, "项目": 2, "客户": 3, "资产": 3, "部门": 2}
+    },
+    "CREATE_TREE": {
+      "examples": ["创建树", "新建树", "树形", "tree", "层级结构", "目录树", "分类树"],
+      "keywords": {"树": 3, "tree": 3, "层级": 2, "目录": 2}
+    },
+    "CREATE_CHART": {
+      "examples": ["创建图表", "新建图表", "图表", "chart", "统计图", "分析图", "仪表盘", "dashboard", "柱状图", "折线图", "饼图", "散点图", "雷达图", "漏斗图", "面积图", "环形图"],
+      "keywords": {"图表": 3, "chart": 3, "统计图": 4, "分析图": 3, "柱状图": 5, "折线图": 5, "饼图": 5, "散点图": 5, "雷达图": 5, "漏斗图": 5, "面积图": 5, "环形图": 5, "仪表盘": 3, "dashboard": 3}
+    },
+    "CREATE_CHART_REPORT": {
+      "examples": ["统计后做报表", "统计后做一个报表", "数据统计报表", "做报表", "统计报表", "数据分析报表", "报表统计", "汇总报表", "数据汇总报表", "统计后做图表", "把数据统计后做报表", "销售统计报表", "业绩统计报表", "数据报表"],
+      "keywords": {"统计后做": 8, "统计报表": 7, "数据报表": 6, "汇总报表": 6, "分析报表": 6, "做报表": 5, "报表": 4, "统计后": 7}
+    },
+    "CREATE_GALLERY": {
+      "examples": ["创建画廊", "新建画廊", "画廊", "gallery", "卡片展示", "图片展示"],
+      "keywords": {"画廊": 3, "gallery": 3, "卡片": 2}
+    },
+    "CREATE_NAV": {
+      "examples": ["创建导航", "新建导航", "导航", "nav", "侧边栏", "树形导航", "左侧导航", "导航树", "左树右内容", "管理页面", "管理界面", "导航页面", "新建部门", "组织架构管理"],
+      "keywords": {"导航": 3, "nav": 3, "树形导航": 6, "左侧导航": 5, "管理页面": 5, "导航树": 5, "左树右内容": 6, "管理界面": 5, "导航页面": 4, "部门": 5, "组织架构": 6, "组织": 3}
+    },
+    "CREATE_TOOLBAR": {
+      "examples": ["创建工具栏", "新建工具栏", "工具栏", "toolbar", "操作栏", "添加工具栏", "增加工具栏", "功能栏", "动作栏"],
+      "keywords": {"工具栏": 6, "toolbar": 6, "操作栏": 5, "功能栏": 4, "动作栏": 4}
+    },
+    "CREATE_BUTTONVIEWS": {
+      "examples": ["创建按钮组", "新建按钮组", "按钮组", "buttonviews", "操作按钮组", "添加按钮组", "增加按钮组", "动作按钮组", "功能按钮组"],
+      "keywords": {"按钮组": 6, "buttonviews": 6, "操作按钮组": 5, "动作按钮组": 5, "功能按钮组": 4, "操作按钮": 4}
+    },
+    "CREATE_MENUBAR": {
+      "examples": ["创建菜单栏", "新建菜单栏", "菜单栏", "menubar", "菜单条", "添加菜单栏", "增加菜单栏", "顶部菜单", "导航菜单栏"],
+      "keywords": {"菜单栏": 6, "menubar": 6, "菜单条": 5, "顶部菜单": 4, "导航菜单栏": 4}
+    },
+    "CREATE_STATUSBUTTONS": {
+      "examples": ["创建状态栏", "新建状态栏", "状态栏", "statusbuttons", "状态按钮", "状态条", "添加状态栏", "底部状态栏"],
+      "keywords": {"状态栏": 6, "statusbuttons": 6, "状态按钮": 5, "状态条": 4, "底部状态栏": 4}
+    },
+    "CREATE_PAGEBAR": {
+      "examples": ["创建分页栏", "新建分页栏", "分页栏", "pagebar", "分页组件", "翻页栏", "添加分页", "分页导航"],
+      "keywords": {"分页栏": 6, "pagebar": 6, "分页组件": 5, "翻页栏": 4, "分页导航": 4}
+    },
+    "CREATE_LAYOUT": {
+      "examples": ["创建布局", "新建布局", "布局", "layout", "分栏", "分区", "面板"],
+      "keywords": {"布局": 3, "layout": 3, "分栏": 2}
+    },
+    "CREATE_SVGPAPER": {
+      "examples": ["创建流程图", "画流程图", "流程图", "架构图", "组织架构图", "思维导图", "脑图", "拓扑图", "网络图", "UML图", "ER图", "时间线", "甘特图", "svg画布", "矢量图", "diagram", "flowchart", "architecture", "orgchart", "mindmap", "topology", "绘图", "画图", "图形", "示意图", "结构图", "关系图"],
+      "keywords": {"流程图": 5, "架构图": 5, "组织架构图": 5, "思维导图": 5, "脑图": 5, "拓扑图": 5, "网络图": 4, "UML": 4, "ER图": 4, "时间线": 4, "甘特图": 4, "svg": 3, "画布": 3, "矢量图": 3, "diagram": 3, "flowchart": 3, "绘图": 3, "画图": 3, "图形": 2, "示意图": 3, "结构图": 3, "关系图": 3, "mindmap": 3, "orgchart": 3, "topology": 3, "architecture": 3}
+    },
+    "MODIFY_UI": {
+      "examples": ["修改组件", "调整布局", "优化界面", "更新字段", "增加字段", "删除字段"],
+      "keywords": {"修改": 2, "调整": 2, "优化": 2}
+    },
+    "CREATE_DEEP_LAYOUT": {
+      "examples": ["门户首页", "企业门户", "信息门户", "管理门户", "portal", "网站模板", "页面模板", "落地页", "landing page", "导航框架", "工作台", "控制台", "console", "复杂布局", "多栏布局", "响应式布局", "分区布局", "卡片布局", "瀑布流布局", "网格布局", "深度设计", "高级布局", "专业布局", "Hero Banner", "首页设计", "主页设计"],
+      "keywords": {"门户": 8, "portal": 8, "首页": 7, "主页": 7, "落地页": 7, "landing": 7, "网站模板": 6, "控制台": 6, "console": 6, "工作台": 6, "导航框架": 6, "复杂布局": 5, "多栏": 5, "响应式": 4, "深度设计": 5, "高级布局": 5, "Hero": 4, "Banner": 4, "卡片布局": 4, "瀑布流": 4, "网格布局": 4}
+    }
+  },
+
+  "componentTypeMapping": {
+    "intentTypeMap": {
+      "CREATE_FORM": "Form",
+      "CREATE_GRID": "TreeGrid",
+      "CREATE_TREE": "Tree",
+      "CREATE_CHART": "ECharts",
+      "CREATE_CHART_REPORT": "ECharts",
+      "CREATE_GALLERY": "Gallery",
+      "CREATE_NAV": "NavTree",
+      "CREATE_LAYOUT": "Layout",
+      "CREATE_DEEP_LAYOUT": "Layout",
+      "CREATE_SVGPAPER": "SVGPaper",
+      "CREATE_TOOLBAR": "ToolBar",
+      "CREATE_BUTTONVIEWS": "ButtonViews",
+      "CREATE_MENUBAR": "MenuBar",
+      "CREATE_STATUSBUTTONS": "StatusButtons",
+      "CREATE_PAGEBAR": "PageBar"
+    },
+    "keywordTypeMap": {
+      "表单": "Form", "表格": "TreeGrid", "列表": "TreeGrid", "树": "Tree",
+      "导航": "NavTree", "输入": "Input",
+      "标签导航": "NavTabs", "选项卡导航": "NavTabs", "Tab导航": "NavTabs", "标签页导航": "NavTabs",
+      "分组导航": "NavGroup", "角色管理": "NavGroup", "权限分配": "NavGroup", "标签切换": "NavGroup",
+      "绑定": "NavGroup", "多对多": "NavGroup",
+      "布局": "Layout", "标签页": "Tabs", "对话框": "Dialog",
+      "图表": "ECharts", "柱状图": "ECharts", "折线图": "ECharts", "饼图": "ECharts",
+      "散点图": "ECharts", "雷达图": "ECharts", "漏斗图": "ECharts", "面积图": "ECharts",
+      "仪表盘": "ECharts", "画廊": "Gallery", "图片": "Gallery",
+      "FChart": "FChart", "FusionChart": "FChart", "FusionCharts": "FChart", "fusion": "FChart",
+      "流程图": "SVGPaper", "架构图": "SVGPaper", "思维导图": "SVGPaper", "脑图": "SVGPaper",
+      "拓扑图": "SVGPaper", "UML": "SVGPaper", "ER图": "SVGPaper", "甘特图": "SVGPaper",
+      "画布": "SVGPaper", "报表": "ECharts", "统计": "ECharts",
+      "区块": "Block", "数据块": "Block", "编辑区": "Block", "数据容器": "Block",
+      "面板": "Panel", "信息面板": "Panel", "折叠面板": "Panel",
+      "容器": "Div", "分组区": "Div", "布局区": "Div",
+      "按钮组": "ButtonViews", "操作按钮": "ButtonViews", "buttonviews": "ButtonViews", "操作按钮组": "ButtonViews",
+      "菜单栏": "MenuBar", "menubar": "MenuBar", "菜单条": "MenuBar",
+      "状态按钮": "StatusButtons", "statusbuttons": "StatusButtons", "状态栏": "StatusButtons", "statusbar": "StatusButtons",
+      "分页栏": "PageBar", "pagebar": "PageBar", "分页组件": "PageBar", "翻页栏": "PageBar", "分页导航": "PageBar"
+    },
+    "configGeneratorTypeMap": {
+      "FormLayout": "Form", "Grid": "Grid", "List": "List", "Tree": "TreeView",
+      "TreeGrid": "TreeGrid", "ECharts": "ECharts", "FChart": "FChart", "NavTree": "NavTree",
+      "NavTabs": "NavTabs", "NavGroup": "NavGroup", "Tabs": "Tabs", "Group": "Group",
+      "Gallery": "Gallery", "SVGPaper": "SVGPaper", "Layout": "Layout", "ToolBar": "ToolBar",
+      "ButtonViews": "ButtonViews", "MenuBar": "MenuBar", "StatusButtons": "StatusButtons", "PageBar": "PageBar",
+      "Block": "ContainerLayout", "Panel": "ContainerLayout", "Div": "ContainerLayout"
+    }
+  },
+
+  "sceneDispatch": {
+    "CREATE_CRUD": {"sceneType": "CRUD_FORM_GRID", "needsForm": true, "needsGrid": true, "needsLayout": true},
+    "CREATE_CHART_REPORT": {"sceneType": "CHART_REPORT", "needsLayout": true, "needsDataBinding": true, "needsChart": true, "needsGrid": true},
+    "CREATE_CHART": {"sceneType": "CHART_ONLY", "needsChart": true, "needsDataBinding": true},
+    "CREATE_FORM": {"sceneType": "CRUD_FORM", "shouldDecompose": false},
+    "CREATE_GRID": {"sceneType": "CRUD_GRID", "shouldDecompose": false},
+    "CREATE_LAYOUT": {"sceneType": "LAYOUT"},
+    "CREATE_TOOLBAR": {"sceneType": "TOOLBAR", "needsToolBar": true},
+    "CREATE_BUTTONVIEWS": {"sceneType": "BUTTONVIEWS", "needsButtonViews": true},
+    "CREATE_MENUBAR": {"sceneType": "MENUBAR", "needsMenuBar": true},
+    "CREATE_STATUSBUTTONS": {"sceneType": "STATUSBUTTONS", "needsStatusButtons": true},
+    "CREATE_PAGEBAR": {"sceneType": "PAGEBAR", "needsPageBar": true},
+    "CREATE_SVGPAPER": {"sceneType": "SVGPAPER"},
+    "CREATE_DEEP_LAYOUT": {"sceneType": "DEEP_LAYOUT", "needsLayout": true, "needsDeepDesign": true, "needsFourSeparationAudit": true, "targetScene": "deep-design", "layoutIntensifyLevel": "strict"},
+    "CREATE_NAV_SYSTEM": {"sceneType": "NAV_SYSTEM", "needsLayout": true, "needsNav": true, "shouldDecompose": true, "systemType": "NAV_BASED"},
+    "FULL_CRUD_SYSTEM": {"sceneType": "FULL_CRUD", "needsForm": true, "needsGrid": true, "needsLayout": true, "shouldDecompose": true, "systemType": "CRUD_BASED", "forceBuildLevel": "FULL"}
+  },
+
+  "viewTypeMappings": {
+    "fullOnlyViewTypes": ["NAVTREECONFIG", "NAVTREE", "NAVFOLDINGTREE", "NAVGALLERY", "NAVBUTTONVIEWS", "NAVTABS", "NAVFOLDINGTABS", "NAVMENUBAR", "NAVGROUP", "NAVSTACKS", "TREE", "FRAME"],
+    "simpleViewTypes": ["ECHARTS", "FCHARTS", "CONTENTBLOCK", "TITLEBLOCK", "OPINIONBLOCK", "SVG", "DIC"],
+    "viewTypeInference": {
+      "导航树": "NAVTREE", "navtree": "NAVTREE", "nav_tree": "NAVTREE", "树形": "NAVTREE", "tree": "NAVTREE",
+      "表单": "FORM", "form": "FORM",
+      "表格": "GRID", "grid": "GRID", "列表": "GRID"
+    }
+  },
+
+  "componentInjectionMapping": {
+    "分页": "PageBar", "翻页": "PageBar", "pagebar": "PageBar",
+    "搜索框": "Form", "搜索栏": "Form", "查询框": "Form", "searchform": "Form", "search": "Form",
+    "工具栏": "ToolBar", "操作栏": "ToolBar", "toolbar": "ToolBar",
+    "状态栏": "StatusButtons", "statusbar": "StatusButtons",
+    "按钮组": "ButtonViews", "操作按钮": "ButtonViews", "buttonviews": "ButtonViews",
+    "菜单栏": "MenuBar", "menubar": "MenuBar", "菜单条": "MenuBar",
+    "状态按钮": "StatusButtons", "statusbuttons": "StatusButtons",
+    "日期": "ComboInput", "datepicker": "ComboInput", "date": "ComboInput",
+    "下拉": "ComboInput", "comboinput": "ComboInput", "combo": "ComboInput", "选择框": "ComboInput",
+    "文件上传": "FileUpload", "上传": "FileUpload", "fileupload": "FileUpload", "upload": "FileUpload"
+  },
+
+  "textPatterns": {
+    "verbPrefixes": ["帮我", "帮忙", "给我", "撰写", "创建", "生成", "制作", "设计", "构建", "添加", "写", "做", "画", "弄", "搞"],
+    "quantifierPrefixes": ["一个", "一份", "一套", "一张", "一些"],
+    "politePrefixes": ["请"],
+    "systemSuffixes": ["系统", "平台", "模块", "应用", "方案"],
+    "conjunctions": ["包含", "包括", "以及", "加上", "配套", "还有", "有"],
+    "shortConjunctions": ["和", "与", "及"],
+    "llmTriggerKeywords": ["深入", "严格", "详细", "精确", "仔细", "认真", "专业", "重新分析", "重新理解", "重新识别", "再分析", "再理解", "不对", "错了", "不是", "不对的", "不正确", "更详细", "更精确", "更严格", "更深入", "语义", "理解", "分析", "推理", "判断"],
+    "llmIntensifyKeywords": ["深入", "严格", "详细", "精确", "仔细", "专业", "更详细", "更精确", "更严格", "更深入"]
+  },
+
+  "ambiguousLevelDetection": {
+    "strongActions": ["构建", "开发", "搭建", "建设", "实现", "设计"],
+    "strongTargets": ["程序", "系统", "平台", "方案", "工程", "应用"],
+    "crudSignals": ["crud", "增删改查"],
+    "inclusionKeywords": ["包括", "包含", "带"]
+  },
+
+  "componentHints": ["分页栏", "搜索框", "搜索栏", "工具栏", "操作栏", "状态栏", "表单", "列表", "表格", "图表", "树", "导航", "菜单", "pagebar", "searchform", "toolbar", "statusbar", "form", "grid", "tree", "chart", "nav", "date", "combo", "upload"],
+
+  "fourSeparationActions": ["设置", "关联", "触发", "绑定", "设为"],
+
+  "mutationActions": ["添加", "增加", "修改", "调整", "优化", "补", "设置", "关联", "触发", "绑定", "换", "改", "加个", "加一个", "生成"],
+  "additionActions": ["添加", "增加", "加个", "加一", "新增", "插入"],
+  "scopedPrepositions": ["为", "给", "在", "对", "帮"],
+  "layoutOptimizationActions": ["优化", "增强", "改善", "重排"],
+  "layoutOptimizationTargets": ["布局", "表单布局", "排版"],
+  "formSignals": ["单", "表", "申请", "录入", "填报", "工单", "审批"],
+
+  "fallbackIntentKeywords": {
+    "description": "inferFallbackIntent降级匹配关键词 — 按优先级排序，命中即返回",
+    "rules": [
+      {"keywords": ["申请单", "工单", "审批单", "登记表", "填报单"], "intent": "CREATE_FORM", "priority": 1, "description": "单据类→表单"},
+      {"keywords": ["部门", "组织", "架构", "机构"], "intent": "CREATE_NAV", "priority": 2, "description": "组织架构→导航"},
+      {"keywords": ["表单", "录入", "填写", "编辑"], "intent": "CREATE_FORM", "priority": 3, "description": "表单关键词"},
+      {"keywords": ["列表", "表格", "清单", "明细"], "intent": "CREATE_GRID", "priority": 4, "description": "列表关键词"},
+      {"keywords": ["新建", "创建", "添加"], "intent": "CREATE_GRID", "priority": 5, "description": "新建默认CRUD"},
+      {"keywords": ["树", "导航"], "intent": "CREATE_NAV", "priority": 6, "description": "树/导航"},
+      {"keywords": ["仪表板", "仪表盘", "门户", "首页", "布局", "分栏", "分区", "portal", "layout"], "intent": "CREATE_LAYOUT", "priority": 7, "description": "布局/门户"},
+      {"keywords": ["图表", "统计", "分析", "dashboard"], "intent": "CREATE_CHART", "priority": 8, "description": "图表"}
+    ]
+  },
+
+  "systemLevelSignals": ["增删改查", "crud", "完整系统", "管理系统", "管理平台", "erp", "crm", "后台管理"],
+
+  "questionComplaintPatterns": {
+    "description": "疑问/投诉/否定句式检测 — 非指令性输入应走LLM分析而非本地降级",
+    "questionWords": ["为什么", "怎么没", "怎么没有", "为啥", "为啥没", "难道", "是不是", "怎会", "怎么会"],
+    "negationActionPatterns": ["没有在", "没有加", "没有添加", "没加上", "不见了", "消失了"],
+    "contrastPatterns": ["而不是", "却", "反而"],
+    "checkKeywords": ["检查", "排查"]
+  },
+
+  "ragConfig": {
+    "intentKbId": "nlp-intent-kb",
+    "confidenceThreshold": 0.75,
+    "queryTimeoutSeconds": 3,
+    "topK": 3
+  },
+
+  "sceneRouting": {
+    "canHandle": {
+      "uiTargets": ["组件", "表单", "表格", "树", "图表", "页面", "布局", "导航", "模块", "界面", "视图", "面板", "美化", "修改", "调整", "柱状图", "折线图", "饼图", "面积图", "散点图", "雷达图", "漏斗图", "仪表盘", "画图", "可视化", "统计图", "事件", "绑定", "联动", "回调", "动作", "保存后", "双击", "点击跳转", "请假单", "申请单", "审批单", "报表", "单据", "登记表", "工单", "订单"],
+      "actionKeywords": ["生成", "创建", "构建", "做一个", "帮我做", "设计", "美化", "修改", "调整", "查看", "分析", "配置", "设置", "绑定", "撰写", "写一个", "帮我写"]
+    },
+    "matchScore": {
+      "negativeKeywords": ["节点", "路由", "bpm", "技能", "skill", "插件", "安装", "发布", "你是谁", "你好", "谢谢", "什么是", "为什么", "怎么用", "介绍一下", "调试", "debug", "排错", "报错", "异常", "四分离", "可见性审计", "事件行为匹配", "三维度", "三维检测", "检测评分", "完整性检测", "观察", "observe", "组件状态", "页面状态"],
+      "negativePatterns": ["申请流程", "审批流程", "报销流程", "采购流程", "入职流程", "离职流程", "出差流程", "请假流程", "工作流"],
+      "uiContextKeywords": ["组件", "表单", "表格", "树", "图表", "页面", "布局", "导航", "模块", "界面", "视图", "面板", "柱状图", "折线图", "饼图", "面积图", "散点图", "雷达图", "漏斗图", "仪表盘", "画图", "可视化", "统计图", "请假单", "申请单", "审批单", "报表", "单据", "登记表", "工单", "订单", "合同", "凭证"],
+      "actionKeywords": ["生成", "创建", "构建", "做一个", "帮我做", "帮我生成", "新建", "添加", "美化", "修改", "调整", "画", "绘制", "展示", "撰写", "写一个", "帮我写"],
+      "mediumKeywords": ["设计", "列表", "配置", "属性", "查看", "分析"],
+      "negativeScore": -5.0,
+      "uiContextScore": 3.0,
+      "actionWithUiScore": 3.0,
+      "actionWithoutUiScore": 1.0,
+      "mediumScore": 1.5,
+      "lockedSceneScore": 10.0,
+      "exclusionRules": [
+        {"keyword": "流程", "exclusions": ["流程图"], "score": -5.0},
+        {"keyword": "模板", "exclusions": ["模板表单", "模板页面"], "score": -5.0}
+      ],
+      "combinationPatterns": [
+        {"anyOf": ["申请", "审批"], "allOf": ["流程"], "exclusions": ["流程图"], "score": -3.0}
+      ]
+    },
+    "isBuildCommand": {
+      "pageMutationActions": ["添加", "增加", "插入", "设置", "绑定", "关联", "触发"],
+      "pageMutationTargets": ["分页", "pagebar", "翻页", "搜索框", "搜索栏", "工具栏", "操作栏", "toolbar", "状态栏", "statusbar", "列", "字段", "按钮", "输入框"],
+      "scopedMutationPattern": ".*[为给在对].*(添加|增加|插入|设置|绑定|关联|触发).*",
+      "styleActions": ["美化", "调整", "优化", "重新布局", "重新对", "重新做"],
+      "styleUiTargets": ["按钮", "表单", "表格", "列表", "布局", "界面", "输入框", "工具栏", "分页栏", "搜索框", "状态栏"],
+      "currentComponentStyleTriggers": ["当前组件", "选中组件", "当前选中的", "这个组件"],
+      "conversationPatterns": ["你是谁", "你好", "谢谢", "什么是", "为什么", "怎么用", "如何使用", "介绍一下", "解释", "帮我看看", "分析", "调试", "优化", "检查", "修复", "美化", "修改", "调整", "查看", "列出"],
+      "buildActions": ["生成", "创建", "构建", "做一个", "帮我做", "帮我生成", "新建", "添加", "增加", "加一个", "加个", "插入", "撰写", "写一个", "帮我写", "做", "create", "add", "build", "make", "new", "insert"],
+      "buildUiTargets": ["表单", "表格", "列表", "树", "图表", "柱状图", "饼图", "折线图", "面积图", "雷达图", "散点图", "漏斗图", "仪表盘", "仪表板", "K线图", "echart", "echarts", "chart", "数据看板", "数据可视化", "导航", "组件", "页面", "布局", "管理系统", "模块", "界面", "视图", "面板", "按钮", "按钮组", "工具栏", "菜单栏", "状态栏", "分页栏", "区块", "容器", "画廊", "列", "流程图", "架构图", "组织架构图", "思维导图", "脑图", "拓扑图", "网络图", "uml", "er图", "时间线", "甘特图", "svg", "画布", "矢量图", "diagram", "flowchart", "mindmap", "orgchart", "绘图", "画图", "示意图", "结构图", "关系图", "请假单", "申请单", "审批单", "报表", "单据", "登记表", "工单", "订单", "合同", "凭证", "课程表", "日程表", "时间表", "排班表", "考勤表", "成绩表", "通讯录", "日历", "计划表", "花名册", "档案", "名册", "账本"]
+    }
+  },
+
+  "intentHint": {
+    "actionWords": ["生成", "创建", "构建", "做一个", "帮我做", "帮我生成", "新建", "添加", "写一个", "帮我写"],
+    "uiTargets": ["表单", "表格", "列表", "树", "图表", "导航", "组件", "页面", "布局", "管理系统", "模块", "界面", "视图", "面板", "流程图", "架构图", "组织架构图", "思维导图", "请假单", "申请单", "审批单", "报表", "单据", "登记表", "工单", "订单", "合同", "凭证"],
+    "debugWords": ["调试", "修复", "bug", "错误", "异常", "报错"],
+    "analyzeWords": ["分析", "检查", "审查", "优化", "评估"],
+    "explainWords": ["解释", "说明", "什么是", "如何", "怎么"],
+    "intentLabels": {
+      "build": "构建意图",
+      "debug": "调试意图",
+      "analyze": "分析意图",
+      "explain": "解释意图",
+      "default": "通用对话"
+    }
+  },
+
+  "intentResolution": {
+    "ambiguousConfidenceThreshold": 0.5,
+    "llmResolutionTimeoutSeconds": 30,
+    "frontendStatusEvents": {
+      "resolving": "intent_resolving",
+      "llmCompensating": "intent_llm_compensating",
+      "knowledgeAugmenting": "intent_knowledge_augmenting",
+      "resolved": "intent_resolved",
+      "fallback": "intent_fallback"
+    },
+    "llmResolutionPrompt": "你是 OODER 平台的意图判定专家。\n基于以下上下文信息，判定用户的最可能意图。\n\n输出格式（严格遵循）：\nINTENT: <意图ID，如CREATE_FORM/CREATE_GRID/CREATE_CHART等>\nCOMPONENT_TYPE: <组件类型，如Form/TreeGrid/ECharts等>\nBUILD_LEVEL: <构建级别，SIMPLE/STANDARD/FULL/DDD>\nCONFIDENCE: <置信度0-1>\nREASONING: <推理依据>\n\n可选意图ID（designer模式）：CREATE_FORM, CREATE_GRID, CREATE_TREE, CREATE_CHART, CREATE_CHART_REPORT, CREATE_GALLERY, CREATE_NAV, CREATE_TOOLBAR, CREATE_LAYOUT, CREATE_SVGPAPER, CREATE_DEEP_LAYOUT, MODIFY_UI, INJECT_COMPONENT\n可选意图ID（build模式额外支持）：CREATE_NAV_SYSTEM, FULL_CRUD_SYSTEM, CREATE_CRUD\n可选组件类型：Form, TreeGrid, Tree, ECharts, Gallery, NavTree, NavGroup, NavTabs, NavFoldingTabs, Layout, SVGPaper, ToolBar, StatusBar, PageBar",
+    "knowledgeAugmentationTopK": 5,
+    "knowledgeAugmentationMinScore": 0.3
+  },
+
+  "firstRoundGuard": {
+    "enabled": true,
+    "skipIntentDispatchOnNonFirstRound": true,
+    "contextContinuationActions": ["添加", "增加", "修改", "调整", "优化", "补", "加个", "加一个", "换", "改", "设置", "关联", "触发", "绑定", "删除", "移除", "隐藏", "显示"],
+    "maxTurnCountForIntentDispatch": 0
+  },
+
+  "designReasoning": {
+    "componentDescriptions": {
+      "TreeGrid": "结构化列表，支持排序、分页、行编辑、工具栏",
+      "Grid": "表格数据展示，支持列配置、排序、筛选",
+      "Form": "数据录入和编辑，支持校验、布局、联动",
+      "Tree": "层级结构数据展示，支持节点展开/折叠/操作",
+      "Panel": "信息展示和布局面板，带标题栏/折叠/按钮，支持DivBean布局管理，PANELCONFIG模块视图",
+      "Block": "数据区块容器，支持CRUD操作(URL绑定: dataUrl/saveUrl/reSetUrl/searchUrl)、自动布局(col/defaultRowHeight/defaultColWidth/stretchH/stretchHeight)、侧边栏(sideBarType)、事件/菜单/工具栏",
+      "Div": "轻量布局容器，纯子组件排列，无URL绑定，适用于简单分组和布局嵌套",
+      "ECharts": "数据可视化图表，支持多种图表类型",
+      "NavTree": "导航树，支持节点点击导航",
+      "SVGPaper": "SVG画布，支持流程图/架构图等",
+      "Gallery": "画廊/卡片展示",
+      "FChart": "FusionCharts统计图组件，支持多种图表类型(JSON/XML数据源)",
+      "ToolBar": "工具栏组件，含按钮组/分隔符，支持命令分发和图标对齐",
+      "StatusButtons": "状态按钮组件，显示页面/操作状态信息",
+      "PageBar": "分页栏组件，支持页码导航和每页条数切换",
+      "ButtonViews": "按钮组组件，含多个操作按钮，支持增删改查操作",
+      "MenuBar": "菜单栏组件，含菜单项和子菜单，支持路由导航"
+    },
+    "fourSeparationPlans": {
+      "TreeGrid": ["视图层: 列表视图（含列头、数据行、行选择）", "工具层: 工具栏（新增/编辑/删除/刷新按钮）", "分页层: 分页栏（页码导航、每页条数切换）", "数据层: 数据加载API + 增删改查接口"],
+      "Grid": ["视图层: 列表视图（含列头、数据行、行选择）", "工具层: 工具栏（新增/编辑/删除/刷新按钮）", "分页层: 分页栏（页码导航、每页条数切换）", "数据层: 数据加载API + 增删改查接口"],
+      "Form": ["视图层: 表单视图（字段布局、分组面板）", "校验层: 字段校验规则（必填/格式/范围）", "操作层: 保存/提交/重置按钮 + 事件回调", "数据层: 保存API + 数据回填接口"],
+      "Tree": ["视图层: 树视图（节点展开/折叠/图标）", "操作层: 节点增删改 + 拖拽排序", "数据层: 节点加载API + 节点操作回调"],
+      "Block": ["视图层: BlockUIComponent容器+字段组件网格布局(col/defaultRowHeight/defaultColWidth/stretchH/stretchHeight/lineSpacing/autoLayout)", "操作层: SAVE/RELOAD/RESET/SEARCH API事件绑定(autoSave)", "样式层: borderType(none/flat/inset/outset/groove/ridge)/background/overflow/showEffects/hideEffects/sideBar*", "数据层: dataUrl/saveUrl/reSetUrl/searchUrl CRUD绑定"],
+      "Panel": ["视图层: PanelUIComponent容器+DivBean布局+字段组件", "操作层: SAVE/RELOAD API事件绑定(autoSave/autoSaveDelay)", "样式层: borderType(none/flat/inset/outset)/标题栏按钮(toggle/closeBtn/refreshBtn/popBtn)/noFrame/hAlign", "数据层: dataUrl/saveUrl CRUD绑定"],
+      "Div": ["视图层: DivUIComponent容器+子组件排列(dock/overflow)", "样式层: DivProperties基础布局(width/height/overflow)", "交互层: 子组件事件冒泡"],
+      "ECharts": ["视图层: 图表视图（含标题、图例、数据系列、tooltip）", "数据层: 数据加载API + 数据源绑定(chartOption)", "交互层: 点击→数据钻取, 悬停→提示, 图例点击→显隐, 切换图表类型", "样式层: 主题(chartTheme)/配色/动画/渲染器"],
+      "FChart": ["视图层: FusionCharts视图（含标题、图例、数据系列）", "数据层: JSON/XML数据源绑定(JSONData/XMLUrl/JSONUrl)", "交互层: 点击→数据点事件, 数据加载完成回调", "样式层: 图表类型(chartType)/CDN/渲染器"],
+      "Gallery": ["视图层: 画廊视图（含卡片布局、图片展示、列数配置）", "数据层: 画廊数据API + 图片URL绑定(galleryData)", "交互层: 卡片点击→详情, 卡片选择→批量操作, 拖拽排序", "样式层: 列数(columns)/间距(cardGap)/边框/图标颜色"],
+      "NavTree": ["视图层: 导航树视图（含节点展开/折叠/图标/层级）", "操作层: 节点点击导航 + 右键菜单 + 拖拽排序", "数据层: 节点加载API + 节点操作回调"],
+      "SVGPaper": ["视图层: SVG画布视图（含节点/连线/图形元素）", "数据层: 图形数据模型 + 序列化/反序列化", "交互层: 节点拖拽/连线绘制/缩放平移/选择多选", "样式层: 主题(theme)/连线样式(connectorStyle)/节点样式"],
+      "ToolBar": ["视图层: 工具栏视图（含按钮组/分隔符/图标）", "操作层: 按钮点击事件→命令分发(onClick/onMenuBtnClick)", "数据层: 按钮状态管理 + items配置", "样式层: 图标大小(iconFontSize)/对齐(hAlign/vAlign)/颜色"],
+      "StatusButtons": ["视图层: 状态栏视图（含状态文本/图标/按钮）", "数据层: 状态数据绑定 + 状态值管理", "交互层: 状态变更事件(onChange) + 按钮点击(onClick)", "样式层: 高度/对齐/边框"],
+      "PageBar": ["视图层: 分页栏视图（含页码/每页条数切换/总条数）", "数据层: 分页参数管理(pageSize/pageIndex) + 总数查询", "交互层: 翻页→刷新数据, 页码点击, 每页条数切换", "样式层: 布局/对齐"],
+      "ButtonViews": ["视图层: 按钮组视图（含多个操作按钮/布局配置）", "操作层: 按钮点击→动作执行(ADD/EDIT/DELETE/SUBMIT/APPROVE/REJECT)", "数据层: 按钮状态管理 + buttonItems配置", "样式层: 布局/对齐/图标"],
+      "MenuBar": ["视图层: 菜单栏视图（含菜单项/子菜单/分隔符）", "操作层: 菜单点击→路由导航 + 命令分发", "数据层: 菜单数据加载 + items配置", "样式层: 主题/布局/图标"],
+      "_default": ["视图层: 主视图组件", "数据层: 数据源绑定", "交互层: 事件处理", "样式层: 主题与布局"]
+    },
+    "interactionEvents": {
+      "TreeGrid": "行点击→详情/编辑, 行选择→批量操作, 列排序, 列筛选",
+      "Grid": "行点击→详情/编辑, 行选择→批量操作, 列排序, 列筛选",
+      "Form": "字段联动, 保存前校验, 保存成功回调",
+      "Tree": "节点点击→加载子节点, 节点右键→操作菜单",
+      "Block": "自动保存(autoSave), 数据加载→字段回填, 保存→提交修改, 搜索→列表联动",
+      "Panel": "折叠/展开切换(toggle), 标题栏按钮操作, 自动保存(autoSave)",
+      "Div": "子组件事件冒泡",
+      "ECharts": "点击→数据钻取, 悬停→tooltip, 图例点击→显隐系列, SWITCHTYPE切换图表类型, RESIZE响应式调整",
+      "FChart": "点击→数据点事件(onDataClick), FusionCharts事件回调(onFusionChartsEvent), 注释点击(onAnnotationClick)",
+      "Gallery": "卡片点击→详情/编辑, 卡片选择→批量操作, 拖拽排序(dragSortable), 标签点击(onLabelClick), 命令(onCmd)",
+      "NavTree": "节点点击→加载子节点/导航, 节点右键→操作菜单, 拖拽排序, 折叠/展开(onFold/onExpand)",
+      "SVGPaper": "节点拖拽, 连线绘制, 缩放/平移, 选择/多选, 双击编辑",
+      "ToolBar": "按钮点击→命令分发(onClick), 菜单按钮点击(onMenuBtnClick), 渲染/布局事件",
+      "StatusButtons": "状态变更→更新显示(onChange), 按钮点击(onClick), 命令(onCmd)",
+      "PageBar": "页码点击→翻页, 每页条数切换→刷新, 翻页回调(onPageChange)",
+      "ButtonViews": "按钮点击→动作执行(ADD/EDIT/DELETE/SUBMIT/APPROVE/REJECT), 视图切换(SWITCHVIEW)",
+      "MenuBar": "菜单点击→路由导航, 子菜单展开/折叠, 命令分发(onCmd)",
+      "_default": "标准交互事件"
+    },
+    "semanticFieldInference": {
+      "列表": "编号、名称、状态、创建时间（将根据语义进一步推断）",
+      "表格": "编号、名称、状态、创建时间（将根据语义进一步推断）",
+      "表单": "名称、描述、状态（将根据语义进一步推断）",
+      "分页": "分页配置: 默认每页20条，支持切换10/20/50条"
+    },
+    "blockLayoutDirectives": {
+      "description": "Block容器自动布局参数，LLM必须在返回的llmMeta.containerConfig中包含这些字段，并在fieldLayouts中为需要特殊定位的字段指定布局信息",
+      "containerConfig": {
+        "col": "表单列数(1-4)，决定每行显示多少字段。col=1单列，col=2双列，col=3三列",
+        "defaultRowHeight": "默认行高(px)，标准35，大字段(富文本/长描述)可设50-80",
+        "defaultColWidth": "默认输入列宽(px)，标准150，宽字段(地址/长文本)可设200-300",
+        "defaultLabelWidth": "默认标签列宽(px)，标准80-120",
+        "stretchH": "水平拉伸: all=所有列平均分配宽度(推荐)，last=最后一列占满，none=固定列宽",
+        "stretchHeight": "垂直拉伸: all=所有行平均分配高度，last=最后一行占满，none=固定行高",
+        "lineSpacing": "行间距(px)，标准10，紧凑布局可设5",
+        "autoLayout": "是否自动布局(true/false)，true时按col流式排列，false时按target精确定位",
+        "borderType": "边框类型: none/flat/inset(默认)/outset/groove/ridge",
+        "background": "背景色(如 #ffffff)",
+        "overflow": "溢出处理: auto/hidden/scroll"
+      },
+      "fieldLayouts": {
+        "_description": "每个字段的布局覆盖，key为字段名，value为布局属性Map",
+        "manualHeight": "该字段行高覆盖(px)，如 '将备注字段高度加大' → manualHeight:80",
+        "manualWidth": "该字段列宽覆盖(px)，如 '地址字段宽一点' → manualWidth:250",
+        "colSpan": "跨列数(1=占1个字段位)，-1=跨满整行，2=占2个字段位",
+        "rowSpan": "跨行数，仅autoLayout=false时有效",
+        "position": "精确位置(仅autoLayout=false)，如'B3'=第2列第3行"
+      },
+      "nlpExamples": [
+        "将备注字段高度加大 → fieldLayouts: {备注: {manualHeight: 80}}",
+        "地址字段宽一点 → fieldLayouts: {地址: {manualWidth: 250}}",
+        "描述字段跨满整行 → fieldLayouts: {描述: {colSpan: -1}}",
+        "双列布局，紧凑间距 → containerConfig: {col: 2, lineSpacing: 5}",
+        "备注字段高度加大，描述字段跨满整行 → fieldLayouts: {备注: {manualHeight: 80}, 描述: {colSpan: -1}}"
+      ]
+    }
+  },
+
+  "fieldSemantic": {
+    "fieldTypeMap": {
+      "日期": "COMBOINPUT", "时间": "COMBOINPUT", "date": "COMBOINPUT", "time": "COMBOINPUT",
+      "状态": "COMBOINPUT", "类型": "COMBOINPUT", "部门": "COMBOINPUT", "分类": "COMBOINPUT",
+      "类别": "COMBOINPUT", "性别": "COMBOINPUT", "优先级": "COMBOINPUT",
+      "数量": "COMBOINPUT", "金额": "COMBOINPUT", "天数": "COMBOINPUT", "分数": "COMBOINPUT", "成绩": "COMBOINPUT",
+      "工时": "COMBOINPUT", "年龄": "COMBOINPUT", "价格": "COMBOINPUT", "工资": "COMBOINPUT",
+      "描述": "RICHEDITOR", "原因": "RICHEDITOR", "备注": "RICHEDITOR", "内容": "RICHEDITOR",
+      "说明": "RICHEDITOR", "地址": "RICHEDITOR",
+      "邮箱": "COMBOINPUT", "邮件": "COMBOINPUT", "email": "COMBOINPUT",
+      "手机": "COMBOINPUT", "电话": "COMBOINPUT", "phone": "COMBOINPUT",
+      "是否": "CHECKBOX", "开关": "CHECKBOX",
+      "姓名": "INPUT", "名称": "INPUT", "编号": "INPUT"
+    },
+    "comboInputTypeMap": {
+      "日期": "date", "时间": "time", "date": "date", "time": "time",
+      "状态": "combobox", "类型": "combobox", "部门": "combobox", "分类": "combobox",
+      "类别": "combobox", "性别": "combobox", "优先级": "combobox",
+      "数量": "number", "金额": "currency", "天数": "number", "分数": "number", "成绩": "number",
+      "工时": "number", "年龄": "number", "价格": "currency", "工资": "currency",
+      "邮箱": "text", "邮件": "text", "email": "text",
+      "手机": "text", "电话": "text", "phone": "text"
+    },
+    "columnWidthMap": {
+      "ID": "80px", "编号": "80px",
+      "状态": "80px", "类型": "80px",
+      "日期": "120px", "时间": "120px",
+      "金额": "100px", "价格": "100px", "工资": "100px",
+      "描述": "300px", "备注": "300px", "地址": "300px", "原因": "300px", "说明": "300px", "内容": "300px"
+    },
+    "fieldKeywordTypeMap": {
+      "date": "date", "time": "time", "datetime": "datetime",
+      "number": "number", "count": "number", "price": "currency",
+      "remark": "text", "desc": "text", "description": "text",
+      "status": "combobox", "type": "combobox",
+      "image": "text", "photo": "text",
+      "email": "text", "phone": "text", "mobile": "text"
+    },
+    "defaultFieldType": "INPUT",
+    "defaultColumnWidth": "200px"
+  },
+
+  "fallbackConfig": {
+    "styles": {
+      "Grid": {"headerHeight": "40", "rowHeight": "36"},
+      "TreeGrid": {"headerHeight": "40", "rowHeight": "36"},
+      "FormLayout": {"col": 2, "labelWidth": 80},
+      "NavContainer": {"rootVisible": false, "expandLevel": 2}
+    },
+    "events": {
+      "NavContainer": {"_type": "module", "onSelect": "handleNavSelect", "onSearch": "handleNavSearch"},
+      "Grid": {"onRowClick": "handleRowClick", "onRowDoubleClick": "handleRowDoubleClick"},
+      "FormLayout": {"_type": "module", "beforeSave": "validateForm", "afterSave": "handleSaveSuccess"}
+    },
+    "behaviors": {
+      "Grid": {
+        "crudOperations": ["QUERY", "CREATE", "UPDATE", "DELETE", "EXPORT"],
+        "apiCallers": [
+          {"name": "list", "url": "${apiBase}/list", "method": "GET"},
+          {"name": "save", "url": "${apiBase}/save", "method": "POST"},
+          {"name": "delete", "url": "${apiBase}/delete", "method": "DELETE"}
+        ]
+      },
+      "TreeGrid": {
+        "crudOperations": ["QUERY", "CREATE", "UPDATE", "DELETE", "EXPORT"],
+        "apiCallers": [
+          {"name": "list", "url": "${apiBase}/list", "method": "GET"},
+          {"name": "save", "url": "${apiBase}/save", "method": "POST"},
+          {"name": "delete", "url": "${apiBase}/delete", "method": "DELETE"}
+        ]
+      },
+      "FormLayout": {
+        "crudOperations": ["CREATE", "UPDATE"],
+        "apiCallers": [
+          {"name": "load", "url": "${apiBase}/{id}", "method": "GET"},
+          {"name": "save", "url": "${apiBase}/save", "method": "POST"}
+        ]
+      },
+      "NavContainer": {
+        "apiCallers": [
+          {"name": "treeData", "url": "${apiBase}/tree", "method": "GET"}
+        ]
+      }
+    }
+  },
+
+  "validation": {
+    "validFieldTypes": ["String", "Double", "Integer", "Long", "Date", "LocalDate", "BigDecimal", "Boolean"],
+    "validComponentTypes": ["INPUT", "COMBOINPUT", "RICHEDITOR", "CHECKBOX", "FILEUPLOAD"],
+    "preBuildValidation": {
+      "actionRequiredTypes": ["FormLayout", "TreeGrid", "NavTree", "Gallery", "NavGroup"],
+      "fieldTypes": ["TextInput", "NumberInput", "DatePicker", "ComboInput", "TextArea", "EmailInput", "CheckBox", "RadioGroup", "Switch", "Label", "PasswordInput", "TimePicker"],
+      "templateClassNamePatterns": ["^net\\.ooder\\..*template.*$", "^Template.*$", "^MyModule.*$", "^CustomModule$"],
+      "confidenceThreshold": 0.3,
+      "undoRedoStackThreshold": 50,
+      "requiredUrlsByViewType": {
+        "FORMCONFIG": ["dataUrl", "saveUrl"],
+        "NAVTREECONFIG": ["dataUrl"],
+        "NAVGROUPCONFIG": ["dataUrl", "saveUrl"],
+        "NAVGALLERYCONFIG": ["dataUrl"],
+        "NAVFOLDINGTABSCONFIG": ["dataUrl", "saveUrl"],
+        "NAVTABSCONFIG": ["dataUrl"],
+        "NAVBUTTONVIEWSCONFIG": ["dataUrl"],
+        "GRIDCONFIG": ["dataUrl"],
+        "GALLERYCONFIG": ["dataUrl"],
+        "LAYOUTCONFIG": ["dataUrl"],
+        "SVGPAPERCONFIG": ["dataUrl"]
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package net.ooder.scene.session;
 
+import net.ooder.bpm.enums.ActivityStatus;
+
 /**
  * Session信息类
  * 存储用户会话的完整信息，包括身份认证、过期时间和状态
@@ -195,6 +197,6 @@ public class SessionInfo {
      * @return true表示活跃
      */
     public boolean isActive() {
-        return "ACTIVE".equals(status) && !isExpired();
+        return ActivityStatus.ACTIVE.matches(status) && !isExpired();
     }
 }

@@ -18,7 +18,13 @@ public class RepositoryConfig {
     private long saveIntervalMs = 5000;
 
     public RepositoryConfig() {
-        this.basePath = System.getProperty("user.home") + "/.ooder/data/knowledge";
+        // 优先使用系统属性配置，支持通过 -Dscene.engine.knowledge.persistence.base-path=... 覆盖
+        String configuredPath = System.getProperty("scene.engine.knowledge.persistence.base-path");
+        if (configuredPath != null && !configuredPath.isEmpty()) {
+            this.basePath = configuredPath;
+        } else {
+            this.basePath = System.getProperty("user.home") + "/.ooder/data/knowledge";
+        }
     }
 
     public RepositoryConfig(String type, String basePath) {

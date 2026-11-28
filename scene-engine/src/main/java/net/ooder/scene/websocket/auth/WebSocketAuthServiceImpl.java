@@ -1,5 +1,6 @@
 package net.ooder.scene.websocket.auth;
 
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import net.ooder.scene.event.SceneEventPublisher;
 import net.ooder.scene.event.security.TokenEvent;
 import net.ooder.scene.session.AuthManager;
@@ -8,6 +9,7 @@ import net.ooder.scene.session.TokenInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Component;
 
@@ -35,10 +37,6 @@ public class WebSocketAuthServiceImpl implements WebSocketAuthService {
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketAuthServiceImpl.class);
 
-    private static final int DEFAULT_MAX_CONNECTIONS_PER_USER = 5;
-    private static final int DEFAULT_MAX_CONNECTIONS_PER_SCENE = 100;
-    private static final long DEFAULT_IDLE_TIMEOUT = 300000L;
-
     private final Map<String, WebSocketToken> tokenStore = new ConcurrentHashMap<>();
     private final Set<String> revokedTokens = ConcurrentHashMap.newKeySet();
     private final Map<String, ConnectionInfo> connectionStore = new ConcurrentHashMap<>();
@@ -51,12 +49,23 @@ public class WebSocketAuthServiceImpl implements WebSocketAuthService {
     private final AtomicLong connectionCreatedCount = new AtomicLong(0);
 
     private String secretKey = "ooder-websocket-auth-secret-key";
-    private long defaultTokenExpiration = 3600000L;
-    private int maxConnectionsPerUser = DEFAULT_MAX_CONNECTIONS_PER_USER;
-    private int maxConnectionsPerScene = DEFAULT_MAX_CONNECTIONS_PER_SCENE;
-    private long idleTimeout = DEFAULT_IDLE_TIMEOUT;
+    private long defaultTokenExpiration = 3_600_000L; // 默认1小时，可配置覆盖
+    private int maxConnectionsPerUser = 5; // 默认5，可配置覆盖
+    private int maxConnectionsPerScene = 100; // 默认100，可配置覆盖
+    private long idleTimeout = 300_000L; // 默认5分钟，可配置覆盖
     private SceneEventPublisher eventPublisher;
     private AuthManager authManager;
+
+    @Autowired(required = false)
+    public void setSceneEngineProperties(SceneEngineProperties properties) {
+        if (properties != null && properties.getWebSocketAuth() != null) {
+            SceneEngineProperties.WebSocketAuthProperties wsProps = properties.getWebSocketAuth();
+            this.maxConnectionsPerUser = wsProps.getMaxConnectionsPerUser();
+            this.maxConnectionsPerScene = wsProps.getMaxConnectionsPerScene();
+            this.idleTimeout = wsProps.getIdleTimeoutMs();
+            this.defaultTokenExpiration = wsProps.getTokenExpirationMs();
+        }
+    }
 
     public WebSocketAuthServiceImpl() {
     }

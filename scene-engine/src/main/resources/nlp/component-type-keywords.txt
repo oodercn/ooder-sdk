@@ -1,0 +1,13 @@
+# 组件类型路由关键词配置
+# 格式: 组件类型 | 关键词列表(逗号分隔)
+# 优先级: 从上到下，先匹配的优先级更高
+# 知识库文档: skills/rad-component-reader/knowledge/components/component-type-routing.md
+
+Form | 请假,表单,单据,申请,审批,填写,申请表,form,录入
+NavTree | 导航,nav
+SVGPaper | 流程图,架构图,思维导图,svg,图形,绘图,画图
+ECharts | 图表,统计,报表,柱状,折线,饼图,chart
+TreeGrid | 表格,列表,grid,table
+Tree | 树,目录,tree
+Gallery | 图片,相册,画廊,gallery
+Layout | 布局,layout

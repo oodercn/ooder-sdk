@@ -82,7 +82,7 @@ public class SceneStructureImpl implements SceneStructure {
         private final String id;
         private final String name;
         private final String description;
-        private final CapabilityType type;
+        private final CapabilityVisibility type;
         private final Map<String, Object> config;
         private final boolean isPrivate;
 
@@ -96,12 +96,12 @@ public class SceneStructureImpl implements SceneStructure {
             this.isPrivate = isPrivate;
         }
         
-        private CapabilityType parseType(String type) {
-            if (type == null) return CapabilityType.INTERNAL;
+        private CapabilityVisibility parseType(String type) {
+            if (type == null) return CapabilityVisibility.INTERNAL;
             try {
-                return CapabilityType.valueOf(type.toUpperCase());
+                return CapabilityVisibility.valueOf(type.toUpperCase());
             } catch (Exception e) {
-                return CapabilityType.INTERNAL;
+                return CapabilityVisibility.INTERNAL;
             }
         }
 
@@ -115,7 +115,7 @@ public class SceneStructureImpl implements SceneStructure {
         public String getDescription() { return description; }
 
         @Override
-        public CapabilityType getType() { return type; }
+        public CapabilityVisibility getType() { return type; }
 
         @Override
         public boolean isPrivate() { return isPrivate; }

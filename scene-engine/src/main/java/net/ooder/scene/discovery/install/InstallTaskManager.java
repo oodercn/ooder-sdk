@@ -10,6 +10,9 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 安装任务管理器
@@ -178,18 +181,18 @@ public class InstallTaskManager {
     public boolean resumeInstall(String installId) {
         InstallContext context = taskContexts.get(installId);
         if (context == null) {
-            // 尝试恢复中断的任务
             return recoverTask(installId);
         }
-        
+
         context.getPaused().set(false);
-        
+        context.signalResume();
+
         InstallTask task = activeTasks.get(installId);
         if (task != null && STATUS_FAILED.equals(task.getStatus())) {
             task.setStatus(STATUS_RECOVERING);
             taskQueue.offer(task);
         }
-        
+
         return true;
     }
 
@@ -275,7 +278,11 @@ public class InstallTaskManager {
                 return false;
             }
             
-            Thread.sleep(100);
+            {
+                net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                    net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                if (_mgr != null) { _mgr.sleep(100); } else { Thread.sleep(100); }
+            }
         }
         
         return false; // 超时
@@ -321,11 +328,9 @@ public class InstallTaskManager {
                 if (context.getCancelled().get()) {
                     throw new InterruptedException("Installation cancelled");
                 }
-                
-                while (context.getPaused().get()) {
-                    Thread.sleep(1000);
-                }
-                
+
+                context.awaitResume();
+
                 installSkill(task, dependency, context);
             }
             
@@ -358,8 +363,12 @@ public class InstallTaskManager {
         task.setMessage("Installing " + skillId);
         saveTaskStatus(task);
         
-        // 模拟安装过程
-        Thread.sleep(1000);
+        // 模拟安装过程 — 使用 ScheduledExecutorManager 替代 Thread.sleep
+        {
+            net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+            if (_mgr != null) { _mgr.sleep(1000); } else { Thread.sleep(1000); }
+        }
         
         task.setCompletedSkills(task.getCompletedSkills() + 1);
         saveTaskStatus(task);
@@ -564,6 +573,8 @@ public class InstallTaskManager {
         private InstallTask task;
         private AtomicBoolean cancelled;
         private AtomicBoolean paused;
+        private final Lock pauseLock = new ReentrantLock();
+        private final Condition pauseCondition = pauseLock.newCondition();
 
         public InstallTask getTask() { return task; }
         public void setTask(InstallTask task) { this.task = task; }
@@ -571,5 +582,27 @@ public class InstallTaskManager {
         public void setCancelled(AtomicBoolean cancelled) { this.cancelled = cancelled; }
         public AtomicBoolean getPaused() { return paused; }
         public void setPaused(AtomicBoolean paused) { this.paused = paused; }
+        public Lock getPauseLock() { return pauseLock; }
+        public Condition getPauseCondition() { return pauseCondition; }
+
+        public void awaitResume() throws InterruptedException {
+            pauseLock.lock();
+            try {
+                while (paused.get()) {
+                    pauseCondition.await(5, TimeUnit.SECONDS);
+                }
+            } finally {
+                pauseLock.unlock();
+            }
+        }
+
+        public void signalResume() {
+            pauseLock.lock();
+            try {
+                pauseCondition.signalAll();
+            } finally {
+                pauseLock.unlock();
+            }
+        }
     }
 }

@@ -55,4 +55,24 @@ public class KnowledgeBaseUpdateRequest {
 
     public Map<String, Object> getMetadata() { return metadata; }
     public void setMetadata(Map<String, Object> metadata) { this.metadata = metadata; }
+
+    // ==================== ★ T1-3(2026-09-14)：KB 中枢分层与评测策略 ====================
+
+    /** 知识分层：industry / domain / process / project */
+    private String category;
+
+    /** 领域注册键 */
+    private String tierKey;
+
+    /** 评测策略 */
+    private Map<String, Object> evalPolicy;
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
+    public String getTierKey() { return tierKey; }
+    public void setTierKey(String tierKey) { this.tierKey = tierKey; }
+
+    public Map<String, Object> getEvalPolicy() { return evalPolicy; }
+    public void setEvalPolicy(Map<String, Object> evalPolicy) { this.evalPolicy = evalPolicy; }
 }

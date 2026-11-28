@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sdk-parent</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <groupId>net.ooder</groupId>
+    <artifactId>scene-adapter-vfs</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+
+    <name>Scene Adapter VFS</name>
+    <description>VFS file-store and unified VFS manager implementations for scene-engine</description>
+    <url>https://github.com/oodercn/ooder-sdk</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://www.opensource.org/licenses/mit-license.php</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>IhyTdX</name>
+            <email>18683731@qq.com</email>
+            <organization>ooder</organization>
+            <organizationUrl>https://ooder.cn</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/oodercn/ooder-sdk</url>
+        <connection>scm:git:https://github.com/oodercn/ooder-sdk.git</connection>
+        <developerConnection>scm:git:https://github.com/oodercn/ooder-sdk.git</developerConnection>
+        <tag>v5.0.0</tag>
+    </scm>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>context-spi</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-vfs-web</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-core</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-annotation</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+            <version>2.0.47</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+    </dependencies>
+</project>

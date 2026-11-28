@@ -1,9 +1,15 @@
 package net.ooder.scene.protocol;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class PersonalNetworkManager {
+
+    private static final Logger log = LoggerFactory.getLogger(PersonalNetworkManager.class);
+
     private Map<String, Peer> peers;
     private boolean running;
 
@@ -14,13 +20,13 @@ public class PersonalNetworkManager {
 
     public void start() {
         running = true;
-        System.out.println("Personal network manager started");
+        log.info("Personal network manager started");
     }
 
     public void stop() {
         running = false;
         peers.clear();
-        System.out.println("Personal network manager stopped");
+        log.info("Personal network manager stopped");
     }
 
     public void discoverPeers() {
@@ -29,7 +35,7 @@ public class PersonalNetworkManager {
         }
 
         // 模拟个人网络发现
-        System.out.println("Discovering peers in personal network");
+        log.info("Discovering peers in personal network");
         // 这里可以添加实际的发现逻辑
     }
 

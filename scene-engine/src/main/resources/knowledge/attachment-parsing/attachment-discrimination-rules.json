@@ -1,0 +1,170 @@
+{
+  "version": "1.0",
+  "description": "附件解析字段甄别规则集 — 从AttachmentParseSkill.java硬编码提取，支持热加载",
+
+  "discrimination": {
+    "description": "字段甄别：区分真实字段/标题/填写说明/装饰文本",
+
+    "commonFieldNames": [
+      "姓名", "名称", "标题", "编号", "代码", "日期", "时间", "电话", "手机", "邮箱", "地址",
+      "部门", "职位", "金额", "数量", "状态", "备注", "描述", "类型", "分类", "标签",
+      "性别", "年龄", "生日", "身份证", "护照", "国籍", "民族", "学历", "专业", "毕业院校",
+      "公司", "职务", "微信", "QQ", "网址", "来源", "优先级", "开始时间", "结束时间",
+      "创建人", "创建时间", "修改人", "修改时间", "负责人", "经办人", "申请人", "审批人",
+      "name", "title", "code", "date", "time", "phone", "email", "address", "status", "description"
+    ],
+
+    "titleKeywords": [
+      "登记表", "申请表", "审批表", "信息表", "录入表",
+      "管理表", "统计表", "调查表", "反馈表", "报表", "表单", "页面", "系统", "平台", "模块"
+    ],
+
+    "instructionKeywords": [
+      "请填写", "请输入", "请选择", "请输入以下",
+      "必填", "选填", "可选", "注:", "注：", "说明:", "说明：", "提示:", "提示：",
+      "带*为", "请如实", "请按", "填写说明", "填写须知", "注意事项", "以下信息"
+    ],
+
+    "decorationPattern": "^[\\s\\-=_*#•·、，,.。/\\\\|+]+$",
+    "pureNumberPattern": "^\\d+$",
+
+    "thresholds": {
+      "minFieldLength": 1,
+      "pureNumberMaxLength": 4,
+      "titleDetectionRows": 3,
+      "descriptionMaxLength": 15,
+      "maxFieldLength": 30,
+      "maxFieldLengthCsv": 20,
+      "deduplicationEnabled": true
+    }
+  },
+
+  "scanLimits": {
+    "excelMaxRows": 50,
+    "excelEncoding": "ISO-8859-1",
+    "csvMaxFieldsPerRow": 100,
+    "figmaMaxDepth": 10,
+    "wordMaxLines": 200,
+    "pdfMaxLines": 200,
+    "textMaxLines": 200
+  },
+
+  "formatDetection": {
+    "extensionMapping": {
+      ".xlsx": "excel",
+      ".xls": "excel",
+      ".csv": "csv",
+      ".docx": "docx",
+      ".doc": "docx",
+      ".pdf": "pdf",
+      ".html": "html",
+      ".htm": "html",
+      ".json": "figma",
+      ".txt": "txt",
+      ".rp": "axure",
+      ".rplib": "axure"
+    },
+    "contentFeatures": [
+      {"format": "axure", "pattern": "axurePrototype", "matchType": "contains", "caseInsensitive": true},
+      {"format": "axure", "pattern": "axure", "matchType": "contains", "caseInsensitive": true},
+      {"format": "html", "pattern": "<html", "matchType": "contains"},
+      {"format": "html", "pattern": "<table", "matchType": "contains"},
+      {"format": "html", "pattern": "<form", "matchType": "contains"},
+      {"format": "pdf", "pattern": "%PDF", "matchType": "startsWith"},
+      {"format": "figma", "pattern": "{\"nodes\"", "matchType": "contains"},
+      {"format": "csv", "pattern": "comma_majority", "matchType": "custom", "minLines": 3, "commaRatio": 0.5}
+    ],
+    "defaultFormat": "txt"
+  },
+
+  "componentTypeSuggestion": {
+    "axure": {
+      "table": "TreeGrid",
+      "form": "FormLayout",
+      "dynamicPanel": "Tabs",
+      "tree": "TreeView",
+      "default": "TreeGrid"
+    },
+    "html": {
+      "table": "TreeGrid",
+      "form": "FormLayout",
+      "default": "FormLayout"
+    },
+    "excel": {
+      "default": "TreeGrid"
+    },
+    "csv": {
+      "default": "TreeGrid"
+    },
+    "docx": {
+      "table": "TreeGrid",
+      "default": "FormLayout"
+    },
+    "pdf": {
+      "default": "FormLayout"
+    },
+    "figma": {
+      "default": "FormLayout"
+    },
+    "txt": {
+      "default": "FormLayout"
+    }
+  },
+
+  "csvParsing": {
+    "delimiters": ["\t", ",", ";"],
+    "firstRowAsHeader": true,
+    "extractFromDataRows": true,
+    "maxFieldLength": 20
+  },
+
+  "htmlParsing": {
+    "selectors": {
+      "inputName": "input[name]",
+      "tdText": "td",
+      "labelText": "label",
+      "spanText": "span"
+    },
+    "styleExtraction": {
+      "width": true,
+      "defaultAlign": "left"
+    }
+  },
+
+  "eventNameMapping": {
+    "attachmentAnalyzed": "attachment_analysis",
+    "fieldSuggestion": "field_suggestion",
+    "fieldConfirmed": "field_confirmed",
+    "humanConfirm": "human_confirm",
+    "timeout": "human_confirm"
+  },
+
+  "sseEventSchema": {
+    "attachment_analysis": {
+      "fields": ["format", "contentLength", "fileName", "rawFieldCount", "realFieldCount", "titleCount", "instructionCount", "decorationCount", "suggestedComponentType", "layout"],
+      "needsUserConfirm": false
+    },
+    "field_suggestion": {
+      "fields": ["realFields", "titles", "instructions", "decorations", "suggestion", "needsUserConfirm", "confirmId"],
+      "needsUserConfirm": true
+    },
+    "human_confirm": {
+      "fields": ["confirmId", "confirmType", "message", "timeout", "actions"],
+      "needsUserConfirm": true
+    }
+  },
+
+  "humanConfirmConfig": {
+    "confirmType": "FIELD_SUGGESTION",
+    "timeoutMs": 180000,
+    "fallbackStrategy": "auto_accept",
+    "message": "附件解析完成，请确认是否使用甄别后的字段",
+    "actions": [
+      {"id": "confirmed", "label": "确认使用", "primary": true},
+      {"id": "partial", "label": "部分采纳", "primary": false},
+      {"id": "rejected", "label": "重新上传", "primary": false}
+    ]
+  },
+
+  "contextIdPrefix": "attachment-"
+}

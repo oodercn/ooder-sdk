@@ -1,36 +1,30 @@
 package net.ooder.scene.config;
 
+import net.ooder.scene.core.activation.executor.BindKnowledgeExecutor;
+import net.ooder.scene.core.activation.executor.ConfigConditionsExecutor;
+import net.ooder.scene.core.activation.executor.ConfigPrivateCapabilitiesExecutor;
+import net.ooder.scene.core.activation.executor.ConfigWorkflowExecutor;
 import net.ooder.scene.core.activation.executor.ConfirmParticipantsExecutor;
 import net.ooder.scene.core.activation.executor.SelectPushTargetsExecutor;
 import net.ooder.scene.core.spi.ServiceLocator;
 import net.ooder.scene.core.spi.org.OrganizationService;
 import net.ooder.scene.core.spi.user.UserService;
+import net.ooder.sdk.api.agent.EnhancedActivationStepExecutor;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import net.ooder.sdk.llm.tool.impl.ExtensionPointRegistry;
 
-/**
- * 执行器自动配置类
- *
- * <p>提供执行器的 Spring Boot 自动配置支持，自动注入服务依赖。</p>
- *
- * <p>MVP可以通过实现 ServiceLocator 接口来提供 UserService 和 OrganizationService。</p>
- *
- * <p>默认启用，可通过配置禁用：</p>
- * <pre>
- * scene.executor.auto-config.enabled: false
- * </pre>
- *
- * @author SE SDK Team
- * @version 3.0.1
- * @since 3.0.1
- */
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(prefix = "scene.executor.auto-config", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "scene.engine", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class ExecutorAutoConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecutorAutoConfiguration.class);
 
     @Bean
     @ConditionalOnMissingBean
@@ -56,10 +50,59 @@ public class ExecutorAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public ConfigWorkflowExecutor configWorkflowExecutor() {
+        return new ConfigWorkflowExecutor();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ConfigPrivateCapabilitiesExecutor configPrivateCapabilitiesExecutor() {
+        return new ConfigPrivateCapabilitiesExecutor();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ConfigConditionsExecutor configConditionsExecutor() {
+        return new ConfigConditionsExecutor();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public BindKnowledgeExecutor bindKnowledgeExecutor() {
+        return new BindKnowledgeExecutor();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     public ServiceLocator serviceLocator(
             @Autowired(required = false) UserService userService,
             @Autowired(required = false) OrganizationService organizationService) {
         return new DefaultServiceLocator(userService, organizationService);
+    }
+
+    @Bean
+    public ExecutorRegistrationInitializer executorRegistrationInitializer(
+            @Autowired(required = false) java.util.List<EnhancedActivationStepExecutor> enhancedExecutors) {
+        return new ExecutorRegistrationInitializer(enhancedExecutors);
+    }
+
+    public static class ExecutorRegistrationInitializer {
+
+        private static final Logger log = LoggerFactory.getLogger(ExecutorRegistrationInitializer.class);
+
+        ExecutorRegistrationInitializer(java.util.List<EnhancedActivationStepExecutor> enhancedExecutors) {
+            ExtensionPointRegistry registry = ExtensionPointRegistry.getInstance();
+            int registered = 0;
+
+            if (enhancedExecutors != null) {
+                for (EnhancedActivationStepExecutor executor : enhancedExecutors) {
+                    registry.register(EnhancedActivationStepExecutor.class, executor, executor.getStepType());
+                    registered++;
+                }
+            }
+
+            log.info("[ExecutorAutoConfiguration] Registered {} EnhancedActivationStepExecutor instances into ExtensionPointRegistry", registered);
+        }
     }
 
     private static class DefaultServiceLocator implements ServiceLocator {

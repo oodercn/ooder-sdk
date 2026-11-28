@@ -1,15 +1,23 @@
 package net.ooder.scene.snapshot;
 
 import com.alibaba.fastjson2.JSON;
+import net.ooder.scene.capability.CapabilityBinding;
+import net.ooder.scene.conversation.MessageHistorySummarizer;
+import net.ooder.scene.conversation.MessageHistorySummary;
+import net.ooder.scene.event.SceneEventPublisher;
+import net.ooder.scene.event.SceneEventType;
+import net.ooder.scene.event.scenegroup.SceneGroupAuditEvent;
 import net.ooder.scene.group.SceneGroup;
 import net.ooder.scene.group.SceneGroupManager;
-import net.ooder.scene.skill.knowledge.KnowledgeBinding;
-import net.ooder.scene.skill.knowledge.KnowledgeBindingManager;
 import net.ooder.scene.llm.config.SceneLlmConfigInfo;
 import net.ooder.scene.llm.config.SceneLlmConfigManager;
 import net.ooder.scene.participant.Participant;
+import net.ooder.scene.skill.knowledge.KnowledgeBinding;
+import net.ooder.scene.skill.knowledge.KnowledgeBindingManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -34,34 +42,34 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     private static final Logger log = LoggerFactory.getLogger(SqlSceneSnapshotManager.class);
 
     private static final String CREATE_SNAPSHOT_TABLE =
-        "CREATE TABLE IF NOT EXISTS scene_snapshots (" +
-        "snapshot_id VARCHAR(255) PRIMARY KEY, " +
-        "scene_group_id VARCHAR(255) NOT NULL, " +
-        "name VARCHAR(500), " +
-        "description TEXT, " +
-        "status VARCHAR(50), " +
-        "create_time TIMESTAMP, " +
-        "creator_id VARCHAR(255), " +
-        "size BIGINT, " +
-        "trigger_type VARCHAR(50), " +
-        "snapshot_data TEXT, " +
-        "UNIQUE(scene_group_id, snapshot_id)" +
-        ")";
+            "CREATE TABLE IF NOT EXISTS scene_snapshots (" +
+                    "snapshot_id VARCHAR(255) PRIMARY KEY, " +
+                    "scene_group_id VARCHAR(255) NOT NULL, " +
+                    "name VARCHAR(500), " +
+                    "description TEXT, " +
+                    "status VARCHAR(50), " +
+                    "create_time TIMESTAMP, " +
+                    "creator_id VARCHAR(255), " +
+                    "size BIGINT, " +
+                    "trigger_type VARCHAR(50), " +
+                    "snapshot_data TEXT, " +
+                    "UNIQUE(scene_group_id, snapshot_id)" +
+                    ")";
 
     private static final String CREATE_AUTO_SNAPSHOT_CONFIG_TABLE =
-        "CREATE TABLE IF NOT EXISTS auto_snapshot_config (" +
-        "config_id VARCHAR(255) PRIMARY KEY, " +
-        "scene_group_id VARCHAR(255) NOT NULL, " +
-        "trigger_type VARCHAR(50), " +
-        "enabled BOOLEAN, " +
-        "max_snapshots INTEGER, " +
-        "retention_days INTEGER" +
-        ")";
+            "CREATE TABLE IF NOT EXISTS auto_snapshot_config (" +
+                    "config_id VARCHAR(255) PRIMARY KEY, " +
+                    "scene_group_id VARCHAR(255) NOT NULL, " +
+                    "trigger_type VARCHAR(50), " +
+                    "enabled BOOLEAN, " +
+                    "max_snapshots INTEGER, " +
+                    "retention_days INTEGER" +
+                    ")";
 
     private static final String CREATE_INDEXES =
-        "CREATE INDEX IF NOT EXISTS idx_snap_scene_group ON scene_snapshots(scene_group_id);" +
-        "CREATE INDEX IF NOT EXISTS idx_snap_status ON scene_snapshots(status);" +
-        "CREATE INDEX IF NOT EXISTS idx_snap_create_time ON scene_snapshots(create_time)";
+            "CREATE INDEX IF NOT EXISTS idx_snap_scene_group ON scene_snapshots(scene_group_id);" +
+                    "CREATE INDEX IF NOT EXISTS idx_snap_status ON scene_snapshots(status);" +
+                    "CREATE INDEX IF NOT EXISTS idx_snap_create_time ON scene_snapshots(create_time)";
 
     private final String jdbcUrl;
     private final String username;
@@ -73,11 +81,19 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     private final KnowledgeBindingManager knowledgeBindingManager;
     private final SceneLlmConfigManager sceneLlmConfigManager;
 
-    public SqlSceneSnapshotManager(SceneGroupManager sceneGroupManager,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SceneEventPublisher sceneEventPublisher;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private MessageHistorySummarizer messageHistorySummarizer;
+
+    @Autowired
+    public SqlSceneSnapshotManager(SceneEngineProperties properties,
+                                   SceneGroupManager sceneGroupManager,
                                    KnowledgeBindingManager knowledgeBindingManager,
                                    SceneLlmConfigManager sceneLlmConfigManager) {
-        this("jdbc:sqlite:./data/scene-engine.db", null, null,
-             sceneGroupManager, knowledgeBindingManager, sceneLlmConfigManager);
+        this(properties.getDatasource().getJdbcUrl(), null, null,
+                sceneGroupManager, knowledgeBindingManager, sceneLlmConfigManager);
     }
 
     public SqlSceneSnapshotManager(String jdbcUrl,
@@ -176,8 +192,13 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         }
 
         SceneGroup group = sceneGroupManager.getSceneGroup(sceneGroupId);
+
         if (group == null) {
-            throw new IllegalArgumentException("SceneGroup not found: " + sceneGroupId);
+            // 不再隐式创建 SceneGroup —— 上游（NlpDesignService.ensureSceneGroup）负责确保 SG 存在
+            // 隐式创建会掩盖上游配置错误，且创建的 SG 缺少 projectName 等业务数据
+            log.warn("[SqlSceneSnapshotManager] SceneGroup not found: {}, skipping snapshot creation. " +
+                     "Ensure ensureSceneGroup() is called before triggering snapshots.", sceneGroupId);
+            return null;
         }
 
         String snapshotId = generateSnapshotId();
@@ -209,6 +230,10 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
         log.info("Snapshot created: sceneGroupId={}, snapshotId={}, name={}",
                 sceneGroupId, snapshotId, snapshot.getName());
+
+        publishSnapshotEvent(sceneGroupId, SceneEventType.SCENE_GROUP_SNAPSHOT_CREATED,
+            "快照创建", snapshotId, true);
+
         return snapshot;
     }
 
@@ -259,8 +284,8 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     @Override
     public List<SceneSnapshot> listActiveSnapshots(String sceneGroupId) {
         return listSnapshots(sceneGroupId).stream()
-            .filter(s -> s.getStatus() == SnapshotStatus.ACTIVE)
-            .collect(Collectors.toList());
+                .filter(s -> s.getStatus() == SnapshotStatus.ACTIVE)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -284,6 +309,9 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             // 恢复参与者
             restoreParticipants(group, snapshot.getParticipants());
 
+            // 恢复能力绑定
+            restoreCapabilities(group, snapshot.getCapabilities());
+
             // 恢复知识库绑定
             restoreKnowledgeBindings(group, snapshot.getKnowledgeBases());
 
@@ -293,8 +321,15 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             // 恢复扩展配置
             restoreExtendedConfig(group, snapshot.getExtendedConfig());
 
+            // 恢复消息历史摘要到 SceneGroup.extendedConfig
+            restoreMessageHistorySummary(group, snapshot.getExtendedConfig());
+
             updateSnapshotStatus(snapshotId, SnapshotStatus.ACTIVE);
             log.info("Snapshot restored: sceneGroupId={}, snapshotId={}", sceneGroupId, snapshotId);
+
+            publishSnapshotEvent(sceneGroupId, SceneEventType.SCENE_GROUP_SNAPSHOT_RESTORED,
+                "快照恢复", snapshotId, true);
+
             return true;
 
         } catch (Exception e) {
@@ -380,8 +415,8 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     @Override
     public void setAutoSnapshot(String sceneGroupId, SnapshotTrigger trigger, boolean enabled) {
         String sql = "INSERT OR REPLACE INTO auto_snapshot_config " +
-            "(config_id, scene_group_id, trigger_type, enabled) " +
-            "VALUES (?, ?, ?, ?)";
+                "(config_id, scene_group_id, trigger_type, enabled) " +
+                "VALUES (?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
             String configId = sceneGroupId + "-" + trigger.name();
@@ -400,8 +435,8 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     @Override
     public void setSnapshotRetention(String sceneGroupId, int maxSnapshots, int retentionDays) {
         String sql = "INSERT OR REPLACE INTO auto_snapshot_config " +
-            "(config_id, scene_group_id, max_snapshots, retention_days) " +
-            "VALUES (?, ?, ?, ?)";
+                "(config_id, scene_group_id, max_snapshots, retention_days) " +
+                "VALUES (?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
             String configId = sceneGroupId + "-retention";
@@ -456,6 +491,13 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         metadata.put("description", group.getDescription());
         metadata.put("status", group.getStatus());
         metadata.put("templateId", group.getTemplateId());
+
+        // 对话上下文（从 SceneGroup config 读取 _conv，由 NlpDesignService.syncConversationContextToSceneGroup 写入）
+        Object convState = group.getAllConfig().get("_conv");
+        if (convState != null) {
+            metadata.put("conversationContext", convState);
+        }
+
         snapshot.setMetadata(metadata);
 
         // 参与者
@@ -474,6 +516,17 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         }
         snapshot.setParticipants(participantSnapshots);
 
+        // 能力绑定
+        List<CapabilitySnapshot> capSnapshots = new ArrayList<>();
+        for (CapabilityBinding binding : group.getAllCapabilityBindings()) {
+            CapabilitySnapshot cs = new CapabilitySnapshot();
+            cs.setCapId(binding.getCapId());
+            cs.setCapName(binding.getCapName());
+            cs.setStatus(binding.getStatus() != null ? binding.getStatus().name() : "UNKNOWN");
+            capSnapshots.add(cs);
+        }
+        snapshot.setCapabilities(capSnapshots);
+
         // 知识库绑定
         List<KnowledgeBindingSnapshot> kbSnapshots = new ArrayList<>();
         List<KnowledgeBinding> bindings = knowledgeBindingManager.getBindings(group.getSceneGroupId());
@@ -482,6 +535,7 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             kbs.setKbId(binding.getKnowledgeBaseId());
             kbs.setKbName(binding.getKnowledgeBaseName());
             kbs.setScope(binding.getLayer());
+            kbs.setLayer(binding.getLayer());
             kbs.setPriority(binding.getPriority());
             kbs.setBindTime(binding.getBindTime());
             kbSnapshots.add(kbs);
@@ -503,6 +557,20 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
         // 扩展配置
         snapshot.setExtendedConfig(new HashMap<>(group.getAllConfig()));
+
+        // 消息历史摘要
+        if (messageHistorySummarizer != null) {
+            try {
+                Map<String, Object> msgSummaryMap = messageHistorySummarizer.summarizeForSnapshot(group.getSceneGroupId());
+                if (msgSummaryMap != null && !msgSummaryMap.isEmpty()) {
+                    snapshot.getExtendedConfig().put("messageHistorySummary", msgSummaryMap);
+                    log.debug("[SqlSceneSnapshotManager] 消息历史摘要已捕获: sceneGroupId={}, totalMessages={}",
+                        group.getSceneGroupId(), msgSummaryMap.get("totalMessageCount"));
+                }
+            } catch (Exception e) {
+                log.debug("[SqlSceneSnapshotManager] 捕获消息历史摘要失败(非致命): {}", e.getMessage());
+            }
+        }
     }
 
     private long calculateSnapshotSize(SceneSnapshot snapshot) {
@@ -516,8 +584,8 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
     private void saveSnapshot(SceneSnapshot snapshot) {
         String sql = "INSERT INTO scene_snapshots " +
-            "(snapshot_id, scene_group_id, name, description, status, create_time, creator_id, size, trigger_type, snapshot_data) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "(snapshot_id, scene_group_id, name, description, status, create_time, creator_id, size, trigger_type, snapshot_data) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
             pstmt.setString(1, snapshot.getSnapshotId());
@@ -613,11 +681,11 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         if (jdbcUrl.contains("sqlite") || jdbcUrl.contains("h2")) {
             // SQLite/H2 语法
             sql = "DELETE FROM scene_snapshots WHERE scene_group_id = ? AND snapshot_id NOT IN " +
-                "(SELECT snapshot_id FROM scene_snapshots WHERE scene_group_id = ? ORDER BY create_time DESC LIMIT ?)";
+                    "(SELECT snapshot_id FROM scene_snapshots WHERE scene_group_id = ? ORDER BY create_time DESC LIMIT ?)";
         } else {
             // MySQL 语法
             sql = "DELETE FROM scene_snapshots WHERE scene_group_id = ? AND snapshot_id NOT IN " +
-                "(SELECT snapshot_id FROM (SELECT snapshot_id FROM scene_snapshots WHERE scene_group_id = ? ORDER BY create_time DESC LIMIT ?) AS tmp)";
+                    "(SELECT snapshot_id FROM (SELECT snapshot_id FROM scene_snapshots WHERE scene_group_id = ? ORDER BY create_time DESC LIMIT ?) AS tmp)";
         }
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
@@ -627,7 +695,7 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             int deleted = pstmt.executeUpdate();
             if (deleted > 0) {
                 log.info("Enforced max snapshots: sceneGroupId={}, maxSnapshots={}, deleted={}",
-                    sceneGroupId, maxSnapshots, deleted);
+                        sceneGroupId, maxSnapshots, deleted);
             }
         } catch (SQLException e) {
             log.error("Failed to enforce max snapshots: {}", e.getMessage());
@@ -640,15 +708,15 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         if (jdbcUrl.contains("sqlite")) {
             // SQLite 语法
             sql = "DELETE FROM scene_snapshots WHERE scene_group_id = ? AND " +
-                "datetime(create_time) < datetime('now', '-' || ? || ' days')";
+                    "datetime(create_time) < datetime('now', '-' || ? || ' days')";
         } else if (jdbcUrl.contains("h2")) {
             // H2 语法
             sql = "DELETE FROM scene_snapshots WHERE scene_group_id = ? AND " +
-                "create_time < DATEADD('DAY', -?, CURRENT_TIMESTAMP)";
+                    "create_time < DATEADD('DAY', -?, CURRENT_TIMESTAMP)";
         } else {
             // MySQL 语法
             sql = "DELETE FROM scene_snapshots WHERE scene_group_id = ? AND " +
-                "create_time < DATE_SUB(NOW(), INTERVAL ? DAY)";
+                    "create_time < DATE_SUB(NOW(), INTERVAL ? DAY)";
         }
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
@@ -657,7 +725,7 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             int deleted = pstmt.executeUpdate();
             if (deleted > 0) {
                 log.info("Enforced retention days: sceneGroupId={}, retentionDays={}, deleted={}",
-                    sceneGroupId, retentionDays, deleted);
+                        sceneGroupId, retentionDays, deleted);
             }
         } catch (SQLException e) {
             log.error("Failed to enforce retention days: {}", e.getMessage());
@@ -667,13 +735,11 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
     // ===== 恢复方法 =====
 
     private void restoreParticipants(SceneGroup group, List<ParticipantSnapshot> participants) {
-        // 注意：SceneGroup 没有提供清除所有参与者的方法
-        // 在实际实现中，这里应该通过 SceneGroupManager 或其他方式处理
+        group.clearAllParticipants();
 
-        // 恢复参与者
         for (ParticipantSnapshot ps : participants) {
             Participant participant = new Participant(ps.getParticipantId(), ps.getUserId(),
-                ps.getUserId(), Participant.Type.USER);
+                    ps.getUserId(), Participant.Type.USER);
             try {
                 participant.setRole(Participant.Role.valueOf(ps.getRole()));
             } catch (IllegalArgumentException e) {
@@ -689,6 +755,28 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         }
     }
 
+    private void restoreCapabilities(SceneGroup group, List<CapabilitySnapshot> capabilities) {
+        group.clearAllCapabilityBindings();
+
+        for (CapabilitySnapshot cs : capabilities) {
+            try {
+                CapabilityBinding binding = new CapabilityBinding(
+                        cs.getCapId(), group.getSceneGroupId(), cs.getCapId());
+                binding.setCapName(cs.getCapName());
+                if (cs.getStatus() != null) {
+                    try {
+                        binding.setStatus(CapabilityBinding.Status.valueOf(cs.getStatus()));
+                    } catch (IllegalArgumentException e) {
+                        binding.setStatus(CapabilityBinding.Status.ACTIVE);
+                    }
+                }
+                group.addCapabilityBinding(binding);
+            } catch (Exception e) {
+                log.warn("Failed to restore capability binding: {}", cs.getCapId(), e);
+            }
+        }
+    }
+
     private void restoreKnowledgeBindings(SceneGroup group, List<KnowledgeBindingSnapshot> knowledgeBases) {
         // 清除现有绑定
         knowledgeBindingManager.clearAllBindings(group.getSceneGroupId());
@@ -699,8 +787,8 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
                 KnowledgeBinding binding = new KnowledgeBinding();
                 binding.setKnowledgeBaseId(kbs.getKbId());
                 binding.setKnowledgeBaseName(kbs.getKbName());
-                if (kbs.getScope() != null) {
-                    binding.setLayer(kbs.getScope());
+                if (kbs.getLayer() != null) {
+                    binding.setLayer(kbs.getLayer());
                 }
                 binding.setPriority(kbs.getPriority());
                 binding.setBindTime(kbs.getBindTime());
@@ -732,8 +820,38 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
             return;
         }
 
+        group.clearAllConfig();
         for (Map.Entry<String, Object> entry : extendedConfig.entrySet()) {
             group.setConfig(entry.getKey(), entry.getValue());
+        }
+    }
+
+    /**
+     * 恢复消息历史摘要到 SceneGroup.extendedConfig，供 SceneConversationManager 在恢复时读取。
+     */
+    @SuppressWarnings("unchecked")
+    private void restoreMessageHistorySummary(SceneGroup group, Map<String, Object> extendedConfig) {
+        if (extendedConfig == null) {
+            return;
+        }
+
+        Object msgSummaryData = extendedConfig.get("messageHistorySummary");
+        if (msgSummaryData instanceof Map) {
+            // 将消息历史摘要写入 SceneGroup.extendedConfig 的 _messageHistorySummary 键
+            // SceneConversationManager 在 restoreContext 时会读取此键
+            group.setConfig("_messageHistorySummary", msgSummaryData);
+
+            if (messageHistorySummarizer != null) {
+                try {
+                    MessageHistorySummary summary = messageHistorySummarizer.restoreFromSnapshot((Map<String, Object>) msgSummaryData);
+                    if (summary != null) {
+                        log.info("[SqlSceneSnapshotManager] 消息历史摘要已恢复: sceneGroupId={}, totalMessages={}, userMessages={}",
+                            group.getSceneGroupId(), summary.getTotalMessageCount(), summary.getUserMessageCount());
+                    }
+                } catch (Exception e) {
+                    log.debug("[SqlSceneSnapshotManager] 恢复消息历史摘要失败(非致命): {}", e.getMessage());
+                }
+            }
         }
     }
 
@@ -741,9 +859,9 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
     private void compareParticipants(SnapshotDiff diff, List<ParticipantSnapshot> list1, List<ParticipantSnapshot> list2) {
         Map<String, ParticipantSnapshot> map1 = list1.stream()
-            .collect(Collectors.toMap(ParticipantSnapshot::getParticipantId, p -> p));
+                .collect(Collectors.toMap(ParticipantSnapshot::getParticipantId, p -> p));
         Map<String, ParticipantSnapshot> map2 = list2.stream()
-            .collect(Collectors.toMap(ParticipantSnapshot::getParticipantId, p -> p));
+                .collect(Collectors.toMap(ParticipantSnapshot::getParticipantId, p -> p));
 
         // 新增的
         for (String id : map2.keySet()) {
@@ -762,9 +880,9 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
     private void compareCapabilities(SnapshotDiff diff, List<CapabilitySnapshot> list1, List<CapabilitySnapshot> list2) {
         Map<String, CapabilitySnapshot> map1 = list1.stream()
-            .collect(Collectors.toMap(CapabilitySnapshot::getCapId, c -> c));
+                .collect(Collectors.toMap(CapabilitySnapshot::getCapId, c -> c));
         Map<String, CapabilitySnapshot> map2 = list2.stream()
-            .collect(Collectors.toMap(CapabilitySnapshot::getCapId, c -> c));
+                .collect(Collectors.toMap(CapabilitySnapshot::getCapId, c -> c));
 
         for (String id : map2.keySet()) {
             if (!map1.containsKey(id)) {
@@ -781,9 +899,9 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
     private void compareKnowledgeBases(SnapshotDiff diff, List<KnowledgeBindingSnapshot> list1, List<KnowledgeBindingSnapshot> list2) {
         Map<String, KnowledgeBindingSnapshot> map1 = list1.stream()
-            .collect(Collectors.toMap(KnowledgeBindingSnapshot::getKbId, k -> k));
+                .collect(Collectors.toMap(KnowledgeBindingSnapshot::getKbId, k -> k));
         Map<String, KnowledgeBindingSnapshot> map2 = list2.stream()
-            .collect(Collectors.toMap(KnowledgeBindingSnapshot::getKbId, k -> k));
+                .collect(Collectors.toMap(KnowledgeBindingSnapshot::getKbId, k -> k));
 
         for (String id : map2.keySet()) {
             if (!map1.containsKey(id)) {
@@ -811,9 +929,9 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
         }
 
         boolean changed = !Objects.equals(config1.getProvider(), config2.getProvider())
-            || !Objects.equals(config1.getModel(), config2.getModel())
-            || config1.getTemperature() != config2.getTemperature()
-            || config1.getMaxTokens() != config2.getMaxTokens();
+                || !Objects.equals(config1.getModel(), config2.getModel())
+                || config1.getTemperature() != config2.getTemperature()
+                || config1.getMaxTokens() != config2.getMaxTokens();
 
         if (changed) {
             diff.setLlmConfigChanged(true);
@@ -824,5 +942,26 @@ public class SqlSceneSnapshotManager implements SceneSnapshotManager {
 
     public boolean isInitialized() {
         return initialized;
+    }
+
+    /**
+     * 发布快照审计事件到 SceneEventPublisher。
+     * 闭环审计链路：快照创建/恢复 → 审计事件 → AuditEventListener → AuditService持久化
+     */
+    private void publishSnapshotEvent(String sceneGroupId, SceneEventType eventType,
+                                       String action, String snapshotId, boolean success) {
+        if (sceneEventPublisher == null) return;
+        try {
+            SceneGroupAuditEvent event = SceneGroupAuditEvent.builder()
+                .source(this)
+                .eventType(eventType)
+                .groupId(sceneGroupId)
+                .reason(action + ": " + snapshotId)
+                .success(success)
+                .build();
+            sceneEventPublisher.publish(event);
+        } catch (Exception e) {
+            log.debug("[SqlSceneSnapshotManager] 审计事件发布失败(非致命): {}", e.getMessage());
+        }
     }
 }

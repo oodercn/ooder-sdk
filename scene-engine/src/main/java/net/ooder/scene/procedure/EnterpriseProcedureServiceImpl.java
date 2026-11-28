@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+// T26: 兜底误加的同名类 import 已删除（本类使用 SDK 侧 ValidationResult，见 EnterpriseProcedureService#validate）
 
 /**
  * 企业规范流程服务实现

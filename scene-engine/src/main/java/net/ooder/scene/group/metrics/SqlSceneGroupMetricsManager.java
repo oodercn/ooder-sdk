@@ -1,8 +1,10 @@
 package net.ooder.scene.group.metrics;
 
 import com.alibaba.fastjson2.JSON;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -64,8 +66,9 @@ public class SqlSceneGroupMetricsManager {
     // 内存缓存当前指标
     private final Map<String, SceneGroupMetrics> metricsCache = new HashMap<>();
 
-    public SqlSceneGroupMetricsManager() {
-        this("jdbc:sqlite:./data/scene-engine.db", null, null);
+    @Autowired
+    public SqlSceneGroupMetricsManager(SceneEngineProperties properties) {
+        this(properties.getDatasource().getJdbcUrl(), null, null);
     }
 
     public SqlSceneGroupMetricsManager(String jdbcUrl) {

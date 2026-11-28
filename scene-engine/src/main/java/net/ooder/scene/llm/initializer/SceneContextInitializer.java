@@ -1,6 +1,7 @@
 package net.ooder.scene.llm.initializer;
 
 import net.ooder.scene.llm.context.*;
+import net.ooder.sdk.context.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -92,7 +92,9 @@ public class InstallCoordinator {
                     }
 
                     while (session.isPaused()) {
-                        Thread.sleep(1000);
+                        net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                            net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                        if (_mgr != null) { _mgr.sleep(1000); } else { Thread.sleep(1000); }
                     }
 
                     InstallSession.InstallTask depTask = createTask(dep.getSkillId());
@@ -135,7 +137,10 @@ public class InstallCoordinator {
         
         // 当前为简化实现，模拟安装耗时
         // 实际项目中应该调用：skillInstaller.install(skillPackage, installMode)
-        Thread.sleep(1000);
+        // 使用 ScheduledExecutorManager 替代 Thread.sleep
+        net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+            net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+        if (_mgr != null) { _mgr.sleep(1000); } else { Thread.sleep(1000); }
     }
 
     /**

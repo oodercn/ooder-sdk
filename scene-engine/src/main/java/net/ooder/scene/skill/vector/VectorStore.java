@@ -1,8 +1,10 @@
 package net.ooder.scene.skill.vector;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 向量存储接口
@@ -72,6 +74,14 @@ public interface VectorStore {
      * @return 向量数量
      */
     long count();
+
+    /**
+     * 已入库的向量 id 集合（用于增量补齐；默认返回空集，表示不支持枚举）。
+     * @return 已入库 id 集合
+     */
+    default Set<String> ids() {
+        return Collections.emptySet();
+    }
 
     /**
      * 清空所有向量

@@ -8,10 +8,16 @@ package net.ooder.scene.agent.context;
  * @since 3.0.1
  */
 public enum AgentType {
-    
+
     VIRTUAL("virtual", "虚拟Agent (LLM驱动)"),
-    
-    PHYSICAL("physical", "物理Agent (外部服务)");
+
+    PHYSICAL("physical", "物理Agent (外部服务)"),
+
+    MCP("mcp", "MCP协议Agent (工具调用+协议转换)"),
+
+    ROUTE("route", "路由Agent (消息路由+条件分发)"),
+
+    COORDINATOR("coordinator", "协调Agent (多Agent协调+审批)");
     
     private final String code;
     private final String description;

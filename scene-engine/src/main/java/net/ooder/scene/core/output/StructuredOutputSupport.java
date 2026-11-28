@@ -2,6 +2,7 @@ package net.ooder.scene.core.output;
 
 import java.util.List;
 import java.util.Map;
+import net.ooder.scene.validation.ValidationResult;
 
 /**
  * 结构化输出支持接口

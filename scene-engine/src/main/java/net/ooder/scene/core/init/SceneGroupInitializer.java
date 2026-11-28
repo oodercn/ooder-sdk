@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+// T24: illegal upward import removed
 
 /**
  * 场景组初始化器
@@ -85,6 +86,11 @@ public class SceneGroupInitializer {
     public void setSeSceneGroupManager(net.ooder.scene.group.SceneGroupManager seManager) {
         this.seSceneGroupManager = seManager;
         this.sceneTypeHandler = new SceneTypeHandler(seManager);
+        // 将持久化实例注入到 SceneGroupManager，使其在创建/销毁时自动持久化，启动时自动恢复
+        if (this.sceneGroupPersistence != null && seManager != null) {
+            seManager.setPersistence(this.sceneGroupPersistence);
+            logger.info("[SceneGroupInitializer] SceneGroupPersistence 已注入到 SceneGroupManager");
+        }
     }
 
     public CompletableFuture<InitResult> initialize(InitRequest request) {

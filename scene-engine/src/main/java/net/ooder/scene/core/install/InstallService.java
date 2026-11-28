@@ -1,5 +1,8 @@
 package net.ooder.scene.core.install;
 
+import net.ooder.scene.config.SceneScheduledExecutorManager;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -14,7 +17,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * @since 2.3.1
  */
 @Service
+@ConditionalOnProperty(prefix = "scene.engine", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class InstallService {
+
+    @Autowired(required = false)
+    private SceneScheduledExecutorManager schedulerManager;
 
     private final Map<String, InstallInfo> installTasks = new ConcurrentHashMap<>();
 
@@ -94,29 +101,28 @@ public class InstallService {
      * 模拟安装过程
      */
     private void simulateInstallProcess(String installId) {
-        new Thread(() -> {
-            try {
+        SceneScheduledExecutorManager mgr = schedulerManager;
+        CompletableFuture<?> chain = CompletableFuture.completedFuture(null);
+        String[] steps = {"检查环境", "下载依赖", "初始化数据库", "配置系统", "启动服务"};
+        int[] progressPoints = {10, 30, 50, 70, 90};
+
+        for (int i = 0; i < steps.length; i++) {
+            final int idx = i;
+            chain = chain.thenCompose(v -> {
+                if (mgr != null) {
+                    return mgr.scheduleDelayed("install-step-" + steps[idx], 1000, () -> {});
+                } else {
+                    return CompletableFuture.runAsync(() -> {
+                        try { Thread.sleep(1000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    });
+                }
+            }).thenRun(() -> {
                 InstallInfo info = installTasks.get(installId);
                 if (info == null) return;
-
-                String[] steps = {"检查环境", "下载依赖", "初始化数据库", "配置系统", "启动服务"};
-                int[] progressPoints = {10, 30, 50, 70, 90};
-
-                for (int i = 0; i < steps.length; i++) {
-                    Thread.sleep(1000); // 模拟每步耗时
-                    info.setCurrentStep(steps[i]);
-                    info.setProgress(progressPoints[i]);
-                    info.setMessage("正在执行: " + steps[i]);
-                }
-
-                // 等待完成调用
-                while (info.getStatus() == InstallStatus.IN_PROGRESS) {
-                    Thread.sleep(500);
-                }
-
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }).start();
+                info.setCurrentStep(steps[idx]);
+                info.setProgress(progressPoints[idx]);
+                info.setMessage("正在执行: " + steps[idx]);
+            });
+        }
     }
 }

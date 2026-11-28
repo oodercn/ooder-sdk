@@ -12,6 +12,7 @@ public class KnowledgeBindingSnapshot {
     private String kbId;
     private String kbName;
     private String scope;
+    private String layer;       // 知识层级：PRIVATE / DOMAIN_PRIVATE / SCENE_GROUP / DOMAIN_GROUP / COMMON
     private int priority;
     private long bindTime;
 
@@ -39,6 +40,14 @@ public class KnowledgeBindingSnapshot {
 
     public void setScope(String scope) {
         this.scope = scope;
+    }
+
+    public String getLayer() {
+        return layer != null ? layer : scope;
+    }
+
+    public void setLayer(String layer) {
+        this.layer = layer;
     }
 
     public int getPriority() {

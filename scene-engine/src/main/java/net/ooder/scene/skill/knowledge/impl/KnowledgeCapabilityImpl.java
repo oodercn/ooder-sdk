@@ -15,7 +15,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 知识能力实现
  * 
- * <p>支持三层知识架构的知识检索服务</p>
+ * <p>支持五层知识架构的知识检索服务</p>
+ * <ul>
+ *   <li>PRIVATE - 私有知识层(L1)</li>
+ *   <li>DOMAIN_PRIVATE - 域私有知识层(L2)</li>
+ *   <li>SCENE_GROUP - 场景组知识层(L3)</li>
+ *   <li>DOMAIN_GROUP - 域组知识层(L4)</li>
+ *   <li>COMMON - 通用知识层(L5)</li>
+ * </ul>
  *
  * @author ooder Team
  * @since 2.3.1
@@ -146,9 +153,11 @@ public class KnowledgeCapabilityImpl implements KnowledgeCapability {
         
         if (layers == null || layers.isEmpty()) {
             layers = Arrays.asList(
-                KnowledgeLayer.SCENE,
-                KnowledgeLayer.PROFESSIONAL,
-                KnowledgeLayer.GENERAL
+                KnowledgeLayer.PRIVATE,
+                KnowledgeLayer.DOMAIN_PRIVATE,
+                KnowledgeLayer.SCENE_GROUP,
+                KnowledgeLayer.DOMAIN_GROUP,
+                KnowledgeLayer.COMMON
             );
         }
 

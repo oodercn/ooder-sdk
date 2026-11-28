@@ -1,12 +1,15 @@
 package net.ooder.scene.core;
 
 import net.ooder.scene.core.SceneAgentCore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ScenePersistenceService {
+    private static final Logger logger = LoggerFactory.getLogger(ScenePersistenceService.class);
     private String storagePath;
     private Map<String, SceneAgentCore> cachedAgents;
 
@@ -35,7 +38,7 @@ public class ScenePersistenceService {
             state.put("state", agent.getAgentCoreState());
             oos.writeObject(state);
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.error("Failed to save scene state: {}", sceneId, e);
         }
     }
 
@@ -59,7 +62,7 @@ public class ScenePersistenceService {
                 cachedAgents.put(sceneId, agent);
                 return agent;
             } catch (IOException | ClassNotFoundException e) {
-                e.printStackTrace();
+                logger.error("Failed to load scene state: {}", sceneId, e);
             }
         }
 

@@ -1,9 +1,15 @@
 package net.ooder.scene.protocol;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class CompanyCenterConnector {
+
+    private static final Logger log = LoggerFactory.getLogger(CompanyCenterConnector.class);
+
     private Map<String, Peer> peers;
     private boolean running;
 
@@ -14,13 +20,13 @@ public class CompanyCenterConnector {
 
     public void start() {
         running = true;
-        System.out.println("Company center connector started");
+        log.info("Company center connector started");
     }
 
     public void stop() {
         running = false;
         peers.clear();
-        System.out.println("Company center connector stopped");
+        log.info("Company center connector stopped");
     }
 
     public void discoverPeers() {
@@ -29,7 +35,7 @@ public class CompanyCenterConnector {
         }
 
         // 模拟企业中心发现
-        System.out.println("Discovering peers in company network");
+        log.info("Discovering peers in company network");
         // 这里可以添加实际的发现逻辑
     }
 

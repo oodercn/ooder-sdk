@@ -83,6 +83,13 @@ public enum SceneEventType {
     SCENE_GROUP_KNOWLEDGE_UNBOUND("scene.group.knowledge.unbound", "知识库解绑"),
     SCENE_GROUP_SNAPSHOT_CREATED("scene.group.snapshot.created", "快照创建"),
     SCENE_GROUP_SNAPSHOT_RESTORED("scene.group.snapshot.restored", "快照恢复"),
+    SCENE_GROUP_UNDO_EXECUTED("scene.group.undo.executed", "撤销执行"),
+    SCENE_GROUP_REDO_EXECUTED("scene.group.redo.executed", "重做执行"),
+    SCENE_GROUP_UNDO_POINT_CREATED("scene.group.undo.point.created", "撤销点创建"),
+    SCENE_GROUP_UNDO_HISTORY_CLEARED("scene.group.undo.history.cleared", "撤销历史清空"),
+    NLP_PIPELINE_STARTED("nlp.pipeline.started", "NLP管道启动"),
+    NLP_PIPELINE_COMPLETED("nlp.pipeline.completed", "NLP管道完成"),
+    NLP_PIPELINE_FAILED("nlp.pipeline.failed", "NLP管道失败"),
     
     USER_CREATED("user.created", "用户创建"),
     USER_UPDATED("user.updated", "用户更新"),
@@ -109,6 +116,12 @@ public enum SceneEventType {
     WORKFLOW_PAUSED("workflow.paused", "工作流暂停"),
     WORKFLOW_RESUMED("workflow.resumed", "工作流恢复"),
     WORKFLOW_CANCELLED("workflow.cancelled", "工作流取消"),
+
+    /** ★ QualityGroup 验证循环事件 — 用于跨模块SSE推送harness_step/harness_close_loop */
+    QUALITY_LOOP_RETRY("quality.loop.retry", "质量验证循环重试"),
+    QUALITY_LOOP_PASSED("quality.loop.passed", "质量验证循环通过"),
+    QUALITY_LOOP_MAX_EXCEEDED("quality.loop.max.exceeded", "质量验证循环达到上限"),
+    QUALITY_LOOP_COMPLETED("quality.loop.completed", "质量验证循环结束"),
     
     PEER_DISCOVERED("peer.discovered", "节点发现"),
     PEER_OFFLINE("peer.offline", "节点离线"),
@@ -215,6 +228,11 @@ public enum SceneEventType {
     }
     
     public String getDescription() {
+        return description;
+    }
+
+    /** 便捷方法：与description同义，供外部统一调用 */
+    public String getDisplayName() {
         return description;
     }
 }

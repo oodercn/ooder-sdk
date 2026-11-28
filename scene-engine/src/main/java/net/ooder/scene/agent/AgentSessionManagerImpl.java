@@ -1,7 +1,9 @@
 package net.ooder.scene.agent;
 
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -15,7 +17,6 @@ public class AgentSessionManagerImpl implements AgentSessionManager {
 
     private static final Logger log = LoggerFactory.getLogger(AgentSessionManagerImpl.class);
 
-    private static final long DEFAULT_SESSION_TIMEOUT = 30 * 60 * 1000L;
     private static final int TOKEN_LENGTH = 32;
 
     private final Map<String, AgentSession> sessionByAgentId = new ConcurrentHashMap<>();
@@ -23,7 +24,14 @@ public class AgentSessionManagerImpl implements AgentSessionManager {
     private final Map<String, String> credentialsStore = new ConcurrentHashMap<>();
 
     private final SecureRandom secureRandom = new SecureRandom();
-    private long sessionTimeout = DEFAULT_SESSION_TIMEOUT;
+    private long sessionTimeout = 30 * 60 * 1000L; // 默认30分钟，可通过 configure() 覆盖
+
+    @Autowired(required = false)
+    public void setSceneEngineProperties(SceneEngineProperties properties) {
+        if (properties != null && properties.getAgentSession() != null) {
+            this.sessionTimeout = properties.getAgentSession().getSessionTimeoutMs();
+        }
+    }
 
     @Override
     public AgentSession register(AgentRegistration registration) {
@@ -102,6 +110,37 @@ public class AgentSessionManagerImpl implements AgentSessionManager {
             session.setStatus(AgentStatus.OFFLINE);
             log.info("Agent session invalidated: agentId={}", agentId);
         }
+    }
+
+    /**
+     * <b>只读统计</b>（★ 2026-09-26 新增，供管理台「scene 资产出口」使用）：
+     * 会话中的 agentId 快照（最多 {@code limit} 个；已过期的不计入但不写回）。
+     *
+     * <p>注：{@code getSessionCount()} 本类<b>原本已有</b>（下方），此处不再重复提供。</p>
+     */
+    public java.util.List<String> getSessionAgentIds(int limit) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int max = Math.max(1, limit);
+        for (Map.Entry<String, AgentSession> e : sessionByAgentId.entrySet()) {
+            if (out.size() >= max) {
+                break;
+            }
+            AgentSession s = e.getValue();
+            if (s != null && !s.isExpired()) {
+                out.add(e.getKey());
+            }
+        }
+        return out;
+    }
+
+    /** 只读统计：会话超时（毫秒）。 */
+    public long getSessionTimeoutMs() {
+        return sessionTimeout;
+    }
+
+    /** 只读统计：凭据条目数（只返回数量，不暴露内容）。 */
+    public int getCredentialCount() {
+        return credentialsStore.size();
     }
 
     @Override

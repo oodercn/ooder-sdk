@@ -2,7 +2,10 @@ package net.ooder.scene.llm.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -27,6 +30,7 @@ import java.util.Map;
  * @since 3.1.0
  */
 @Component
+@Primary
 @ConditionalOnProperty(prefix = "scene.engine.llm", name = "storage.type", havingValue = "sql", matchIfMissing = true)
 public class SqlSceneLlmConfigManager implements SceneLlmConfigManager {
 
@@ -68,8 +72,9 @@ public class SqlSceneLlmConfigManager implements SceneLlmConfigManager {
     private Connection connection;
     private boolean initialized = false;
 
-    public SqlSceneLlmConfigManager() {
-        this("jdbc:sqlite:./data/scene-engine.db", null, null);
+    @Autowired
+    public SqlSceneLlmConfigManager(SceneEngineProperties properties) {
+        this(properties.getDatasource().getJdbcUrl(), null, null);
     }
 
     public SqlSceneLlmConfigManager(String jdbcUrl) {
@@ -304,6 +309,58 @@ public class SqlSceneLlmConfigManager implements SceneLlmConfigManager {
             log.error("Failed to check custom config: {}", e.getMessage());
             return false;
         }
+    }
+
+    // ===== ★ 2026-09-07 W3-3 接线（spec）：领域/流程分类 中间层 LLM 配置 =====
+
+    @Override
+    public SceneLlmConfigInfo getLlmConfigByDomain(String domain) {
+        if (domain == null) {
+            return null;
+        }
+        // 领域层以 domain: 前缀虚拟 sceneGroupId 存取；未配置返回 null，避免误回退默认
+        return getCustomOrNull(net.ooder.scene.llm.config.LlmTierKeys.domainKey(domain));
+    }
+
+    @Override
+    public SceneLlmConfigInfo getLlmConfigByClassification(String classification) {
+        if (classification == null) {
+            return null;
+        }
+        return getCustomOrNull(net.ooder.scene.llm.config.LlmTierKeys.classificationKey(classification));
+    }
+
+    @Override
+    public SceneLlmConfigInfo setDomainLlmConfig(String domain, SceneLlmConfigInfo config) {
+        if (domain == null || config == null) {
+            return null;
+        }
+        setLlmConfig(net.ooder.scene.llm.config.LlmTierKeys.domainKey(domain), config);
+        return config;
+    }
+
+    @Override
+    public SceneLlmConfigInfo setClassificationLlmConfig(String classification, SceneLlmConfigInfo config) {
+        if (classification == null || config == null) {
+            return null;
+        }
+        setLlmConfig(net.ooder.scene.llm.config.LlmTierKeys.classificationKey(classification), config);
+        return config;
+    }
+
+    /** 仅返回显式配置，无自定义配置时返回 null（不回退默认）。 */
+    private SceneLlmConfigInfo getCustomOrNull(String virtualSceneGroupId) {
+        String sql = "SELECT * FROM scene_llm_configs WHERE scene_group_id = ?";
+        try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
+            pstmt.setString(1, virtualSceneGroupId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return mapResultSetToConfig(rs);
+            }
+        } catch (SQLException e) {
+            log.error("Failed to get tier LLM config: {}", e.getMessage());
+        }
+        return null;
     }
 
     @Override

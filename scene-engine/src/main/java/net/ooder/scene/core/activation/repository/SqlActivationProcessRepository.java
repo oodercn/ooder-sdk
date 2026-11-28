@@ -5,7 +5,9 @@ import com.alibaba.fastjson2.TypeReference;
 import net.ooder.scene.core.activation.model.ActivationProcess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.ooder.bpm.enums.ProcessStatus;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.*;
 
@@ -47,6 +49,8 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     private final String jdbcUrl;
     private final String username;
     private final String password;
+    // ★ Phase2B: 支持Spring DataSource注入，优先于DriverManager.getConnection
+    private DataSource dataSource;
     private Connection connection;
     private boolean initialized = false;
 
@@ -60,22 +64,40 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
         this.password = password;
     }
 
+    // ★ Phase2B: 支持Spring DataSource注入的构造函数
+    public SqlActivationProcessRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.jdbcUrl = null;
+        this.username = null;
+        this.password = null;
+    }
+
+    public void setDataSource(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     public void initialize() {
-        log.info("Initializing SqlActivationProcessRepository at: {}", jdbcUrl);
+        log.info("Initializing SqlActivationProcessRepository at: {}", dataSource != null ? "DataSource" : jdbcUrl);
 
         try {
-            if (jdbcUrl.contains("sqlite")) {
-                Class.forName("org.sqlite.JDBC");
-            } else if (jdbcUrl.contains("h2")) {
-                Class.forName("org.h2.Driver");
-            } else if (jdbcUrl.contains("mysql")) {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-            }
-
-            if (username != null && password != null) {
-                connection = DriverManager.getConnection(jdbcUrl, username, password);
+            if (dataSource != null) {
+                // ★ Phase2B: 优先使用Spring DataSource获取连接
+                connection = dataSource.getConnection();
             } else {
-                connection = DriverManager.getConnection(jdbcUrl);
+                // ★ Phase2B保留: JDBC驱动加载必须使用Class.forName，无法用SPI替代
+                if (jdbcUrl.contains("sqlite")) {
+                    Class.forName("org.sqlite.JDBC");
+                } else if (jdbcUrl.contains("h2")) {
+                    Class.forName("org.h2.Driver");
+                } else if (jdbcUrl.contains("mysql")) {
+                    Class.forName("com.mysql.cj.jdbc.Driver");
+                }
+
+                if (username != null && password != null) {
+                    connection = DriverManager.getConnection(jdbcUrl, username, password);
+                } else {
+                    connection = DriverManager.getConnection(jdbcUrl);
+                }
             }
 
             createTables();
@@ -116,6 +138,10 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     }
 
     private Connection getConnection() throws SQLException {
+        if (dataSource != null) {
+            // ★ Phase2B: 优先使用Spring DataSource获取连接
+            return dataSource.getConnection();
+        }
         if (connection == null || connection.isClosed()) {
             if (username != null && password != null) {
                 connection = DriverManager.getConnection(jdbcUrl, username, password);
@@ -223,7 +249,7 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     }
 
     @Override
-    public List<ActivationProcess> findByStatus(ActivationProcess.ProcessStatus status) {
+    public List<ActivationProcess> findByStatus(ProcessStatus status) {
         if (status == null) {
             return Collections.emptyList();
         }
@@ -233,7 +259,7 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     }
 
     @Override
-    public List<ActivationProcess> findByUserIdAndStatus(String userId, ActivationProcess.ProcessStatus status) {
+    public List<ActivationProcess> findByUserIdAndStatus(String userId, ProcessStatus status) {
         if (userId == null || status == null) {
             return Collections.emptyList();
         }
@@ -307,7 +333,7 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     }
 
     @Override
-    public boolean updateStatus(String processId, ActivationProcess.ProcessStatus status) {
+    public boolean updateStatus(String processId, ProcessStatus status) {
         if (processId == null || status == null) {
             return false;
         }
@@ -352,7 +378,7 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
     }
 
     @Override
-    public long countByStatus(ActivationProcess.ProcessStatus status) {
+    public long countByStatus(ProcessStatus status) {
         if (status == null) {
             return 0;
         }
@@ -414,7 +440,7 @@ public class SqlActivationProcessRepository implements ActivationProcessReposito
         String statusStr = rs.getString("status");
         if (statusStr != null) {
             try {
-                process.setStatus(ActivationProcess.ProcessStatus.valueOf(statusStr));
+                process.setStatus("EXECUTING".equals(statusStr) ? ProcessStatus.RUNNING : ProcessStatus.valueOf(statusStr));
             } catch (IllegalArgumentException e) {
                 log.warn("Unknown status: {}", statusStr);
             }

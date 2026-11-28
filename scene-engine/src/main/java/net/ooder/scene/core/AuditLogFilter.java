@@ -12,6 +12,12 @@ public class AuditLogFilter {
     private Long startTime;
     private Long endTime;
     private String keyword;
+    /**
+     * 跨系统串联键精确过滤（2026-09-26）：
+     * 由 console 出站 {@code X-Trace-Id} 头（{@code TraceIdMdcFilter}）或
+     * {@code /rad/audit/log} 的 body/头落入审计记录。
+     */
+    private String traceId;
 
     public AuditLogFilter() {}
 
@@ -31,4 +37,6 @@ public class AuditLogFilter {
     public void setEndTime(Long endTime) { this.endTime = endTime; }
     public String getKeyword() { return keyword; }
     public void setKeyword(String keyword) { this.keyword = keyword; }
+    public String getTraceId() { return traceId; }
+    public void setTraceId(String traceId) { this.traceId = traceId; }
 }

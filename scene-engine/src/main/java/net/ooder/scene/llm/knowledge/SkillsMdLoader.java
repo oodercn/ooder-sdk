@@ -1,9 +1,9 @@
 package net.ooder.scene.llm.knowledge;
 
 import net.ooder.scene.discovery.UnifiedSkillRegistry;
-import net.ooder.scene.llm.context.KnowledgeContext;
-import net.ooder.scene.llm.context.KnowledgeContext.KnowledgeChunk;
-import net.ooder.scene.llm.context.KnowledgeContext.KnowledgeLoadLevel;
+import net.ooder.sdk.context.KnowledgeContext;
+import net.ooder.sdk.context.KnowledgeContext.KnowledgeChunk;
+import net.ooder.sdk.context.KnowledgeContext.KnowledgeLoadLevel;
 import net.ooder.skills.api.SkillPackage;
 
 import org.slf4j.Logger;
@@ -94,17 +94,16 @@ public class SkillsMdLoader {
      * 从 Skill 包中提取知识
      */
     private void extractKnowledgeFromSkill(SkillPackage skillPackage, KnowledgeContext context) {
-        // 1. 使用 Skill 描述作为基础知识
         String description = skillPackage.getDescription();
         if (description != null && !description.isEmpty()) {
             KnowledgeChunk chunk = new KnowledgeChunk();
             chunk.setId(generateChunkId());
             chunk.setContent("## Skill Overview\n\n" + description);
             chunk.setSource("skill.description");
+            chunk.setLevel(KnowledgeLoadLevel.BASIC);
             context.addChunk(chunk);
         }
 
-        // 2. 从元数据中读取知识文档
         Object knowledgeDocs = skillPackage.getMetadata().get("knowledgeDocuments");
         if (knowledgeDocs instanceof List) {
             @SuppressWarnings("unchecked")
@@ -114,18 +113,152 @@ public class SkillsMdLoader {
                 chunk.setId(generateChunkId());
                 chunk.setContent(doc);
                 chunk.setSource("metadata.knowledgeDocuments");
+                chunk.setLevel(KnowledgeLoadLevel.BASIC);
                 context.addChunk(chunk);
             }
         }
 
-        // 3. 从元数据中读取详细知识
         Object detailedKnowledge = skillPackage.getMetadata().get("detailedKnowledge");
         if (detailedKnowledge instanceof String) {
             KnowledgeChunk chunk = new KnowledgeChunk();
             chunk.setId(generateChunkId());
             chunk.setContent((String) detailedKnowledge);
             chunk.setSource("metadata.detailedKnowledge");
+            chunk.setLevel(KnowledgeLoadLevel.ADVANCED);
             context.addChunk(chunk);
+        }
+
+        loadKnowledgeFiles(skillPackage, context);
+    }
+
+    private void loadKnowledgeFiles(SkillPackage skillPackage, KnowledgeContext context) {
+        KnowledgeLoadLevel level = context.getLoadLevel();
+        String skillId = skillPackage.getSkillId();
+
+        String[] basicFiles = {SKILLS_MD, BASIC_KNOWLEDGE};
+        String[] advancedFiles = {ADVANCED_KNOWLEDGE};
+        String[] expertFiles = {EXPERT_KNOWLEDGE};
+        String[] fullFiles = {FULL_KNOWLEDGE};
+
+        for (String file : basicFiles) {
+            loadKnowledgeFile(skillId, file, KnowledgeLoadLevel.BASIC, context);
+        }
+
+        if (level.ordinal() >= KnowledgeLoadLevel.ADVANCED.ordinal()) {
+            for (String file : advancedFiles) {
+                loadKnowledgeFile(skillId, file, KnowledgeLoadLevel.ADVANCED, context);
+            }
+        }
+
+        if (level.ordinal() >= KnowledgeLoadLevel.EXPERT.ordinal()) {
+            for (String file : expertFiles) {
+                loadKnowledgeFile(skillId, file, KnowledgeLoadLevel.EXPERT, context);
+            }
+        }
+
+        if (level == KnowledgeLoadLevel.FULL) {
+            for (String file : fullFiles) {
+                loadKnowledgeFile(skillId, file, KnowledgeLoadLevel.FULL, context);
+            }
+        }
+
+        loadKnowledgeDirFiles(skillId, "knowledge/components", level, context);
+        loadKnowledgeDirFiles(skillId, "knowledge/annotations", level, context);
+    }
+
+    private void loadKnowledgeFile(String skillId, String filePath, KnowledgeLoadLevel chunkLevel, KnowledgeContext context) {
+        try {
+            String resourcePath = "skills/" + skillId + "/" + filePath;
+            InputStream is = getClass().getClassLoader().getResourceAsStream(resourcePath);
+            if (is == null) {
+                log.debug("Knowledge file not found: {}", resourcePath);
+                return;
+            }
+
+            String content = readStream(is);
+            if (content == null || content.isEmpty()) return;
+
+            KnowledgeChunk chunk = new KnowledgeChunk();
+            chunk.setId(generateChunkId());
+            chunk.setContent(content);
+            chunk.setSource(resourcePath);
+            chunk.setLevel(chunkLevel);
+            context.addChunk(chunk);
+            log.debug("Loaded knowledge file: {} (level={})", resourcePath, chunkLevel);
+        } catch (Exception e) {
+            log.debug("Failed to load knowledge file: skills/{}/{}", skillId, filePath);
+        }
+    }
+
+    private void loadKnowledgeDirFiles(String skillId, String dirPath, KnowledgeLoadLevel level, KnowledgeContext context) {
+        try {
+            String resourcePath = "skills/" + skillId + "/" + dirPath;
+            java.net.URL dirUrl = getClass().getClassLoader().getResource(resourcePath);
+            if (dirUrl == null) return;
+
+            if ("file".equals(dirUrl.getProtocol())) {
+                java.io.File dir = new java.io.File(dirUrl.toURI());
+                if (dir.isDirectory()) {
+                    loadFilesFromDirectory(dir, skillId, dirPath, level, context);
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Failed to scan knowledge directory: skills/{}/{}", skillId, dirPath);
+        }
+    }
+
+    private void loadFilesFromDirectory(java.io.File dir, String skillId, String relativePath, KnowledgeLoadLevel level, KnowledgeContext context) {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return;
+
+        for (java.io.File file : files) {
+            if (file.isDirectory()) {
+                loadFilesFromDirectory(file, skillId, relativePath + "/" + file.getName(), level, context);
+            } else if (file.getName().endsWith(".md")) {
+                KnowledgeLoadLevel chunkLevel = determineChunkLevel(file.getName());
+                if (chunkLevel.ordinal() <= level.ordinal()) {
+                    loadKnowledgeFileFromPath(file, skillId, relativePath + "/" + file.getName(), chunkLevel, context);
+                }
+            }
+        }
+    }
+
+    private KnowledgeLoadLevel determineChunkLevel(String fileName) {
+        String lower = fileName.toLowerCase();
+        if (lower.contains("basic")) return KnowledgeLoadLevel.BASIC;
+        if (lower.contains("advanced")) return KnowledgeLoadLevel.ADVANCED;
+        if (lower.contains("expert")) return KnowledgeLoadLevel.EXPERT;
+        if (lower.contains("full")) return KnowledgeLoadLevel.FULL;
+        if (lower.contains("catalog") || lower.contains("registry")) return KnowledgeLoadLevel.ADVANCED;
+        if (lower.contains("genjson") || lower.contains("builder")) return KnowledgeLoadLevel.EXPERT;
+        return KnowledgeLoadLevel.ADVANCED;
+    }
+
+    private void loadKnowledgeFileFromPath(java.io.File file, String skillId, String relativePath, KnowledgeLoadLevel chunkLevel, KnowledgeContext context) {
+        try {
+            String content = new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            if (content.isEmpty()) return;
+
+            KnowledgeChunk chunk = new KnowledgeChunk();
+            chunk.setId(generateChunkId());
+            chunk.setContent(content);
+            chunk.setSource("skills/" + skillId + "/" + relativePath);
+            chunk.setLevel(chunkLevel);
+            context.addChunk(chunk);
+            log.debug("Loaded knowledge file: {} (level={})", relativePath, chunkLevel);
+        } catch (Exception e) {
+            log.debug("Failed to load knowledge file: {}", relativePath);
+        }
+    }
+
+    private String readStream(InputStream is) throws IOException {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line).append("\n");
+            }
+            return sb.toString();
         }
     }
 

@@ -1,5 +1,6 @@
 package net.ooder.scene.core.activation.model;
 
+import net.ooder.bpm.enums.ProcessStatus;
 import net.ooder.scene.core.template.SceneTemplate;
 
 import java.io.Serializable;
@@ -75,7 +76,7 @@ public class ActivationProcess implements Serializable {
      * 开始流程
      */
     public void start() {
-        this.status = ProcessStatus.EXECUTING;
+        this.status = ProcessStatus.RUNNING;
         this.startedAt = System.currentTimeMillis();
     }
     
@@ -100,7 +101,7 @@ public class ActivationProcess implements Serializable {
      * 暂停流程
      */
     public void pause() {
-        if (this.status == ProcessStatus.EXECUTING) {
+        if (this.status == ProcessStatus.RUNNING) {
             this.status = ProcessStatus.PAUSED;
         }
     }
@@ -110,7 +111,7 @@ public class ActivationProcess implements Serializable {
      */
     public void resume() {
         if (this.status == ProcessStatus.PAUSED) {
-            this.status = ProcessStatus.EXECUTING;
+            this.status = ProcessStatus.RUNNING;
         }
     }
     
@@ -174,7 +175,7 @@ public class ActivationProcess implements Serializable {
      * 是否进行中
      */
     public boolean isInProgress() {
-        return status == ProcessStatus.EXECUTING;
+        return status == ProcessStatus.RUNNING;
     }
     
     /**
@@ -421,18 +422,6 @@ public class ActivationProcess implements Serializable {
                 ", status=" + status +
                 ", steps=" + steps.size() +
                 '}';
-    }
-    
-    /**
-     * 流程状态
-     */
-    public enum ProcessStatus {
-        CREATED,      // 已创建
-        EXECUTING,    // 执行中
-        PAUSED,       // 已暂停
-        COMPLETED,    // 已完成
-        FAILED,       // 失败
-        CANCELLED     // 已取消
     }
     
     /**

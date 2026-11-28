@@ -1,12 +1,15 @@
 package net.ooder.scene.group;
 
 import com.alibaba.fastjson2.JSON;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -45,11 +48,14 @@ public class SqlSceneGroupConfigManager {
     private final String jdbcUrl;
     private final String username;
     private final String password;
+    // ★ Phase2B: 支持Spring DataSource注入，优先于DriverManager.getConnection
+    private DataSource dataSource;
     private Connection connection;
     private boolean initialized = false;
 
-    public SqlSceneGroupConfigManager() {
-        this("jdbc:sqlite:./data/scene-engine.db", null, null);
+    @Autowired
+    public SqlSceneGroupConfigManager(SceneEngineProperties properties) {
+        this(properties.getDatasource().getJdbcUrl(), null, null);
     }
 
     public SqlSceneGroupConfigManager(String jdbcUrl) {
@@ -62,23 +68,41 @@ public class SqlSceneGroupConfigManager {
         this.password = password;
     }
 
+    // ★ Phase2B: 支持Spring DataSource注入的构造函数
+    public SqlSceneGroupConfigManager(DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.jdbcUrl = null;
+        this.username = null;
+        this.password = null;
+    }
+
+    public void setDataSource(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     @PostConstruct
     public void initialize() {
-        log.info("Initializing SqlSceneGroupConfigManager at: {}", jdbcUrl);
+        log.info("Initializing SqlSceneGroupConfigManager at: {}", dataSource != null ? "DataSource" : jdbcUrl);
 
         try {
-            if (jdbcUrl.contains("sqlite")) {
-                Class.forName("org.sqlite.JDBC");
-            } else if (jdbcUrl.contains("h2")) {
-                Class.forName("org.h2.Driver");
-            } else if (jdbcUrl.contains("mysql")) {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-            }
-
-            if (username != null && password != null) {
-                connection = DriverManager.getConnection(jdbcUrl, username, password);
+            if (dataSource != null) {
+                // ★ Phase2B: 优先使用Spring DataSource获取连接
+                connection = dataSource.getConnection();
             } else {
-                connection = DriverManager.getConnection(jdbcUrl);
+                // ★ Phase2B保留: JDBC驱动加载必须使用Class.forName，无法用SPI替代
+                if (jdbcUrl.contains("sqlite")) {
+                    Class.forName("org.sqlite.JDBC");
+                } else if (jdbcUrl.contains("h2")) {
+                    Class.forName("org.h2.Driver");
+                } else if (jdbcUrl.contains("mysql")) {
+                    Class.forName("com.mysql.cj.jdbc.Driver");
+                }
+
+                if (username != null && password != null) {
+                    connection = DriverManager.getConnection(jdbcUrl, username, password);
+                } else {
+                    connection = DriverManager.getConnection(jdbcUrl);
+                }
             }
 
             createTables();
@@ -116,6 +140,10 @@ public class SqlSceneGroupConfigManager {
     }
 
     private Connection getConnection() throws SQLException {
+        if (dataSource != null) {
+            // ★ Phase2B: 优先使用Spring DataSource获取连接
+            return dataSource.getConnection();
+        }
         if (connection == null || connection.isClosed()) {
             if (username != null && password != null) {
                 connection = DriverManager.getConnection(jdbcUrl, username, password);

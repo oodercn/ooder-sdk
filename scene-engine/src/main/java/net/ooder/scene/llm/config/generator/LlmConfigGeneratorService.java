@@ -4,9 +4,10 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONWriter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import net.ooder.scene.llm.LlmService;
-import net.ooder.scene.llm.SceneChatRequest;
-import net.ooder.sdk.llm.tool.ChatResponse;
+import net.ooder.sdk.llm.service.UnifiedLlmService;
+import net.ooder.sdk.llm.service.LlmService.ChatRequest;
+import net.ooder.sdk.llm.service.LlmService.LlmResponse;
+import net.ooder.sdk.llm.model.ChatMessage;
 import net.ooder.scene.llm.config.layered.LlmConfigProperties;
 import net.ooder.scene.llm.config.skillsmd.SkillsMdDocument;
 import net.ooder.scene.llm.config.skillsmd.CapabilityDefinition;
@@ -34,9 +35,9 @@ public class LlmConfigGeneratorService {
 
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
-    private final LlmService llmService;
+    private final UnifiedLlmService llmService;
 
-    public LlmConfigGeneratorService(LlmService llmService) {
+    public LlmConfigGeneratorService(UnifiedLlmService llmService) {
         this.llmService = llmService;
     }
 
@@ -49,14 +50,17 @@ public class LlmConfigGeneratorService {
 
         String userPrompt = buildUserPrompt(document, userRequirements);
 
-        SceneChatRequest request = new SceneChatRequest()
-            .system(SYSTEM_PROMPT)
-            .user(userPrompt)
-            .temperature(0.3)
-            .maxTokens(4096);
+        ChatRequest request = ChatRequest.builder()
+            .messages(java.util.List.of(
+                ChatMessage.system(SYSTEM_PROMPT),
+                ChatMessage.user(userPrompt)
+            ))
+            .temperature(0.3f)
+            .maxTokens(4096)
+            .build();
 
         try {
-            ChatResponse response = llmService.chat(request);
+            LlmResponse response = llmService.chat(request);
             if (response != null && response.getContent() != null) {
                 String yamlContent = extractYaml(response.getContent());
                 return yamlMapper.readValue(yamlContent, LlmConfigProperties.class);

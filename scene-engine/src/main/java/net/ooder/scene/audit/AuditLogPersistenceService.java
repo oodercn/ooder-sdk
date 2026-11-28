@@ -5,6 +5,7 @@ import net.ooder.scene.core.AuditLogFilter;
 import net.ooder.scene.core.PageRequest;
 import net.ooder.scene.core.PageResult;
 import org.slf4j.Logger;
+import org.slf4j.MDC;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -106,7 +107,18 @@ public class AuditLogPersistenceService implements AuditService {
         if (!running) {
             return;
         }
-        
+
+        // ★ traceId 补填（必须在**调用线程**：队列异步消费线程的 MDC 不是请求线程的）。
+        //   traceId 由 TraceIdMdcFilter（ooder-pro）从 X-Trace-Id 头放入 MDC；
+        //   调用方已显式指定则尊重调用方。链路：console 出站带头 → studio 入站 MDC → 审计落字段
+        //   → console 采集提升 → /cold/audit/trace 时间线（2026-09-26）。
+        if (auditLog.getTraceId() == null || auditLog.getTraceId().isEmpty()) {
+            String traceId = MDC.get("traceId");
+            if (traceId != null && !traceId.isEmpty()) {
+                auditLog.setTraceId(traceId);
+            }
+        }
+
         try {
             if (!logQueue.offer(auditLog, 1, TimeUnit.SECONDS)) {
                 log.warn("Audit log queue is full, dropping log: {}", auditLog.getLogId());
@@ -375,7 +387,9 @@ public class AuditLogPersistenceService implements AuditService {
     private void cleanExpiredLogs() {
         while (running) {
             try {
-                Thread.sleep(TimeUnit.HOURS.toMillis(1));
+                net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                    net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                if (_mgr != null) { _mgr.sleep(TimeUnit.HOURS.toMillis(1)); } else { Thread.sleep(TimeUnit.HOURS.toMillis(1)); }
                 int cleaned = cleanExpiredLogs(System.currentTimeMillis());
                 if (cleaned > 0) {
                     log.info("Cleaned {} expired audit log files", cleaned);
@@ -414,13 +428,18 @@ public class AuditLogPersistenceService implements AuditService {
                     continue;
                 }
                 
+                // ★ 只把 fromJson 的异常当"行解析失败"；过滤判定放到 try 之外，
+                //   否则过滤逻辑的任何异常都会被误记为解析失败而**静默丢日志**
+                //   （2026-09-26 踩坑：matchesFilter 的 Long 拆箱 NPE 即由此被吞掉）。
+                AuditLog auditLog;
                 try {
-                    AuditLog auditLog = fromJson(line);
-                    if (filter == null || matchesFilter(auditLog, filter)) {
-                        logs.add(auditLog);
-                    }
+                    auditLog = fromJson(line);
                 } catch (Exception e) {
                     log.warn("Failed to parse audit log line: {}", line);
+                    continue;
+                }
+                if (filter == null || matchesFilter(auditLog, filter)) {
+                    logs.add(auditLog);
                 }
             }
         }
@@ -428,6 +447,24 @@ public class AuditLogPersistenceService implements AuditService {
         return logs;
     }
     
+    /**
+     * 过滤判定。
+     *
+     * <p>★ 2026-09-26 修复两个真实缺陷：</p>
+     * <ol>
+     *   <li><b>NPE 静默吞日志（严重）</b>：原实现 {@code filter.getStartTime() > 0} 对
+     *       {@code Long} 自动拆箱，未传时间时为 {@code null} ⇒ NPE；而调用方
+     *       {@link #readLogsFromFile} 的 {@code catch (Exception)} 把它当"行解析失败"吞掉
+     *       ⇒ <b>查询静默返回空结果且无任何错误提示</b>（scene 的 {@code audit.query} 动作
+     *       在只传分页参数时必然走到该分支）。现改为 null 安全比较；</li>
+     *   <li><b>声明却不生效的过滤字段</b>：{@code severity/action/result/keyword} 早有字段与
+     *       getter，但 {@code matchesFilter} 从未判断 ⇒ 调用方以为过滤了其实没有
+     *       （"沉默的不生效"）。现全部生效。</li>
+     * </ol>
+     *
+     * <p>另新增 {@code traceId} 精确过滤（跨系统串联键，2026-09-26 由 console 出站头 /
+     * studio 内部 MDC 落入审计）。</p>
+     */
     private boolean matchesFilter(AuditLog log, AuditLogFilter filter) {
         if (filter.getUserId() != null && !filter.getUserId().equals(log.getUserId())) {
             return false;
@@ -435,13 +472,49 @@ public class AuditLogPersistenceService implements AuditService {
         if (filter.getEventType() != null && !filter.getEventType().equals(log.getEventType())) {
             return false;
         }
-        if (filter.getStartTime() > 0 && log.getTimestamp() < filter.getStartTime()) {
+        if (filter.getSeverity() != null && !filter.getSeverity().equalsIgnoreCase(log.getSeverity())) {
             return false;
         }
-        if (filter.getEndTime() > 0 && log.getTimestamp() > filter.getEndTime()) {
+        if (filter.getAction() != null && !filter.getAction().equals(log.getAction())) {
             return false;
+        }
+        if (filter.getResult() != null && !filter.getResult().equalsIgnoreCase(log.getResult())) {
+            return false;
+        }
+        // ★ traceId 精确匹配（null 安全；不支持"查无 traceId 的记录"这类语义，避免歧义）
+        if (filter.getTraceId() != null && !filter.getTraceId().equals(log.getTraceId())) {
+            return false;
+        }
+        Long start = filter.getStartTime();
+        if (start != null && start > 0 && log.getTimestamp() < start) {
+            return false;
+        }
+        Long end = filter.getEndTime();
+        if (end != null && end > 0 && log.getTimestamp() > end) {
+            return false;
+        }
+        String keyword = filter.getKeyword();
+        if (keyword != null && !keyword.isEmpty()) {
+            String k = keyword.toLowerCase();
+            if (!containsIgnoreCase(log.getLogId(), k)
+                    && !containsIgnoreCase(log.getEventType(), k)
+                    && !containsIgnoreCase(log.getAction(), k)
+                    && !containsIgnoreCase(log.getTarget(), k)
+                    && !containsIgnoreCase(log.getResult(), k)
+                    && !containsIgnoreCase(log.getDescription(), k)
+                    && !containsIgnoreCase(log.getDetails(), k)
+                    && !containsIgnoreCase(log.getSource(), k)
+                    && !containsIgnoreCase(log.getUserId(), k)
+                    && !containsIgnoreCase(log.getUserName(), k)
+                    && !containsIgnoreCase(log.getTraceId(), k)) {
+                return false;
+            }
         }
         return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lowerKeyword) {
+        return value != null && value.toLowerCase().contains(lowerKeyword);
     }
     
     private String toJson(AuditLog log) {
@@ -458,8 +531,13 @@ public class AuditLogPersistenceService implements AuditService {
         sb.append("\"description\":\"").append(escape(log.getDescription())).append("\",");
         sb.append("\"result\":\"").append(escape(log.getResult())).append("\",");
         sb.append("\"details\":\"").append(escape(log.getDetails())).append("\",");
-        sb.append("\"ipAddress\":\"").append(escape(log.getIpAddress())).append("\",");
-        sb.append("\"timestamp\":").append(log.getTimestamp());
+        sb.append("\"ipAddress\":\"").append(escape(log.getIpAddress())).append("\"");
+        // traceId 仅在非空时输出（旧记录/未走请求线程的事件无此字段，保持行紧凑）
+        String traceId = log.getTraceId();
+        if (traceId != null && !traceId.isEmpty()) {
+            sb.append(",\"traceId\":\"").append(escape(traceId)).append("\"");
+        }
+        sb.append(",\"timestamp\":").append(log.getTimestamp());
         sb.append("}");
         return sb.toString();
     }
@@ -496,6 +574,7 @@ public class AuditLogPersistenceService implements AuditService {
                     case "result": log.setResult(value); break;
                     case "details": log.setDetails(value); break;
                     case "ipAddress": log.setIpAddress(value); break;
+                    case "traceId": log.setTraceId(value); break;
                     case "timestamp": log.setTimestamp(Long.parseLong(value)); break;
                 }
             }

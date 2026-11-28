@@ -11,8 +11,11 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * CAP 能力路由器
@@ -52,6 +55,12 @@ public class CapRouter {
 
     /** 能力处理器映射表 - 能力ID -> 处理器 */
     private final Map<String, CapHandler> handlers = new ConcurrentHashMap<>();
+
+    /** 地址到能力ID的映射 - 地址十六进制 -> capId */
+    private final Map<String, String> addressToCapId = new ConcurrentHashMap<>();
+
+    /** 域到能力ID列表的映射 - domainId -> capId列表 */
+    private final Map<String, List<String>> domainToCapIds = new ConcurrentHashMap<>();
 
     /** 事件发布器 */
     private SceneEventPublisher eventPublisher;
@@ -95,12 +104,28 @@ public class CapRouter {
     }
 
     /**
+     * 注册能力处理器（含地址信息）
+     *
+     * @param address 能力地址
+     * @param capId 能力ID
+     * @param handler 能力处理器
+     */
+    public void registerHandler(CapAddress address, String capId, CapHandler handler) {
+        handlers.put(capId, handler);
+        addressToCapId.put(address.toHex(), capId);
+        domainToCapIds.computeIfAbsent(address.getDomainId(), k -> new ArrayList<>()).add(capId);
+    }
+
+    /**
      * 注销能力处理器
      * 
      * @param capId 能力ID
      */
     public void unregisterHandler(String capId) {
         handlers.remove(capId);
+        // 清理地址和域映射
+        addressToCapId.entrySet().removeIf(entry -> capId.equals(entry.getValue()));
+        domainToCapIds.values().forEach(list -> list.remove(capId));
     }
 
     /**
@@ -173,6 +198,27 @@ public class CapRouter {
      */
     public Map<String, CapHandler> getRegisteredHandlers() {
         return new ConcurrentHashMap<>(handlers);
+    }
+
+    /**
+     * 根据地址解析能力ID
+     *
+     * @param hexAddress 十六进制地址（如 "40"）
+     * @return 对应的能力ID，未找到返回 null
+     */
+    public String resolveByAddress(String hexAddress) {
+        return addressToCapId.get(hexAddress != null ? hexAddress.toUpperCase() : null);
+    }
+
+    /**
+     * 根据域ID解析能力ID列表
+     *
+     * @param domainId 域ID
+     * @return 该域下的能力ID列表
+     */
+    public List<String> resolveByDomain(String domainId) {
+        List<String> capIds = domainToCapIds.get(domainId);
+        return capIds != null ? new ArrayList<>(capIds) : new ArrayList<>();
     }
 
     // ==================== 内部接口 ====================

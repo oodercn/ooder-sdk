@@ -1,9 +1,15 @@
 package net.ooder.scene.protocol;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class DepartmentShareManager {
+
+    private static final Logger log = LoggerFactory.getLogger(DepartmentShareManager.class);
+
     private Map<String, Peer> peers;
     private boolean running;
 
@@ -14,13 +20,13 @@ public class DepartmentShareManager {
 
     public void start() {
         running = true;
-        System.out.println("Department share manager started");
+        log.info("Department share manager started");
     }
 
     public void stop() {
         running = false;
         peers.clear();
-        System.out.println("Department share manager stopped");
+        log.info("Department share manager stopped");
     }
 
     public void discoverPeers() {
@@ -29,7 +35,7 @@ public class DepartmentShareManager {
         }
 
         // 模拟部门共享发现
-        System.out.println("Discovering peers in department network");
+        log.info("Discovering peers in department network");
         // 这里可以添加实际的发现逻辑
     }
 

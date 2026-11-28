@@ -217,13 +217,50 @@ public class SkillsMdParser {
         for (String block : blocks) {
             if (block.trim().isEmpty()) continue;
 
-            String[] lines = block.split("\n", 2);
-            if (lines.length >= 2) {
-                ScenarioDefinition scenario = new ScenarioDefinition();
-                scenario.setName(lines[0].trim());
-                scenario.setDescription(lines[1].trim());
-                doc.addScenario(scenario);
+            String[] lines = block.split("\n");
+            if (lines.length < 1) continue;
+
+            ScenarioDefinition scenario = new ScenarioDefinition();
+            scenario.setName(lines[0].trim());
+
+            StringBuilder description = new StringBuilder();
+            for (int i = 1; i < lines.length; i++) {
+                String line = lines[i].trim();
+                if (line.startsWith("- **类型**:") || line.startsWith("- **场景类型**:")) {
+                    String type = line.substring(line.indexOf(":") + 1).trim();
+                    scenario.setScenarioType(type);
+                } else if (line.startsWith("- **触发能力**:") || line.startsWith("- **触发**:")) {
+                    String trigger = line.substring(line.indexOf(":") + 1).trim();
+                    scenario.setTriggerCapability(trigger);
+                } else if (line.startsWith("- **检测清单**:") || line.startsWith("- **完整性检测**:")) {
+                    for (int j = i + 1; j < lines.length; j++) {
+                        String checkLine = lines[j].trim();
+                        if (!checkLine.startsWith("  - ") && !checkLine.startsWith("- ")) break;
+                        String check = checkLine.startsWith("  - ") ? checkLine.substring(4).trim() : checkLine.substring(2).trim();
+                        scenario.addValidationCheck(check);
+                    }
+                } else if (line.startsWith("- **必需组件**:") || line.startsWith("- **必要组件**:")) {
+                    String comps = line.substring(line.indexOf(":") + 1).trim();
+                    for (String comp : comps.split("[,，、]")) {
+                        String c = comp.trim();
+                        if (!c.isEmpty()) scenario.addRequiredComponent(c);
+                    }
+                } else if (line.startsWith("- **必需事件**:") || line.startsWith("- **必要事件**:")) {
+                    String events = line.substring(line.indexOf(":") + 1).trim();
+                    for (String evt : events.split("[,，、]")) {
+                        String e = evt.trim();
+                        if (!e.isEmpty()) scenario.addRequiredEvent(e);
+                    }
+                } else if (!line.isEmpty()) {
+                    if (description.length() > 0) description.append(" ");
+                    description.append(line);
+                }
             }
+
+            if (description.length() > 0) {
+                scenario.setDescription(description.toString());
+            }
+            doc.addScenario(scenario);
         }
     }
 

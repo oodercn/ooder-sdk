@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "description": "Axure Widget到ood ComponentType映射规则集 — 支持热加载",
+
+  "widgetTypeMapping": {
+    "Box":           { "componentType": "DIV",         "category": "container",  "fieldType": null },
+    "Rectangle":     { "componentType": "BLOCK",       "category": "container",  "fieldType": null },
+    "Dynamic Panel": { "componentType": "TABS",        "category": "container",  "fieldType": null, "subMapping": "states→tabItems" },
+    "Tab Control":   { "componentType": "TABS",        "category": "container",  "fieldType": null, "subMapping": "tabs→tabItems" },
+    "Form":          { "componentType": "FORMLAYOUT",  "category": "form",       "fieldType": null },
+    "Table":         { "componentType": "TREEGRID",    "category": "data",       "fieldType": null, "subMapping": "rows→data,columns→headers" },
+    "Repeater":      { "componentType": "TREEGRID",    "category": "data",       "fieldType": null, "subMapping": "dataset→rows,itemShape→headers" },
+    "Tree":          { "componentType": "TREEVIEW",    "category": "nav",        "fieldType": null, "subMapping": "treeItems→nodes" },
+    "Text Field":    { "componentType": "INPUT",       "category": "field",      "fieldType": "text" },
+    "Text Area":     { "componentType": "MULTILINES",  "category": "field",      "fieldType": "reason" },
+    "Droplist":      { "componentType": "COMBOINPUT",  "category": "field",      "fieldType": "status" },
+    "List Box":      { "componentType": "LIST",        "category": "field",      "fieldType": "status" },
+    "Checkbox":      { "componentType": "CHECKBOX",    "category": "field",      "fieldType": "boolean" },
+    "Radio Button":  { "componentType": "RADIOBOX",    "category": "field",      "fieldType": "enum" },
+    "Date Picker":   { "componentType": "DATEPICKER",  "category": "field",      "fieldType": "date" },
+    "Button":        { "componentType": "BUTTON",      "category": "action",     "fieldType": null },
+    "Label":         { "componentType": "LABEL",       "category": "display",    "fieldType": null },
+    "Text":          { "componentType": "LABEL",       "category": "display",    "fieldType": null },
+    "Image":         { "componentType": "IMAGE",       "category": "display",    "fieldType": null },
+    "Horizontal Line": { "componentType": "BLOCK",     "category": "display",    "fieldType": null }
+  },
+
+  "interactionMapping": {
+    "OnClick":            { "treegridEvent": "ROW_CLICK",  "formEvent": "SAVE",        "tabsEvent": "TAB_CHANGE",   "treeviewEvent": "NODE_CLICK" },
+    "OnDoubleClick":      { "treegridEvent": "DBLCLICK",   "formEvent": null,          "tabsEvent": null,           "treeviewEvent": null },
+    "OnValueChanged":     { "treegridEvent": null,         "formEvent": "FIELD_CHANGE","tabsEvent": null,           "treeviewEvent": null },
+    "OnSelectionChange":  { "treegridEvent": null,         "formEvent": null,          "tabsEvent": "TAB_CHANGE",   "treeviewEvent": "SELECT" },
+    "OnItemToggle":       { "treegridEvent": null,         "formEvent": null,          "tabsEvent": null,           "treeviewEvent": "TOGGLE" },
+    "OnPageLoad":         { "treegridEvent": "RELOAD",     "formEvent": "FORM_LOAD",   "tabsEvent": null,           "treeviewEvent": null }
+  },
+
+  "styleMapping": {
+    "fontFamily":   "cs.font.family",
+    "fontSize":     "cs.font.size",
+    "fontWeight":   "cs.font.weight",
+    "fontColor":    "cs.font.color",
+    "borderColor":  "cs.border.color",
+    "borderWidth":  "cs.border.width",
+    "borderStyle":  "cs.border.style",
+    "fillColor":    "cs.background.color",
+    "fillOpacity":  "cs.background.opacity",
+    "width":        "properties.width",
+    "height":       "properties.height",
+    "textAlign":    "properties.align",
+    "padding":      "cs.spacing.padding",
+    "margin":       "cs.spacing.margin"
+  },
+
+  "fieldTypeMapping": {
+    "Text Field":   { "fieldType": "text",    "componentType": "INPUT" },
+    "Text Area":    { "fieldType": "reason",  "componentType": "MULTILINES" },
+    "Droplist":     { "fieldType": "status",  "componentType": "COMBOINPUT" },
+    "Checkbox":     { "fieldType": "boolean", "componentType": "CHECKBOX" },
+    "Radio Button": { "fieldType": "enum",    "componentType": "RADIOBOX" },
+    "Date Picker":  { "fieldType": "date",    "componentType": "DATEPICKER" }
+  },
+
+  "widgetDetection": {
+    "htmlFeaturePatterns": {
+      "Table":         ["<table", "<tr", "<td"],
+      "Dynamic Panel": ["dynamic-panel", "dynamicpanel", "data-state"],
+      "Tab Control":   ["tab-control", "tabcontrol", "tabs-container"],
+      "Tree":          ["tree-view", "treeview", "tree-node"],
+      "Form":          ["<form", "form-layout"],
+      "Repeater":      ["repeater", "data-driven"]
+    },
+    "axureMarkers": ["axure", "Axure", "axurePrototype", "prototype"]
+  },
+
+  "scanLimits": {
+    "maxWidgetDepth": 10,
+    "maxWidgetsPerPage": 200,
+    "maxTableRows": 50,
+    "maxTreeDepth": 8,
+    "maxFieldsPerForm": 30
+  },
+
+  "componentPriority": {
+    "description": "当页面含多种Widget时，主组件类型选择优先级（高→低）",
+    "priority": ["TREEGRID", "FORMLAYOUT", "TABS", "TREEVIEW", "LIST", "GALLERY"]
+  },
+
+  "eventNameMapping": {
+    "axureWidgetParsed": "axure_widget_parsed",
+    "componentSuggestion": "component_suggestion",
+    "axureImportComplete": "axure_import_complete"
+  },
+
+  "humanConfirmConfig": {
+    "confirmType": "AXURE_IMPORT",
+    "timeoutMs": 180000,
+    "fallbackStrategy": "auto_accept",
+    "message": "Axure原型解析完成，请确认组件映射结果",
+    "actions": [
+      {"id": "confirmed", "label": "确认使用", "primary": true},
+      {"id": "partial", "label": "部分采纳", "primary": false},
+      {"id": "rejected", "label": "重新上传", "primary": false}
+    ]
+  }
+}

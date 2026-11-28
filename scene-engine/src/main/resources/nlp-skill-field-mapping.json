@@ -1,0 +1,62 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "NlpSkillContextHelper字段映射配置 — 从硬编码Map key抽取",
+    "extractedFrom": "NlpSkillContextHelper.java:L16-L202",
+    "extractedDate": "2026-07-28"
+  },
+  "pipelineContextFields": [
+    {"mapKey": "query", "beanProperty": "query", "type": "String"},
+    {"mapKey": "workMode", "beanProperty": "workMode", "type": "String"},
+    {"mapKey": "sceneGroupId", "beanProperty": "sceneGroupId", "type": "String"},
+    {"mapKey": "projectName", "beanProperty": "projectName", "type": "String"},
+    {"mapKey": "buildLevel", "beanProperty": "buildLevel", "type": "String"},
+    {"mapKey": "forceLlmAnalysis", "beanProperty": "forceLlmAnalysis", "type": "Boolean"},
+    {"mapKey": "llmIntensifyLevel", "beanProperty": "llmIntensifyLevel", "type": "String"},
+    {"mapKey": "domainId", "beanProperty": "domainId", "type": "String"},
+    {"mapKey": "domainType", "beanProperty": "domainType", "type": "String"},
+    {"mapKey": "userId", "beanProperty": "userId", "type": "String"},
+    {"mapKey": "sceneId", "beanProperty": "sceneId", "type": "String"},
+    {"mapKey": "designerOnly", "beanProperty": "designerOnly", "type": "Boolean"},
+    {"mapKey": "autoSave", "beanProperty": "autoSave", "type": "Boolean"},
+    {"mapKey": "llmProvider", "beanProperty": "llmProvider", "type": "String"},
+    {"mapKey": "originalQuery", "beanProperty": "originalQuery", "type": "String"},
+    {"mapKey": "conversationHistory", "beanProperty": "conversationHistory", "type": "List<Object>"},
+    {"mapKey": "previousResult", "beanProperty": "previousResult", "type": "Map<String,Object>"}
+  ],
+  "pipelineResultIntentFields": [
+    {"mapKey": "intent", "beanProperty": "intent", "type": "String"},
+    {"mapKey": "componentType", "beanProperty": "componentType", "type": "String"},
+    {"mapKey": "confidence", "beanProperty": "confidence", "type": "Double"}
+  ],
+  "pipelineResultEntityFields": [
+    {"mapKey": "moduleName", "beanProperty": "moduleName", "type": "String"},
+    {"mapKey": "caption", "beanProperty": "caption", "type": "String"},
+    {"mapKey": "systemName", "beanProperty": "systemName", "type": "String"},
+    {"mapKey": "fields", "beanProperty": "fields", "type": "List<String>"},
+    {"mapKey": "entities", "beanProperty": "entities", "type": "Map<String,Object>"},
+    {"mapKey": "chartEngineType", "beanProperty": "chartEngineType", "type": "String"},
+    {"mapKey": "fieldEnglishNames", "beanProperty": "fieldEnglishNames", "type": "List<String>"},
+    {"mapKey": "fieldTypes", "beanProperty": "fieldTypes", "type": "Map<String,String>"},
+    {"mapKey": "moduleEnglishName", "beanProperty": "moduleEnglishName", "type": "String"},
+    {"mapKey": "apiBaseUrl", "beanProperty": "apiBaseUrl", "type": "String"}
+  ],
+  "pipelineResultDesignFields": [
+    {"mapKey": "genJson", "beanProperty": "genJson", "type": "String"},
+    {"mapKey": "styleJson", "beanProperty": "styleJson", "type": "String"},
+    {"mapKey": "designerJson", "beanProperty": "designerJson", "type": "String"},
+    {"mapKey": "designerResult", "beanProperty": "designerResult", "type": "Object"},
+    {"mapKey": "layoutSceneId", "beanProperty": "layoutSceneId", "type": "String"},
+    {"mapKey": "component", "beanProperty": "component", "type": "Object"}
+  ],
+  "pipelineResultIntegrationFields": [
+    {"mapKey": "className", "beanProperty": "className", "type": "String"},
+    {"mapKey": "modulePath", "beanProperty": "modulePath", "type": "String"},
+    {"mapKey": "saved", "beanProperty": "saved", "type": "Boolean"},
+    {"mapKey": "multiModule", "beanProperty": "multiModule", "type": "Boolean"},
+    {"mapKey": "openMode", "beanProperty": "openMode", "type": "String"},
+    {"mapKey": "designerAvailable", "beanProperty": "designerAvailable", "type": "Boolean"},
+    {"mapKey": "viewClassExists", "beanProperty": "viewClassExists", "type": "Boolean"},
+    {"mapKey": "refreshStrategy", "beanProperty": "refreshStrategy", "type": "String"}
+  ]
+}

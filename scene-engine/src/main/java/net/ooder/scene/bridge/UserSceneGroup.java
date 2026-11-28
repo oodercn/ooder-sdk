@@ -196,8 +196,8 @@ public class UserSceneGroup implements AutoCloseable {
     public KnowledgeBinding addKnowledgeBinding(String knowledgeBaseId, String name, String layer) {
         KnowledgeBinding binding = new KnowledgeBinding();
         binding.setSceneGroupId(sceneGroupId);
-        binding.setKbId(knowledgeBaseId);
-        binding.setKbName(name);
+        binding.setKnowledgeBaseId(knowledgeBaseId);
+        binding.setKnowledgeBaseName(name);
         binding.setLayer(layer);
         binding.setBindTime(System.currentTimeMillis());
         

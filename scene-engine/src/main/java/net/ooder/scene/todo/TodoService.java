@@ -107,6 +107,19 @@ public interface TodoService {
      * @return 分页结果
      */
     PageResult<TodoDTO> listUserTodos(String userId, TodoQuery query);
+
+    /**
+     * ★ 2026-09-12: 获取**全部**待办（不限场景组）。
+     *
+     * <p>为什么需要：工作台 {@code /api/bpm/workbench/todos} 原先只按场景组枚举
+     * （{@code sceneGroupManager.getAllSceneGroups()} → {@code listSceneGroupTodos}），
+     * 而未绑定到任何场景组的来源（BPM_WORKFLOW 聚合待办）**永远不可见**
+     * ——真机实证：待办文件已落盘 11 条，该端点却返回 {@code data: []}。</p>
+     *
+     * @param query 查询条件（可空）
+     * @return 分页结果
+     */
+    PageResult<TodoDTO> listAllTodos(TodoQuery query);
     
     /**
      * 获取待办详情
@@ -169,7 +182,78 @@ public interface TodoService {
      * @return 是否成功
      */
     boolean completeTodo(String userId, String todoId);
-    
+
+    /**
+     * 开始执行待办（ACCEPTED → IN_PROGRESS）
+     *
+     * @param userId 用户ID
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean startTodo(String userId, String todoId);
+
+    /**
+     * 暂停待办（IN_PROGRESS → PAUSED via subStatus）
+     * 
+     * @param userId 用户ID
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean pauseTodo(String userId, String todoId);
+
+    /**
+     * 恢复待办（PAUSED → IN_PROGRESS via subStatus）
+     * 
+     * @param userId 用户ID
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean resumeTodo(String userId, String todoId);
+
+    /**
+     * 重试失败待办
+     * 
+     * @param userId 用户ID
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean retryTodo(String userId, String todoId);
+
+    /**
+     * 认领待办（候选用户/组场景）
+     * 
+     * @param userId 用户ID
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean claimTodo(String userId, String todoId);
+
+    /**
+     * 委派待办给另一人
+     * 
+     * @param fromUserId 原分配人
+     * @param toUserId 目标分配人
+     * @param todoId 待办ID
+     * @return 是否成功
+     */
+    boolean delegateTodo(String fromUserId, String toUserId, String todoId);
+
+    /**
+     * 按流程实例ID查询待办列表
+     *
+     * @param processInstId 流程实例ID
+     * @return 待办列表
+     */
+    List<TodoDTO> listByProcessInstId(String processInstId);
+
+    /**
+     * 按任务来源查询待办列表
+     *
+     * @param taskSource 任务来源
+     * @return 待办列表
+     */
+    List<TodoDTO> listByTaskSource(TaskSource taskSource);
+
     /**
      * 审批待办
      * 

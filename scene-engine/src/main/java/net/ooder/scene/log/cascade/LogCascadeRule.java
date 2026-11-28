@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 public enum LogCascadeRule {
 
     LLM_TO_AUDIT(
-        LogCategory.LLM_CALL,
+        LogCategory.LLM_AGENT,
         LogCategory.AUDIT,
         trigger -> trigger.getStatus() == LogStatus.SUCCESS
                 || trigger.getStatus() == LogStatus.FAILURE,

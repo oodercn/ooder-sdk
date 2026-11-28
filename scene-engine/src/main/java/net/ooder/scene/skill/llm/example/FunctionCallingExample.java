@@ -5,6 +5,9 @@ import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
 import net.ooder.scene.skill.llm.FunctionCall;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.*;
 
 /**
@@ -42,6 +45,8 @@ import java.util.*;
  * @since 2.3.1
  */
 public class FunctionCallingExample {
+
+    private static final Logger log = LoggerFactory.getLogger(FunctionCallingExample.class);
 
     private final Map<String, FunctionDefinition> functions = new HashMap<>();
     private final Map<String, FunctionExecutor> executors = new HashMap<>();
@@ -169,7 +174,7 @@ public class FunctionCallingExample {
                 result.put(key, json.get(key));
             }
         } catch (Exception e) {
-            System.err.println("Failed to parse arguments: " + argsJson);
+            log.error("Failed to parse arguments: {}", argsJson);
         }
         
         return result;
@@ -279,16 +284,16 @@ public class FunctionCallingExample {
                 return result;
             });
         
-        System.out.println("=== 注册的函数 ===");
+        log.info("=== 注册的函数 ===");
         for (String name : registry.getFunctionNames()) {
-            System.out.println("- " + name);
+            log.info("- {}", name);
         }
         
-        System.out.println("\n=== LLM Tools 格式 ===");
+        log.info("\n=== LLM Tools 格式 ===");
         List<Map<String, Object>> tools = registry.getToolsForLLM();
-        System.out.println(JSON.toJSONString(tools, JSONWriter.Feature.PrettyFormat));
+        log.info(JSON.toJSONString(tools, JSONWriter.Feature.PrettyFormat));
         
-        System.out.println("\n=== 模拟函数调用 ===");
+        log.info("\n=== 模拟函数调用 ===");
         Map<String, Object> toolCall = new HashMap<>();
         Map<String, Object> func = new HashMap<>();
         func.put("name", "get_weather");
@@ -296,6 +301,6 @@ public class FunctionCallingExample {
         toolCall.put("function", func);
         
         Object result = registry.executeFunctionCall(toolCall);
-        System.out.println(JSON.toJSONString(result, JSONWriter.Feature.PrettyFormat));
+        log.info(JSON.toJSONString(result, JSONWriter.Feature.PrettyFormat));
     }
 }

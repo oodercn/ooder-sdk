@@ -1,5 +1,7 @@
 package net.ooder.scene.protocol;
 
+import net.ooder.bpm.enums.ActivityStatus;
+
 public class Session {
     private String sessionId;
     private String userId;
@@ -35,6 +37,6 @@ public class Session {
     }
 
     public boolean isActive() {
-        return "ACTIVE".equals(status) && !isExpired();
+        return ActivityStatus.ACTIVE.matches(status) && !isExpired();
     }
 }

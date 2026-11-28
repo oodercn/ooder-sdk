@@ -1,6 +1,6 @@
 package net.ooder.scene.llm.knowledge;
 
-import net.ooder.scene.llm.context.KnowledgeContext.KnowledgeChunk;
+import net.ooder.sdk.context.KnowledgeContext.KnowledgeChunk;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

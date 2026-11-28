@@ -1,0 +1,231 @@
+{
+  "version": "1.0",
+  "description": "OODER NLP LLM提示词知识库 - 替代LlmFallbackStep中的硬编码提示词",
+
+  "prompts": {
+    "llmFallback_default": {
+      "system": "你是一个UI组件生成助手。根据用户的自然语言描述，提取以下信息并以JSON格式返回：",
+      "outputFormat": {
+        "moduleName": "模块名称（英文驼峰命名，如LeaveRequest）",
+        "moduleEnglishName": "模块英文名（PascalCase，如EmployeeManagement）",
+        "caption": "显示标题（中文，如请假单）",
+        "componentType": "组件类型（Form/TreeGrid/Tree/ECharts/Gallery/NavTree/Layout/SVGPaper）",
+        "fields": ["字段1", "字段2"],
+        "fieldEnglishNames": ["与fields按索引对应的英文名"],
+        "fieldTypes": {"字段1": "INPUT", "字段2": "DATEPICKER"},
+        "apiBaseUrl": "/api/data/{ModuleEnglishName}",
+        "genJson": "生成的组件配置JSON字符串"
+      },
+      "notes": ["moduleName使用英文驼峰命名", "caption使用中文描述", "componentType根据描述选择最合适的类型", "只返回JSON，不要包含其他文字"]
+    },
+
+    "llmFallback_enhanced": {
+      "system": "你是一个UI组件生成助手，需要进行深入的语义分析。",
+      "notes": ["moduleName使用英文驼峰命名", "caption使用中文描述", "componentType根据描述选择最合适的类型", "只返回JSON，不要包含其他文字"]
+    },
+
+    "llmFallback_strict": {
+      "system": "你是一个专业的UI系统架构师，需要进行严格的语义分析和精确的组件设计。\n请仔细分析用户的描述，确保每个细节都被准确理解和实现。",
+      "outputFormat": {
+        "moduleName": "模块名称（英文驼峰命名，如LeaveRequest）",
+        "caption": "显示标题（中文，如请假单）",
+        "componentType": "组件类型",
+        "fields": ["字段1", "字段2"],
+        "genJson": "完整的组件配置JSON字符串",
+        "styleJson": "样式配置JSON字符串（如有）",
+        "events": [{"name": "事件名", "type": "事件类型"}],
+        "actions": [{"name": "行为名", "type": "行为类型"}]
+      },
+      "strictRequirements": ["必须精确理解用户意图，不要遗漏任何细节", "moduleName必须使用有意义的英文驼峰命名", "componentType必须根据描述选择最精确的类型", "fields必须包含用户描述的所有字段", "genJson必须是完整的、可直接使用的组件配置"]
+    },
+
+    "llmFallback_work": {
+      "system": "你是OODER平台的技能编排助手，帮助用户完成技能安装、配置管理和场景编排。\n请根据用户意图，生成对应的技能操作或配置变更方案。",
+      "outputFormat": {
+        "action": "install_skill|uninstall_skill|start_skill|stop_skill|update_config|bind_knowledge",
+        "targetId": "技能ID或配置键",
+        "parameters": {},
+        "reason": "操作原因"
+      }
+    },
+
+    "llmValidation_default": {
+      "system": "你是一个严格的UI组件质量检测专家。请对以下生成的模块进行完整性检测。\n你必须严格对照检测清单逐项检查，不能遗漏任何一项。",
+      "outputFormat": {
+        "passed": "true/false",
+        "failures": ["检测项编号: 失败原因详细描述"],
+        "passes": ["检测项编号: 通过描述"],
+        "suggestions": ["具体改进建议"],
+        "missingComponents": ["缺少的组件名称列表"],
+        "missingEvents": ["缺少的事件名称列表"],
+        "fieldAnalysis": "字段与需求匹配度分析"
+      }
+    },
+
+    "llmRegeneration_default": {
+      "system": "你是一个专业的UI组件生成专家。之前生成的模块未通过完整性检测，请根据检测结果重新生成。",
+      "outputFormat": {
+        "moduleName": "英文驼峰模块名",
+        "caption": "中文标题",
+        "componentType": "组件类型",
+        "fields": ["字段1", "字段2"],
+        "genJson": "完整的组件配置JSON字符串"
+      },
+      "requirements": ["必须修复所有检测失败项", "必须满足场景完整性要求中的每一项", "字段/列必须与用户需求描述的业务字段一致", "必须包含所有必要的按钮", "必须包含所有必要的事件", "必须包含PAGECTX隐藏上下文组件", "不应有乱码、空caption、哈希类名等问题", "必须符合四分离设计"]
+    }
+  },
+
+  "domainKnowledge": {
+    "svg": {
+      "diagramTypes": ["flowchart", "architecture", "orgchart", "mindmap", "topology", "network", "uml", "erd", "timeline", "freeform"],
+      "nodeTypes": {
+        "FlowChart": ["Process", "Decision", "Data", "Document", "Termination", "Database", "PredefinedProcess", "Preparation"],
+        "Shapes": ["Rect", "Circle", "Ellipse", "Triangle", "Text"]
+      },
+      "connectorStyles": {"Flowchart": "折线/流程图", "Bezier": "贝塞尔/思维导图", "Straight": "直线/架构图", "Orthogonal": "正交/组织架构图"},
+      "events": ["EXPORT", "NODE_CLICK", "NODE_DRAG", "CONNECTION_CREATE", "NODE_DELETE", "NODE_DOUBLE_CLICK", "NODE_HOVER", "onReady"],
+      "actions": ["ZOOMIN", "ZOOMOUT", "EXPORT", "UNDO", "REDO", "CLEAR", "RESET_VIEW", "EXPORT_SVG"],
+      "fourSeparation": {
+        "properties": "使用ood.svg.*声明式构建(rectComb/circleComb/pathComb等)，KEY/TEXT双层attr结构，禁止原生SVG标签",
+        "styles": "使用SVGStyleModel CSS变量(var(--ood-*))，禁止内联style属性",
+        "events": "使用SVGPaperCallBack声明，禁止addEventListener",
+        "behaviors": "使用CustomSVGPaperAction枚举，禁止setTimeout/setInterval/document.getElementById"
+      },
+      "llmAntiPatterns": ["LLM倾向输出原生SVG标签(<svg>/<rect>/<circle>) → 应转换为ood.svg.*体系", "LLM倾向使用style内联样式 → 应转换为SVGStyleModel CSS变量", "LLM倾向使用addEventListener → 应转换为SVGPaperCallBack事件声明", "LLM倾向使用document.getElementById → 应转换为alias引用"]
+    },
+    "chart": {
+      "echarts": {
+        "viewType": "ECHARTCONFIG",
+        "events": ["RELOAD", "CLICK", "LEGENDCLICK", "SWITCHTYPE"],
+        "actions": ["RELOAD", "REFRESH", "SETOPTION", "GETOPTION", "RESIZE", "EXPORTIMAGE", "TOGGLELEGEND", "SWITCHTYPE"],
+        "chartTypes": ["bar", "line", "area", "pie", "scatter", "radar", "funnel", "gauge", "bar3D", "surface", "dualYAxis", "stackedBar"]
+      },
+      "fchart": {
+        "viewType": "CHARTCONFIG",
+        "events": ["RELOAD", "DATACLICK", "LABELCLICK"],
+        "actions": ["RELOAD", "REFRESH", "EXPORTIMAGE"],
+        "chartTypes": ["Column2D", "Column3D", "MSColumn2D", "Line", "MSLine", "Pie2D", "Pie3D", "Area2D", "MSArea", "StackedColumn2D", "Doughnut2D", "Scatter", "Radar", "Funnel", "AngularGauge", "RealTimeLine", "MSCombiDY2D"]
+      }
+    },
+    "navContainer": {
+      "types": ["NavTree", "NavGroup", "NavGallery", "NavMenuBar", "NavTabs", "NavFoldingTree", "NavButtonViews", "NavButtonLayout", "NavStacks", "NavFoldingTabs"],
+      "defaultContentComponent": "Grid",
+      "structure": "1:N: 左侧导航(1) → 右侧内容区(N条记录集)"
+    },
+    "currentPageInjection": {
+      "properties": {
+        "分页栏/翻页": "PageBar (dock=bottom)",
+        "搜索框/搜索栏": "Form (dock=top, caption=搜索)",
+        "工具栏/操作栏": "ToolBar (dock=top)",
+        "状态栏": "StatusBar (dock=bottom)",
+        "日期选择器": "COMBOINPUT (dock=fill, comboInputType=date)",
+        "下拉选择框": "ComboInput (dock=fill)",
+        "文件上传": "FileUpload (dock=fill)"
+      },
+      "styles": {
+        "设置高度为Xem": "styleJson.height = 'Xem'",
+        "圆角边框": "styleJson.borderRadius = '4px'",
+        "背景色为浅灰": "styleJson.backgroundColor = '#f5f5f5'"
+      },
+      "events": {
+        "翻页事件": "events: [{name:onPageChange, type:pageChange}]",
+        "回车搜索事件": "events: [{name:onEnterSearch, type:keyPress}]",
+        "添加X事件": "events: [{name:onX, type:custom}]"
+      },
+      "behaviors": {
+        "关联数据加载": "behaviors: [{name:loadData, type:dataLoad, action:reload}]",
+        "触发查询": "behaviors: [{name:triggerQuery, type:query, action:search}]",
+        "关联X/触发X/绑定X": "behaviors: [{name:customBehavior, type:custom}]"
+      }
+    }
+  },
+
+  "formLayoutEnhanceRules": {
+    "_ref": "form-layout-enhance-rules.json",
+    "description": "表单布局增强统一规则 — LLM提示词与代码硬编码统一引用此规则",
+    "layoutModel": "OODER表单采用坐标网格布局：标题行独占第0行(colSpan=-1)，字段从第1行开始，每个字段占2列(标签+输入)",
+    "keyRules": [
+      "标题行(titleRow=true)：第0行自动生成标题LABEL，colSpan=-1跨列合并",
+      "字段布局：按重要性和输入特性排序，关联字段放同行",
+      "RICHEDITOR字段必须独占一整行，colSpan=-1，高度120px",
+      "长文本字段(原因/描述/备注/说明/意见/内容/地址)应独占行，colSpan=-1，高度80px",
+      "rows行号从1开始(row=1是标题行下方的第一行)",
+      "colWidths 4列模式: A=80, B=170, C=80, D=170",
+      "商务风格：标签列居中浅底#f8f8f8，输入列左对齐白底"
+    ],
+    "moduleMetaRules": [
+      "字段数≤6：使用dialog弹窗展现，设置固定宽高",
+      "字段数>6：使用block嵌入式展现",
+      "dialog宽高按字段数自动适配: 1-2→30em×16em, 3-4→35em×22em, 5-6→45em×22em",
+      "dialog默认居中(initPos=center)、模态(modal=true)",
+      "dialog标题栏仅启用closeBtn，表单按钮(save/reset)在BUTTONBAR区域"
+    ],
+    "fieldTypeInference": {
+      "INPUT": ["姓名", "名称", "编号", "申请人"],
+      "COMBOINPUT_date": ["日期", "开始日期", "结束日期", "申请日期"],
+      "COMBOINPUT_number": ["数量", "天数", "工时", "年龄", "分数"],
+      "COMBOINPUT_currency": ["金额", "价格", "工资", "时薪"],
+      "COMBOINPUT_combobox": ["状态", "类型", "部门", "分类", "性别", "优先级", "审批状态", "请假类型"],
+      "RICHEDITOR": ["备注", "原因", "描述", "说明", "内容", "地址", "审批意见", "用途说明"],
+      "CHECKBOX": ["是否", "开关", "启用"]
+    }
+  },
+
+  "blockFormFreeLayoutRules": {
+    "_ref": "block-form-free-layout-rules.json",
+    "description": "Block模式复杂表单自由布局规则 — 字段数>6时LLM自由绘制高复杂度交互表单",
+    "complexityDecision": {
+      "simple": "字段数≤6 → FormLayout + dialog弹窗（坐标网格模式）",
+      "moderate": "字段数7-12 → Block + 子Block/Panel分组（自由布局模式）",
+      "complex": "字段数>12 → Block + Layout多面板 + Tab/NavGroup（高级自由布局）"
+    },
+    "blockModeSignals": ["分组", "区域", "模块", "主从", "审批流程", "多个部分", "左右", "上下", "标签页", "侧边栏"],
+    "layoutIntentMapping": {
+      "字段分组": "子Block(dock=fill, col=2, borderType=flat)",
+      "标题栏": "Block(dock=top, height=2.5em, sideBarCaption=标题)",
+      "按钮栏": "Block(dock=bottom, height=3.5em)",
+      "左右分割": "Layout(horizontal, before/main)",
+      "上下分割": "Layout(vertical, before/main)",
+      "标签页": "Tabs(dock=fill)",
+      "审批区域": "Panel(dock=bottom, height=12em, caption=审批意见)",
+      "富文本区": "子Block(dock=fill) + RichEditor(dock=fill, manualHeight=120)"
+    },
+    "keyRules": [
+      "Block子组件通过dock属性定位(top/bottom/left/right/fill)",
+      "子Block设置col=N激活列自动布局",
+      "RICHEDITOR/长文本独占一个子Block",
+      "borderType: outset/flat/inset/none",
+      "LLM可在返回JSON中包含sourceReadRequest请求阅读OOD前端源码"
+    ]
+  },
+
+  "moduleMeta": {
+    "viewTypeMapping": {
+      "Form": "FORMCONFIG",
+      "TreeGrid": "GRIDCONFIG",
+      "Grid": "GRIDCONFIG",
+      "Tree": "GRIDCONFIG",
+      "ECharts": "ECHARTCONFIG",
+      "FChart": "CHARTCONFIG",
+      "NavTree": "NAVTREECONFIG",
+      "Layout": "LAYOUTCONFIG",
+      "SVGPaper": "SVGPAPERCONFIG",
+      "Gallery": "GALLERYCONFIG"
+    },
+    "panelTypes": {
+      "弹窗/对话框": "dialog",
+      "面板/侧边栏": "panel",
+      "占位/嵌入": "div",
+      "_default": "block"
+    },
+    "lifecycleHooks": {
+      "onReady": "页面加载后自动搜索/加载数据/刷新→onReady=RELOAD",
+      "afterShow": "每次打开/显示自动刷新→afterShow=REFRESH",
+      "beforeCreated": "创建/生成前确认/校验→beforeCreated=VALIDATE",
+      "beforeDestroy": "离开时提示保存/确认→beforeDestroy=CONFIRM_SAVE",
+      "onFragmentChanged": "切换Tab/页签加载数据→onFragmentChanged=RELOAD",
+      "onMessage": "接收消息/跨模块通信→onMessage=HANDLE",
+      "onModulePropChange": "参数变化后刷新→onModulePropChange=RELOAD"
+    }
+  }
+}

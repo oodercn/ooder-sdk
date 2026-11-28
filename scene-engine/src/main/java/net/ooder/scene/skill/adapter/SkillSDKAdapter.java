@@ -1,11 +1,12 @@
 package net.ooder.scene.skill.adapter;
 
 import net.ooder.scene.skill.state.SkillLifecycleState;
-import net.ooder.scene.skill.state.SkillLifecycleState;
 import net.ooder.skills.api.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -29,6 +30,11 @@ public class SkillSDKAdapter {
     private final SkillRegistry skillRegistry;
     private final SkillInstaller skillInstaller;
     private final SkillDiscoverer skillDiscoverer;
+
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    private final Map<String, SkillService> serviceCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public SkillSDKAdapter(SkillRegistry skillRegistry, SkillInstaller skillInstaller, SkillDiscoverer skillDiscoverer) {
         this.skillRegistry = skillRegistry;
@@ -187,9 +193,27 @@ public class SkillSDKAdapter {
      * 获取SkillService
      */
     public SkillService findSkillService(String skillId) {
-        // 从注册表获取SkillService
-        // 注意：这里需要根据实际SDK API调整
-        return null; // 占位，需要根据实际情况实现
+        // 先从缓存获取
+        SkillService cached = serviceCache.get(skillId);
+        if (cached != null) {
+            return cached;
+        }
+
+        // 通过ApplicationContext动态查找SkillService实现
+        try {
+            Map<String, SkillService> beans = applicationContext.getBeansOfType(SkillService.class);
+            for (Map.Entry<String, SkillService> entry : beans.entrySet()) {
+                SkillService service = entry.getValue();
+                if (service.getSkillId() != null && service.getSkillId().equals(skillId)) {
+                    serviceCache.put(skillId, service);
+                    return service;
+                }
+            }
+        } catch (Exception e) {
+            log.error("Failed to find SkillService for skill: {}", skillId, e);
+        }
+
+        return null;
     }
 
     /**

@@ -24,7 +24,11 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         "embedding_model VARCHAR(255), " +
         "created_at BIGINT, " +
         "updated_at BIGINT, " +
-        "metadata TEXT" +
+        "metadata TEXT, " +
+        // ★ T1-1(2026-09-14)：KB 中枢分层与评测策略
+        "category VARCHAR(50), " +
+        "tier_key VARCHAR(255), " +
+        "eval_policy TEXT" +
         ")";
 
     private static final String CREATE_DOC_TABLE = 
@@ -38,6 +42,14 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         "created_at BIGINT, " +
         "updated_at BIGINT, " +
         "metadata TEXT, " +
+        // ★ T1-1(2026-09-14)：四层知识体系与飞轮治理字段
+        "category VARCHAR(50), " +
+        "quality_score REAL, " +
+        "usage_count INTEGER, " +
+        "adopt_count INTEGER, " +
+        "version INTEGER, " +
+        "lineage TEXT, " +
+        "candidate_id VARCHAR(255), " +
         "PRIMARY KEY (doc_id, kb_id), " +
         "FOREIGN KEY (kb_id) REFERENCES knowledge_bases(kb_id) ON DELETE CASCADE" +
         ")";
@@ -113,6 +125,86 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
             stmt.execute(CREATE_PERMISSION_TABLE);
             log.debug("Database tables created/verified");
         }
+        migrateColumns();
+    }
+
+    /**
+     * ★ T1-1(2026-09-14)：存量库列迁移。
+     *
+     * <p>{@code CREATE TABLE IF NOT EXISTS} 不会为已存在的表补列，因此 T1-1 新增的
+     * 分层/治理字段对存量库必须显式 ALTER，否则 SQL 模式下新字段会被静默丢弃。
+     * 通过 JDBC {@link java.sql.DatabaseMetaData} 探测既有列，仅补缺失列（幂等）。</p>
+     */
+    private void migrateColumns() {
+        Map<String, String> kbColumns = new LinkedHashMap<>();
+        kbColumns.put("category", "VARCHAR(50)");
+        kbColumns.put("tier_key", "VARCHAR(255)");
+        kbColumns.put("eval_policy", "TEXT");
+
+        Map<String, String> docColumns = new LinkedHashMap<>();
+        docColumns.put("category", "VARCHAR(50)");
+        docColumns.put("quality_score", "REAL");
+        docColumns.put("usage_count", "INTEGER");
+        docColumns.put("adopt_count", "INTEGER");
+        docColumns.put("version", "INTEGER");
+        docColumns.put("lineage", "TEXT");
+        docColumns.put("candidate_id", "VARCHAR(255)");
+
+        ensureColumns("knowledge_bases", kbColumns);
+        ensureColumns("documents", docColumns);
+    }
+
+    /** 为指定表补齐缺失列（幂等；已存在则跳过）。 */
+    private void ensureColumns(String table, Map<String, String> required) {
+        Set<String> existing = readExistingColumns(table);
+        if (existing.isEmpty()) {
+            // 探测失败（驱动/权限差异）时不做 ALTER，避免误判导致重复加列异常
+            log.debug("[SqlKnowledgeRepository] 未能探测表 {} 的列信息，跳过迁移", table);
+            return;
+        }
+        for (Map.Entry<String, String> e : required.entrySet()) {
+            String column = e.getKey();
+            if (existing.contains(column.toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            String sql = "ALTER TABLE " + table + " ADD COLUMN " + column + " " + e.getValue();
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute(sql);
+                log.info("[SqlKnowledgeRepository] 已补列: {} ({})", table + "." + column, e.getValue());
+            } catch (SQLException ex) {
+                // 并发迁移或方言差异：记录后继续，读写侧按列存在性兜底
+                log.warn("[SqlKnowledgeRepository] 补列失败 {}.{}: {}", table, column, ex.getMessage());
+            }
+        }
+    }
+
+    /** 读取表既有列名（小写）。探测失败返回空集合。 */
+    private Set<String> readExistingColumns(String table) {
+        Set<String> columns = new LinkedHashSet<>();
+        try (ResultSet rs = getConnection().getMetaData().getColumns(null, null, table, null)) {
+            while (rs.next()) {
+                String name = rs.getString("COLUMN_NAME");
+                if (name != null) {
+                    columns.add(name.toLowerCase(Locale.ROOT));
+                }
+            }
+        } catch (SQLException e) {
+            log.debug("[SqlKnowledgeRepository] getColumns({}) 失败: {}", table, e.getMessage());
+        }
+        if (columns.isEmpty()) {
+            // 部分方言表名大小写敏感（H2 默认大写），再探测一次大写形式
+            try (ResultSet rs = getConnection().getMetaData().getColumns(null, null, table.toUpperCase(Locale.ROOT), null)) {
+                while (rs.next()) {
+                    String name = rs.getString("COLUMN_NAME");
+                    if (name != null) {
+                        columns.add(name.toLowerCase(Locale.ROOT));
+                    }
+                }
+            } catch (SQLException e) {
+                log.debug("[SqlKnowledgeRepository] getColumns({}) 失败: {}", table.toUpperCase(Locale.ROOT), e.getMessage());
+            }
+        }
+        return columns;
     }
 
     @Override
@@ -151,8 +243,9 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         }
 
         String sql = "INSERT OR REPLACE INTO knowledge_bases " +
-            "(kb_id, name, description, owner_id, embedding_model, created_at, updated_at, metadata) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            "(kb_id, name, description, owner_id, embedding_model, created_at, updated_at, metadata, " +
+            "category, tier_key, eval_policy) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
             pstmt.setString(1, kb.getKbId());
@@ -163,6 +256,9 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
             pstmt.setLong(6, kb.getCreatedAt());
             pstmt.setLong(7, kb.getUpdatedAt());
             pstmt.setString(8, serializeMap(kb.getMetadata()));
+            pstmt.setString(9, kb.getCategory());
+            pstmt.setString(10, kb.getTierKey());
+            pstmt.setString(11, serializeMap(kb.getEvalPolicy()));
             pstmt.executeUpdate();
             log.debug("Saved knowledge base: {}", kb.getKbId());
         } catch (SQLException e) {
@@ -269,8 +365,9 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         }
 
         String sql = "INSERT OR REPLACE INTO documents " +
-            "(doc_id, kb_id, title, content, source, doc_type, created_at, updated_at, metadata) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            "(doc_id, kb_id, title, content, source, doc_type, created_at, updated_at, metadata, " +
+            "category, quality_score, usage_count, adopt_count, version, lineage, candidate_id) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement pstmt = getConnection().prepareStatement(sql)) {
             pstmt.setString(1, document.getDocId());
@@ -282,6 +379,13 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
             pstmt.setLong(7, document.getCreatedAt());
             pstmt.setLong(8, document.getUpdatedAt());
             pstmt.setString(9, serializeMap(document.getMetadata()));
+            pstmt.setString(10, document.getCategory());
+            pstmt.setDouble(11, document.getQualityScore());
+            pstmt.setInt(12, document.getUsageCount());
+            pstmt.setInt(13, document.getAdoptCount());
+            pstmt.setInt(14, document.getVersion());
+            pstmt.setString(15, serializeMap(document.getLineage()));
+            pstmt.setString(16, document.getCandidateId());
             pstmt.executeUpdate();
             log.debug("Saved document: {} in kb: {}", document.getDocId(), document.getKbId());
         } catch (SQLException e) {
@@ -533,6 +637,10 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         kb.setCreatedAt(rs.getLong("created_at"));
         kb.setUpdatedAt(rs.getLong("updated_at"));
         kb.setMetadata(deserializeMap(rs.getString("metadata")));
+        // ★ T1-1 新增列（按列存在性安全读取，兼容未迁移的存量库）
+        kb.setCategory(getStringSafe(rs, "category"));
+        kb.setTierKey(getStringSafe(rs, "tier_key"));
+        kb.setEvalPolicy(deserializeMapOrNull(getStringSafe(rs, "eval_policy")));
         return kb;
     }
 
@@ -547,7 +655,45 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         doc.setCreatedAt(rs.getLong("created_at"));
         doc.setUpdatedAt(rs.getLong("updated_at"));
         doc.setMetadata(deserializeMap(rs.getString("metadata")));
+        // ★ T1-1 新增列（按列存在性安全读取，兼容未迁移的存量库）
+        doc.setCategory(getStringSafe(rs, "category"));
+        doc.setQualityScore(getDoubleSafe(rs, "quality_score", Document.DEFAULT_QUALITY_SCORE));
+        doc.setUsageCount(getIntSafe(rs, "usage_count", 0));
+        doc.setAdoptCount(getIntSafe(rs, "adopt_count", 0));
+        int version = getIntSafe(rs, "version", 0);
+        doc.setVersion(version > 0 ? version : 1);
+        doc.setLineage(deserializeMapOrNull(getStringSafe(rs, "lineage")));
+        doc.setCandidateId(getStringSafe(rs, "candidate_id"));
         return doc;
+    }
+
+    /** 列缺失时返回 null（存量库未迁移场景不抛异常）。 */
+    private String getStringSafe(ResultSet rs, String column) {
+        try {
+            return rs.getString(column);
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    /** 列缺失时返回默认值。 */
+    private int getIntSafe(ResultSet rs, String column, int defaultValue) {
+        try {
+            int v = rs.getInt(column);
+            return rs.wasNull() ? defaultValue : v;
+        } catch (SQLException e) {
+            return defaultValue;
+        }
+    }
+
+    /** 列缺失时返回默认值。 */
+    private double getDoubleSafe(ResultSet rs, String column, double defaultValue) {
+        try {
+            double v = rs.getDouble(column);
+            return rs.wasNull() ? defaultValue : v;
+        } catch (SQLException e) {
+            return defaultValue;
+        }
     }
 
     private String serializeMap(Map<String, Object> map) {
@@ -572,6 +718,21 @@ public class SqlKnowledgeRepository implements KnowledgeRepository {
         } catch (Exception e) {
             log.warn("Failed to deserialize map: {}", e.getMessage());
             return new HashMap<>();
+        }
+    }
+
+    /** 反序列化可空 Map：输入为空返回 null（区别于 {@link #deserializeMap} 的空 Map）。 */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> deserializeMapOrNull(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            Map<String, Object> map = JSON.parseObject(json, Map.class);
+            return map == null || map.isEmpty() ? null : map;
+        } catch (Exception e) {
+            log.warn("Failed to deserialize nullable map: {}", e.getMessage());
+            return null;
         }
     }
 

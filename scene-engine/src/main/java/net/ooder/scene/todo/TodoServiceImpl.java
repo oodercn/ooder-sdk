@@ -102,7 +102,7 @@ public class TodoServiceImpl implements TodoService {
             todo.setCreateTime(System.currentTimeMillis());
         }
         if (todo.getStatus() == null) {
-            todo.setStatus(TodoStatus.PENDING);
+            todo.setStatus(TodoStatus.CREATED);
         }
         
         repository.save(todo);
@@ -135,6 +135,20 @@ public class TodoServiceImpl implements TodoService {
             .collect(Collectors.toList());
         
         return paginate(sceneGroupTodos, query);
+    }
+
+    /**
+     * ★ 2026-09-12: 全量待办（不限场景组）—— 供工作台聚合展示，覆盖未绑定场景组的来源
+     * （如 BPM_WORKFLOW 聚合待办；真机实证：这些待办此前在工作台端点完全不可见）。
+     */
+    @Override
+    public PageResult<TodoDTO> listAllTodos(TodoQuery query) {
+        List<TodoDTO> all = repository.findAll().stream()
+            .filter(t -> matchesQuery(t, query))
+            .sorted(this::compareByQuery)
+            .collect(Collectors.toList());
+
+        return paginate(all, query);
     }
     
     private boolean matchesQuery(TodoDTO todo, TodoQuery query) {
@@ -206,7 +220,7 @@ public class TodoServiceImpl implements TodoService {
     
     @Override
     public int getPendingCount(String userId) {
-        return (int) repository.countByToUserIdAndStatus(userId, TodoStatus.PENDING);
+        return (int) repository.countByToUserIdAndStatus(userId, TodoStatus.CREATED);
     }
     
     @Override
@@ -289,7 +303,157 @@ public class TodoServiceImpl implements TodoService {
         logger.info("Todo completed: {} by user: {}", todoId, userId);
         return true;
     }
-    
+
+    @Override
+    public boolean startTodo(String userId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (todo.getStatus() != TodoStatus.ACCEPTED) {
+            logger.warn("Cannot start todo {} in status {}", todoId, todo.getStatus());
+            return false;
+        }
+        TodoStatus oldStatus = todo.getStatus();
+        todo.setStatus(TodoStatus.IN_PROGRESS);
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, oldStatus, TodoStatus.IN_PROGRESS);
+        logger.info("Todo started: {} by user {}", todoId, userId);
+        return true;
+    }
+
+    @Override
+    public boolean pauseTodo(String userId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (todo.getStatus() != TodoStatus.IN_PROGRESS) {
+            logger.warn("Cannot pause todo {} in status {}", todoId, todo.getStatus());
+            return false;
+        }
+        todo.setSubStatus(TodoSubStatus.PAUSED);
+        todo.setSuspendedTime(System.currentTimeMillis());
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, todo.getStatus(), todo.getStatus());
+        logger.info("Todo paused: {} by user {}", todoId, userId);
+        return true;
+    }
+
+    @Override
+    public boolean resumeTodo(String userId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (todo.getSubStatus() != TodoSubStatus.PAUSED) {
+            logger.warn("Cannot resume todo {} with subStatus {}", todoId, todo.getSubStatus());
+            return false;
+        }
+        TodoSubStatus oldSubStatus = todo.getSubStatus();
+        todo.setSubStatus(null);
+        todo.setSuspendedTime(null);
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, todo.getStatus(), todo.getStatus());
+        logger.info("Todo resumed: {} by user {} (subStatus {} -> null)", todoId, userId, oldSubStatus);
+        return true;
+    }
+
+    @Override
+    public boolean retryTodo(String userId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (todo.getSubStatus() != TodoSubStatus.FAILED && todo.getSubStatus() != TodoSubStatus.TIMEOUT) {
+            logger.warn("Cannot retry todo {} with subStatus {}", todoId, todo.getSubStatus());
+            return false;
+        }
+        int count = todo.getRetryCount() != null ? todo.getRetryCount() : 0;
+        todo.setStatus(TodoStatus.IN_PROGRESS);
+        todo.setSubStatus(TodoSubStatus.RETRYING);
+        todo.setRetryCount(count + 1);
+        todo.setStartedTime(System.currentTimeMillis());
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, TodoStatus.CANCELLED, TodoStatus.IN_PROGRESS);
+        logger.info("Todo retrying: {} by user {} (retryCount={})", todoId, userId, todo.getRetryCount());
+        return true;
+    }
+
+    @Override
+    public boolean claimTodo(String userId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (todo.getStatus() != TodoStatus.CREATED && todo.getStatus() != TodoStatus.ASSIGNED) {
+            logger.warn("Cannot claim todo {} in status {}", todoId, todo.getStatus());
+            return false;
+        }
+        // 检查候选用户/组
+        boolean isCandidate = (todo.getCandidateUsers() != null && todo.getCandidateUsers().contains(userId))
+            || (todo.getCandidateGroups() != null);
+        if (!isCandidate && todo.getAssigneeId() != null && !todo.getAssigneeId().isEmpty()) {
+            logger.warn("User {} is not a candidate for todo {}", userId, todoId);
+            return false;
+        }
+        TodoStatus oldStatus = todo.getStatus();
+        todo.setToUserId(userId);
+        todo.setAssigneeId(userId);
+        todo.setStatus(TodoStatus.ASSIGNED);
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, oldStatus, TodoStatus.ASSIGNED);
+        logger.info("Todo claimed: {} by user {}", todoId, userId);
+        return true;
+    }
+
+    @Override
+    public boolean delegateTodo(String fromUserId, String toUserId, String todoId) {
+        TodoDTO todo = repository.findById(todoId);
+        if (todo == null) {
+            logger.warn("Todo not found: {}", todoId);
+            return false;
+        }
+        if (!fromUserId.equals(todo.getToUserId()) && !fromUserId.equals(todo.getAssigneeId())) {
+            logger.warn("User {} cannot delegate todo {} not assigned to them", fromUserId, todoId);
+            return false;
+        }
+        TodoStatus oldStatus = todo.getStatus();
+        todo.setDelegatedFrom(fromUserId);
+        todo.setToUserId(toUserId);
+        todo.setAssigneeId(toUserId);
+        todo.setStatus(TodoStatus.ASSIGNED);
+        repository.save(todo);
+        notifyTodoStatusChanged(todo, oldStatus, TodoStatus.ASSIGNED);
+        logger.info("Todo delegated: {} from {} to {}", todoId, fromUserId, toUserId);
+        return true;
+    }
+
+    @Override
+    public List<TodoDTO> listByProcessInstId(String processInstId) {
+        if (processInstId == null) {
+            return Collections.emptyList();
+        }
+        return repository.findAll().stream()
+            .filter(t -> processInstId.equals(t.getProcessInstId()))
+            .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TodoDTO> listByTaskSource(TaskSource taskSource) {
+        if (taskSource == null) {
+            return Collections.emptyList();
+        }
+        return repository.findAll().stream()
+            .filter(t -> taskSource.equals(t.getTaskSource()))
+            .collect(Collectors.toList());
+    }
+
     @Override
     public boolean approveTodo(String userId, String todoId, boolean approved, String comment) {
         TodoDTO todo = repository.findById(todoId);
@@ -306,7 +470,7 @@ public class TodoServiceImpl implements TodoService {
         }
         
         TodoStatus oldStatus = todo.getStatus();
-        TodoStatus newStatus = approved ? TodoStatus.APPROVED : TodoStatus.REJECTED;
+        TodoStatus newStatus = approved ? TodoStatus.ACCEPTED : TodoStatus.REJECTED;
         
         todo.setStatus(newStatus);
         todo.setCompletedTime(System.currentTimeMillis());
@@ -382,7 +546,7 @@ public class TodoServiceImpl implements TodoService {
         long now = System.currentTimeMillis();
         
         for (TodoDTO todo : repository.findAll()) {
-            if (todo.getStatus() == TodoStatus.PENDING && todo.isExpired()) {
+            if (todo.getStatus() == TodoStatus.CREATED && todo.isExpired()) {
                 TodoStatus oldStatus = todo.getStatus();
                 todo.setStatus(TodoStatus.EXPIRED);
                 todo.setCompletedTime(now);
@@ -401,8 +565,21 @@ public class TodoServiceImpl implements TodoService {
         return count;
     }
     
+    /**
+     * ★ C20(2026-09-10) 空值防护：{@code toUserId} 为 null 时
+     * {@code ConcurrentHashMap.get(null)} 会抛 NPE（无 message），导致"创建待办"整条链被打断
+     * （实测：H2A 委托派发因匿名调用无操作人 → notifyTodoCreated NPE → 派发降级失败）。
+     * 通知是副作用，不得因收件人为空而失败。
+     */
+    private Set<TodoChangeListener> listenersOf(TodoDTO todo) {
+        if (todo == null || todo.getToUserId() == null) {
+            return null;
+        }
+        return listeners.get(todo.getToUserId());
+    }
+
     private void notifyTodoCreated(TodoDTO todo) {
-        Set<TodoChangeListener> userListeners = listeners.get(todo.getToUserId());
+        Set<TodoChangeListener> userListeners = listenersOf(todo);
         if (userListeners != null) {
             for (TodoChangeListener listener : userListeners) {
                 try {
@@ -419,7 +596,7 @@ public class TodoServiceImpl implements TodoService {
     }
     
     private void notifyTodoStatusChanged(TodoDTO todo, TodoStatus oldStatus, TodoStatus newStatus) {
-        Set<TodoChangeListener> userListeners = listeners.get(todo.getToUserId());
+        Set<TodoChangeListener> userListeners = listenersOf(todo);
         if (userListeners != null) {
             for (TodoChangeListener listener : userListeners) {
                 try {
@@ -448,7 +625,7 @@ public class TodoServiceImpl implements TodoService {
     }
     
     private void notifyTodoExpired(TodoDTO todo) {
-        Set<TodoChangeListener> userListeners = listeners.get(todo.getToUserId());
+        Set<TodoChangeListener> userListeners = listenersOf(todo);
         if (userListeners != null) {
             for (TodoChangeListener listener : userListeners) {
                 try {

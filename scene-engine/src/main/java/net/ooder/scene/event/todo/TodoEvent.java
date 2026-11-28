@@ -19,7 +19,6 @@ import java.util.Map;
  *   <li>TODO_ACCEPTED - 待办接受</li>
  *   <li>TODO_REJECTED - 待办拒绝</li>
  *   <li>TODO_COMPLETED - 待办完成</li>
- *   <li>TODO_APPROVED - 待办审批</li>
  *   <li>TODO_EXPIRED - 待办过期</li>
  *   <li>TODO_CANCELLED - 待办取消</li>
  *   <li>TODO_DELETED - 待办删除</li>
@@ -159,7 +158,7 @@ public class TodoEvent extends SceneEvent {
         event.setSceneGroupId(sceneGroupId);
         event.setFromUserId(fromUserId);
         event.setToUserId(toUserId);
-        event.setNewStatus(TodoStatus.PENDING);
+        event.setNewStatus(TodoStatus.CREATED);
         return event;
     }
     
@@ -195,8 +194,6 @@ public class TodoEvent extends SceneEvent {
                 return SceneEventType.TODO_REJECTED;
             case COMPLETED:
                 return SceneEventType.TODO_COMPLETED;
-            case APPROVED:
-                return SceneEventType.TODO_APPROVED;
             case EXPIRED:
                 return SceneEventType.TODO_EXPIRED;
             case CANCELLED:

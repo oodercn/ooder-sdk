@@ -26,8 +26,8 @@ public interface Capability {
     /**
      * 能力类型
      */
-    default CapabilityType getType() {
-        return CapabilityType.INTERNAL;
+    default CapabilityVisibility getType() {
+        return CapabilityVisibility.INTERNAL;
     }
 
     /**
@@ -61,7 +61,7 @@ public interface Capability {
     /**
      * 能力类型枚举
      */
-    enum CapabilityType {
+    enum CapabilityVisibility {
         INTERNAL,   // 内部能力
         EXPOSED,    // 对外暴露
         ENTRY       // 入口能力

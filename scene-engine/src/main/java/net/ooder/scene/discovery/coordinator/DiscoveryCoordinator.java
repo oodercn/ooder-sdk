@@ -58,19 +58,6 @@ public class DiscoveryCoordinator {
     }
 
     /**
-     * 注册发现器（旧接口）
-     *
-     * @param source 来源标识（local/github/gitee/udp）
-     * @param discoverer SDK发现器
-     * @deprecated 使用 {@link #registerAdapter(SkillDiscovererAdapter)} 替代
-     */
-    @Deprecated
-    public void registerDiscoverer(String source, SkillDiscoverer discoverer) {
-        discoverers.put(source.toLowerCase(), discoverer);
-        logger.info("[DiscoveryCoordinator] Registered legacy discoverer: {}", source);
-    }
-
-    /**
      * 注册发现器适配器（新接口）
      *
      * <p>自动从适配器获取发现方法作为来源标识。</p>

@@ -2,6 +2,12 @@ package net.ooder.scene.llm.context;
 
 import net.ooder.scene.discovery.UnifiedSkillRegistry;
 import net.ooder.scene.llm.knowledge.SkillsMdLoader;
+import net.ooder.sdk.context.ActivationRequest;
+import net.ooder.sdk.context.ActivationState;
+import net.ooder.sdk.context.KnowledgeContext;
+import net.ooder.sdk.context.KnowledgeContext.KnowledgeLoadLevel;
+import net.ooder.sdk.context.MemoryContext;
+import net.ooder.sdk.context.RoleContext;
 import net.ooder.skills.api.SkillPackage;
 
 import java.io.Serializable;

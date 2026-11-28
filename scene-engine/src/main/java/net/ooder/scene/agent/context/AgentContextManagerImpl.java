@@ -258,6 +258,14 @@ public class AgentContextManagerImpl implements AgentContextManager {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * ★ 2026-09-11 A2A 跨层重构：枚举全部执行体，供 L2 AgentDirectoryPort 适配器使用。
+     */
+    @Override
+    public List<AgentProfile> getAllAgents() {
+        return new ArrayList<>(profiles.values());
+    }
+
     @Override
     public List<AgentProfile> getOnlineAgents(String sceneGroupId) {
         return getAgentsByScene(sceneGroupId).stream()

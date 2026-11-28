@@ -167,14 +167,11 @@ public class SceneClientImpl implements SceneClient {
 
     @Override
     public Object invokeCapability(String skillId, String capability, Map<String, Object> params) {
-        // 通过引擎获取 SkillSDKAdapter 调用能力
         try {
-            Object adapter = engine.getService("skillSDKAdapter", Object.class);
+            net.ooder.scene.skill.adapter.SkillSDKAdapter adapter =
+                engine.getService(net.ooder.scene.skill.adapter.SkillSDKAdapter.class);
             if (adapter != null) {
-                // 使用反射调用 SkillSDKAdapter.invokeCapability
-                java.lang.reflect.Method method = adapter.getClass().getMethod(
-                    "invokeCapability", String.class, String.class, String.class, Map.class);
-                return method.invoke(adapter, getUserId(), skillId, capability, params);
+                return adapter.invokeCapability(getUserId(), skillId, capability, params);
             }
         } catch (Exception e) {
             // 降级处理：返回空结果
@@ -183,18 +180,15 @@ public class SceneClientImpl implements SceneClient {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public List<Object> listCapabilities(String skillId) {
-        // 通过引擎获取 CapabilityDiscoveryService 查询能力
         try {
-            Object discoveryService = engine.getService(
-                net.ooder.scene.discovery.CapabilityDiscoveryService.class);
+            net.ooder.scene.discovery.CapabilityDiscoveryService discoveryService =
+                engine.getService(net.ooder.scene.discovery.CapabilityDiscoveryService.class);
             if (discoveryService != null) {
-                java.lang.reflect.Method method = discoveryService.getClass().getMethod(
-                    "getAvailableSkills", String.class);
-                Object result = method.invoke(discoveryService, skillId);
-                if (result instanceof java.util.concurrent.CompletableFuture) {
-                    return (List<Object>) ((java.util.concurrent.CompletableFuture<?>) result).get();
-                }
+                java.util.concurrent.CompletableFuture<List<net.ooder.scene.discovery.DiscoveredItem>> future =
+                    discoveryService.getAvailableSkills(skillId);
+                return (List<Object>) (List<?>) future.get();
             }
         } catch (Exception e) {
             // 降级处理：返回空列表

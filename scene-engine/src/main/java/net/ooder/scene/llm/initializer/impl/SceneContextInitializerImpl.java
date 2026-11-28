@@ -1,7 +1,9 @@
 package net.ooder.scene.llm.initializer.impl;
 
 import com.alibaba.fastjson2.JSON;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import net.ooder.scene.llm.context.*;
+import net.ooder.sdk.context.*;
 import net.ooder.scene.llm.initializer.SceneContextInitializeRequest;
 import net.ooder.scene.llm.initializer.SceneContextInitializer;
 import org.slf4j.Logger;
@@ -12,19 +14,20 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 场景上下文初始化器实现
- * 
+ *
  * <p>负责创建和管理 LlmSceneContext 的完整生命周期。</p>
  *
  * @author Ooder Team
  * @since 2.3.1
  */
 public class SceneContextInitializerImpl implements SceneContextInitializer {
-    
+
     private static final Logger log = LoggerFactory.getLogger(SceneContextInitializerImpl.class);
-    
-    private static final long DEFAULT_TTL = 30 * 60 * 1000; // 30分钟
-    private static final long DEFAULT_IDLE_TIMEOUT = 10 * 60 * 1000; // 10分钟
-    
+
+    /** TTL 和空闲超时 — 从配置注入，保留硬编码默认值作为降级 */
+    private long defaultTtl = 30 * 60 * 1000L; // 30分钟
+    private long defaultIdleTimeout = 10 * 60 * 1000L; // 10分钟
+
     private final LlmContextRegistry contextRegistry;
     
     // 上下文元数据存储
@@ -33,6 +36,16 @@ public class SceneContextInitializerImpl implements SceneContextInitializer {
     public SceneContextInitializerImpl(LlmContextRegistry contextRegistry) {
         this.contextRegistry = contextRegistry;
         this.contextMetadata = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * 通过 SceneEngineProperties 配置超时参数
+     */
+    public void configure(SceneEngineProperties.LlmContextProperties props) {
+        if (props != null) {
+            this.defaultTtl = props.getDefaultTtlMs();
+            this.defaultIdleTimeout = props.getDefaultIdleTimeoutMs();
+        }
     }
     
     @Override
@@ -69,9 +82,9 @@ public class SceneContextInitializerImpl implements SceneContextInitializer {
         metadata.contextId = context.getContextId();
         metadata.sceneId = sceneId;
         metadata.createdAt = System.currentTimeMillis();
-        metadata.ttlMillis = request.getTtlMillis() != null ? request.getTtlMillis() : DEFAULT_TTL;
-        metadata.idleTimeoutMillis = request.getIdleTimeoutMillis() != null ? 
-            request.getIdleTimeoutMillis() : DEFAULT_IDLE_TIMEOUT;
+        metadata.ttlMillis = request.getTtlMillis() != null ? request.getTtlMillis() : defaultTtl;
+        metadata.idleTimeoutMillis = request.getIdleTimeoutMillis() != null ?
+            request.getIdleTimeoutMillis() : defaultIdleTimeout;
         contextMetadata.put(context.getContextId(), metadata);
         
         log.info("Context initialized: contextId={}, sceneId={}", context.getContextId(), sceneId);

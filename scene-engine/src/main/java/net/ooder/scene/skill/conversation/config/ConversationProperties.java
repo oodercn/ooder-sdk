@@ -127,6 +127,11 @@ public class ConversationProperties {
          */
         private String path = System.getProperty("user.home") + "/.ooder/data/conversations";
 
+        /**
+         * 外部配置的路径（通过 se.conversation.storage.configured-path 覆盖）
+         */
+        private String configuredPath;
+
         public String getType() {
             return type;
         }
@@ -136,11 +141,22 @@ public class ConversationProperties {
         }
 
         public String getPath() {
+            if (configuredPath != null && !configuredPath.isEmpty()) {
+                return configuredPath;
+            }
             return path;
         }
 
         public void setPath(String path) {
             this.path = path;
+        }
+
+        public String getConfiguredPath() {
+            return configuredPath;
+        }
+
+        public void setConfiguredPath(String configuredPath) {
+            this.configuredPath = configuredPath;
         }
     }
 

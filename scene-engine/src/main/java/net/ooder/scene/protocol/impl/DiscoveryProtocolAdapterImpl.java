@@ -3,6 +3,8 @@ package net.ooder.scene.protocol.impl;
 import net.ooder.scene.event.SceneEventPublisher;
 import net.ooder.scene.event.peer.PeerEvent;
 import net.ooder.scene.protocol.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -15,6 +17,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <p>提供节点发现、状态监控等功能</p>
  */
 public class DiscoveryProtocolAdapterImpl implements DiscoveryProtocolAdapter {
+
+    private static final Logger log = LoggerFactory.getLogger(DiscoveryProtocolAdapterImpl.class);
 
     private final Map<String, Peer> peerRegistry = new ConcurrentHashMap<>();
     private final List<DiscoveryEventListener> listeners = new CopyOnWriteArrayList<>();
@@ -294,6 +298,7 @@ public class DiscoveryProtocolAdapterImpl implements DiscoveryProtocolAdapter {
             try {
                 listener.onPeerDiscovered(peer);
             } catch (Exception e) {
+                log.warn("[DiscoveryProtocolAdapterImpl] 监听器通知onPeerDiscovered失败: {}", e.getMessage());
             }
         }
     }
@@ -303,6 +308,7 @@ public class DiscoveryProtocolAdapterImpl implements DiscoveryProtocolAdapter {
             try {
                 listener.onPeerOffline(peerId);
             } catch (Exception e) {
+                log.warn("[DiscoveryProtocolAdapterImpl] 监听器通知onPeerOffline失败: {}", e.getMessage());
             }
         }
     }
@@ -312,6 +318,7 @@ public class DiscoveryProtocolAdapterImpl implements DiscoveryProtocolAdapter {
             try {
                 listener.onPeerStatusChanged(peerId, oldStatus, newStatus);
             } catch (Exception e) {
+                log.warn("[DiscoveryProtocolAdapterImpl] 监听器通知onPeerStatusChanged失败: {}", e.getMessage());
             }
         }
     }

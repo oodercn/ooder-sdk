@@ -16,6 +16,8 @@ public class AuditLog {
     private String result;
     private String details;
     private String ipAddress;
+    /** 跨系统串联键（由 MDC 在调用线程补填；与 console-ai X-Trace-Id 同族语义，2026-09-26） */
+    private String traceId;
     private long timestamp;
 
     public AuditLog() {}
@@ -44,6 +46,8 @@ public class AuditLog {
     public void setDetails(String details) { this.details = details; }
     public String getIpAddress() { return ipAddress; }
     public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
+    public String getTraceId() { return traceId; }
+    public void setTraceId(String traceId) { this.traceId = traceId; }
     public long getTimestamp() { return timestamp; }
     public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
 }

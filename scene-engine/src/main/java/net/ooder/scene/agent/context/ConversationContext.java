@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.ooder.bpm.enums.ActivityStatus;
+
 /**
  * 对话上下文
  *
@@ -150,7 +152,7 @@ public class ConversationContext {
     }
     
     public boolean isActive() {
-        return "ACTIVE".equals(status);
+        return ActivityStatus.ACTIVE.matches(status);
     }
     
     public void pause() {

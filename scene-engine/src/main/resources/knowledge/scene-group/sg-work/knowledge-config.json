@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "description": "SG-WORK场景组知识配置 - 工作模式下的基础场景清单（★ 2026-10-07 G6：业务领域注册表已迁出本模块，改由业务包经 SPI net.ooder.domain.spi.knowledge.DomainRegistrySource 登记）",
+  "sceneInternalization": {
+    "work": {
+      "description": "Work模式：BPM流程编排为核心+技能管理+服务配置+页面调试",
+      "baseScenes": ["intent-dispatch", "work", "bpm", "skills", "config", "page-debug", "chat"]
+    }
+  }
+}

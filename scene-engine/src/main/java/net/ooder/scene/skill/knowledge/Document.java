@@ -18,6 +18,18 @@ public class Document {
     public static final String STATUS_INDEXED = "indexed";
     public static final String STATUS_FAILED = "failed";
 
+    /** ★ 2026-09-14 四层知识体系分类：行业知识（L1） */
+    public static final String CATEGORY_INDUSTRY = "industry";
+    /** ★ 2026-09-14 四层知识体系分类：领域知识（L2） */
+    public static final String CATEGORY_DOMAIN = "domain";
+    /** ★ 2026-09-14 四层知识体系分类：流程经验知识（L3，由飞轮回流产出） */
+    public static final String CATEGORY_PROCESS = "process";
+    /** ★ 2026-09-14 四层知识体系分类：项目知识（L2 平级，项目私有） */
+    public static final String CATEGORY_PROJECT = "project";
+
+    /** 质量分默认值（未评测/无反馈时的中性基线） */
+    public static final double DEFAULT_QUALITY_SCORE = 0.5;
+
     /** 文档ID */
     private String docId;
 
@@ -65,6 +77,32 @@ public class Document {
 
     /** 扩展属性 */
     private Map<String, Object> metadata;
+
+    // ==================== ★ 2026-09-14 T1-1：四层知识体系与飞轮治理字段（全部可空兼容存量） ====================
+
+    /** 知识分层：industry / domain / process / project（四层知识体系 L1-L2） */
+    private String category;
+
+    /** 质量分 0~1（评测 + 反馈加权，默认 0.5） */
+    private double qualityScore = 0.5;
+
+    /** 被检索命中次数（累计） */
+    private int usageCount;
+
+    /** 命中后被 LLM 采纳引用次数 */
+    private int adoptCount;
+
+    /** 版本号，内容变更 +1 */
+    private int version = 1;
+
+    /**
+     * 血缘：{@code {sourceType: flow_archive|chat|manual|url,
+     * sourceRef: processInstId|conversationId|filePath, createdBy, createdAt}}
+     */
+    private Map<String, Object> lineage;
+
+    /** 若由候选池发布而来，回链候选 ID */
+    private String candidateId;
 
     public Document() {}
 
@@ -132,6 +170,35 @@ public class Document {
     public Map<String, Object> getMetadata() { return metadata; }
     public void setMetadata(Map<String, Object> metadata) { this.metadata = metadata; }
 
+    // ---- ★ T1-1 新增字段访问器 ----
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
+    public double getQualityScore() { return qualityScore; }
+    public void setQualityScore(double qualityScore) { this.qualityScore = qualityScore; }
+
+    public int getUsageCount() { return usageCount; }
+    public void setUsageCount(int usageCount) { this.usageCount = usageCount; }
+
+    public int getAdoptCount() { return adoptCount; }
+    public void setAdoptCount(int adoptCount) { this.adoptCount = adoptCount; }
+
+    public int getVersion() { return version; }
+    public void setVersion(int version) { this.version = version; }
+
+    public Map<String, Object> getLineage() { return lineage; }
+    public void setLineage(Map<String, Object> lineage) { this.lineage = lineage; }
+
+    public String getCandidateId() { return candidateId; }
+    public void setCandidateId(String candidateId) { this.candidateId = candidateId; }
+
+    /** 命中计数 +1（检索侧调用） */
+    public void incrementUsage() { this.usageCount++; }
+
+    /** 采纳计数 +1（LLM 引用侧调用） */
+    public void incrementAdopt() { this.adoptCount++; }
+
     // 业务方法
     public void markProcessing() {
         this.indexStatus = STATUS_PROCESSING;
@@ -148,4 +215,5 @@ public class Document {
         this.indexStatus = STATUS_FAILED;
         this.updatedAt = System.currentTimeMillis();
     }
+
 }

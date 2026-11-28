@@ -14,6 +14,8 @@ import net.ooder.scene.discovery.coordinator.DiscoveryCoordinator;
 import net.ooder.scene.discovery.impl.DiscoveryServiceImpl;
 import net.ooder.scene.discovery.impl.UnifiedDiscoveryServiceImpl;
 import net.ooder.scene.discovery.impl.UnifiedSkillRegistryImpl;
+import net.ooder.sdk.discovery.git.GiteeDiscoverer;
+import net.ooder.sdk.discovery.git.GitHubDiscoverer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,7 @@ import org.springframework.context.annotation.Configuration;
 
 import jakarta.annotation.PostConstruct;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 发现服务自动配置
@@ -71,13 +74,23 @@ public class DiscoveryAutoConfiguration {
 
     /**
      * 统一发现服务
+     *
+     * <p>SDK API优先策略：当SDK GiteeDiscoverer/GitHubDiscoverer可用时，
+     * 优先使用SDK发现器，HttpURLConnection降级。</p>
      */
     @Bean
     @ConditionalOnMissingBean
-    public UnifiedDiscoveryService unifiedDiscoveryService() {
-        logger.info("[DiscoveryAutoConfiguration] Initializing UnifiedDiscoveryService");
+    public UnifiedDiscoveryService unifiedDiscoveryService(
+            @Autowired(required = false) GiteeDiscoverer sdkGiteeDiscoverer,
+            @Autowired(required = false) GitHubDiscoverer sdkGitHubDiscoverer) {
+        logger.info("[DiscoveryAutoConfiguration] Initializing UnifiedDiscoveryService (sdkGitee={}, sdkGitHub={})",
+            sdkGiteeDiscoverer != null, sdkGitHubDiscoverer != null);
         
         UnifiedDiscoveryServiceImpl service = new UnifiedDiscoveryServiceImpl();
+        
+        // ★ 注入SDK GitRepositoryDiscoverer（SDK优先，HttpURLConnection降级）
+        service.setSdkGiteeDiscoverer(sdkGiteeDiscoverer);
+        service.setSdkGitHubDiscoverer(sdkGitHubDiscoverer);
         
         if (properties.getGitee().isEnabled()) {
             logger.info("[DiscoveryAutoConfiguration] Configuring Gitee discovery: owner={}, repo={}", 
@@ -227,7 +240,7 @@ public class DiscoveryAutoConfiguration {
 
             List<String> availableMethods = coordinator.getAvailableMethods().stream()
                 .map(m -> m.getCode())
-                .toList();
+                .collect(Collectors.toList());
             initLogger.info("[DiscoveryCoordinatorInitializer] Available discovery methods: {}", availableMethods);
         }
     }

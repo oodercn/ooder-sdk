@@ -3,6 +3,8 @@ package net.ooder.scene.event.scenegroup;
 import net.ooder.scene.event.SceneEvent;
 import net.ooder.scene.event.SceneEventType;
 
+import java.util.Map;
+
 public class SceneGroupAuditEvent extends SceneEvent {
 
     private final String groupId;
@@ -14,6 +16,10 @@ public class SceneGroupAuditEvent extends SceneEvent {
     private final String knowledgeId;
     private final String reason;
     private final boolean success;
+    // ★ 通讯总线规范字段（场景组间通讯）
+    private final String sourceGroupId;
+    private final String targetGroupId;
+    private final Map<String, Object> payload;
 
     private SceneGroupAuditEvent(Builder builder) {
         super(builder.source, builder.eventType);
@@ -26,6 +32,9 @@ public class SceneGroupAuditEvent extends SceneEvent {
         this.knowledgeId = builder.knowledgeId;
         this.reason = builder.reason;
         this.success = builder.success;
+        this.sourceGroupId = builder.sourceGroupId;
+        this.targetGroupId = builder.targetGroupId;
+        this.payload = builder.payload;
     }
 
     public String getGroupId() {
@@ -64,6 +73,18 @@ public class SceneGroupAuditEvent extends SceneEvent {
         return success;
     }
 
+    public String getSourceGroupId() {
+        return sourceGroupId;
+    }
+
+    public String getTargetGroupId() {
+        return targetGroupId;
+    }
+
+    public Map<String, Object> getPayload() {
+        return payload;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -80,6 +101,9 @@ public class SceneGroupAuditEvent extends SceneEvent {
         private String knowledgeId;
         private String reason;
         private boolean success = true;
+        private String sourceGroupId;
+        private String targetGroupId;
+        private Map<String, Object> payload;
 
         public Builder source(Object source) {
             this.source = source;
@@ -136,6 +160,21 @@ public class SceneGroupAuditEvent extends SceneEvent {
             return this;
         }
 
+        public Builder sourceGroupId(String sourceGroupId) {
+            this.sourceGroupId = sourceGroupId;
+            return this;
+        }
+
+        public Builder targetGroupId(String targetGroupId) {
+            this.targetGroupId = targetGroupId;
+            return this;
+        }
+
+        public Builder payload(Map<String, Object> payload) {
+            this.payload = payload;
+            return this;
+        }
+
         public SceneGroupAuditEvent build() {
             return new SceneGroupAuditEvent(this);
         }
@@ -146,9 +185,9 @@ public class SceneGroupAuditEvent extends SceneEvent {
         return "SceneGroupAuditEvent{" +
                 "eventType=" + getEventType() +
                 ", groupId='" + groupId + '\'' +
-                ", groupName='" + groupName + '\'' +
+                ", sourceGroupId='" + sourceGroupId + '\'' +
+                ", targetGroupId='" + targetGroupId + '\'' +
                 ", operatorId='" + operatorId + '\'' +
-                ", participantId='" + participantId + '\'' +
                 ", success=" + success +
                 ", traceId='" + getTraceId() + '\'' +
                 '}';

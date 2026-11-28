@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class SceneGroupPersistenceImpl implements SceneGroupPersistence {
@@ -130,24 +131,68 @@ public class SceneGroupPersistenceImpl implements SceneGroupPersistence {
     
     private Optional<SceneGroup> loadMetadata(Path groupDir, String sceneGroupId) throws IOException {
         Path metadataFile = groupDir.resolve(METADATA_FILE);
-        
+
         if (!Files.exists(metadataFile)) {
             return Optional.empty();
         }
-        
+
         SceneGroupMetadata metadata = yamlMapper.readValue(metadataFile.toFile(), SceneGroupMetadata.class);
-        
+
         SceneGroup group = new SceneGroup(
             metadata.getSceneGroupId(),
             metadata.getTemplateId(),
             metadata.getCreatorId(),
             SceneGroup.CreatorType.valueOf(metadata.getCreatorType())
         );
-        
+
         group.setName(metadata.getName());
         group.setDescription(metadata.getDescription());
-        
+
+        // 恢复 Status（持久化前可能是 ACTIVE，新建默认 CREATING）
+        if (metadata.getStatus() != null) {
+            try {
+                SceneGroup.Status savedStatus = SceneGroup.Status.valueOf(metadata.getStatus());
+                if (savedStatus == SceneGroup.Status.ACTIVE) {
+                    group.activate();
+                } else if (savedStatus == SceneGroup.Status.SUSPENDED) {
+                    group.suspend();
+                } else if (savedStatus == SceneGroup.Status.ARCHIVED) {
+                    group.archive();
+                }
+                // CREATING/DESTROYING/DESTROYED 保持默认
+            } catch (IllegalArgumentException e) {
+                logger.warn("Unknown status {} for SceneGroup {}, keeping CREATING", metadata.getStatus(), sceneGroupId);
+            }
+        }
+
+        // 恢复 config（projectName/domainId/domainType/userSpace/rootPackage 等）
+        loadConfigIntoGroup(groupDir, group);
+
         return Optional.of(group);
+    }
+
+    /**
+     * 从 config.yaml 恢复 SceneGroup 的 config 和 llmConfig
+     */
+    private void loadConfigIntoGroup(Path groupDir, SceneGroup group) {
+        Path configFile = groupDir.resolve(CONFIG_FILE);
+        if (!Files.exists(configFile)) return;
+
+        try {
+            SceneGroupConfigData configData = yamlMapper.readValue(configFile.toFile(), SceneGroupConfigData.class);
+            if (configData.getConfig() != null) {
+                for (Map.Entry<String, Object> entry : configData.getConfig().entrySet()) {
+                    group.setConfig(entry.getKey(), entry.getValue());
+                }
+            }
+            if (configData.getLlmConfig() != null) {
+                for (Map.Entry<String, Object> entry : configData.getLlmConfig().entrySet()) {
+                    group.setLlmConfig(entry.getKey(), entry.getValue());
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Failed to load config for SceneGroup {}: {}", group.getSceneGroupId(), e.getMessage());
+        }
     }
     
     private void saveConfig(Path groupDir, SceneGroup group) throws IOException {

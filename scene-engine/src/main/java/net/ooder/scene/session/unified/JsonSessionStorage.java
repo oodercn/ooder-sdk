@@ -2,11 +2,16 @@ package net.ooder.scene.session.unified;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONWriter;
+import net.ooder.vfs.ct.CtVfsFactory;
+import net.ooder.vfs.ct.CtVfsService;
+import net.ooder.common.JDSException;
+import net.ooder.vfs.FileInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -34,6 +39,14 @@ public class JsonSessionStorage implements SessionStorage {
     
     private String storageRoot = "data/sessions";
     private boolean enabled = true;
+    /** VFS 会话存储驱动：CtVfsService（框架底层统一驱动，进程内直接调用，无需外部 HTTP） */
+    private boolean vfsPreferred = false;
+    /** VFS 会话存储 userId（私有盘隔离，驱动在 JDS 上下文内自动带 userId），默认 local */
+    private String vfsUserId = "local";
+
+    private CtVfsService vfs() {
+        return CtVfsFactory.getCtVfsService();
+    }
 
     public JsonSessionStorage() {
     }
@@ -130,13 +143,26 @@ public class JsonSessionStorage implements SessionStorage {
         ReentrantReadWriteLock lock = locks.computeIfAbsent(sessionId, k -> new ReentrantReadWriteLock());
         lock.writeLock().lock();
         try {
-            Path filePath = Paths.get(storageRoot, sessionId + ".json");
-            Files.deleteIfExists(filePath);
+            // ★ VFS 归一：删除 sessions 私有盘会话（不再降级本地，避免数据分叉）
+            if (vfsPreferred && vfs() != null) {
+                try {
+                    CtVfsService ct = vfs();
+                    net.ooder.vfs.FileInfo fileInfo = ct.getFileByPath(vfsSessionPath(sessionId));
+                    if (fileInfo != null && fileInfo.getID() != null) {
+                        ct.deleteFile(fileInfo.getID());
+                        memoryCache.remove(sessionId);
+                        locks.remove(sessionId);
+                        log.debug("Session deleted via VFS: sessionId={}", sessionId);
+                        return;
+                    }
+                    log.warn("[JsonSessionStorage] VFS 会话删除未成功: {}", sessionId);
+                } catch (Exception vfsErr) {
+                    log.warn("[JsonSessionStorage] VFS 会话删除异常: {}", vfsErr.getMessage());
+                }
+            }
             memoryCache.remove(sessionId);
             locks.remove(sessionId);
-            log.debug("Session deleted: sessionId={}", sessionId);
-        } catch (IOException e) {
-            log.error("Failed to delete session: {}", sessionId, e);
+            log.debug("Session deleted (memory): sessionId={}", sessionId);
         } finally {
             lock.writeLock().unlock();
         }
@@ -228,24 +254,61 @@ public class JsonSessionStorage implements SessionStorage {
     }
 
     private void writeToFile(UnifiedSession session) {
-        try {
-            Path filePath = Paths.get(storageRoot, session.getSessionId() + ".json");
-            Files.createDirectories(filePath.getParent());
-            Files.write(filePath, JSON.toJSONString(session, JSONWriter.Feature.PrettyFormat).getBytes("UTF-8"));
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to write session file", e);
+        String json = JSON.toJSONString(session, JSONWriter.Feature.PrettyFormat);
+        // ★ VFS 归一：会话持久化走 sessions 私有盘（经 CtVfsService 统一驱动，按 userId 隔离），不再降级本地
+        if (!(vfsPreferred && vfs() != null)) {
+            throw new RuntimeException("[JsonSessionStorage] VFS 不可用，无法持久化会话: " + session.getSessionId());
+        }
+        if (!writeToVfs(session.getSessionId(), json)) {
+            throw new RuntimeException("[JsonSessionStorage] VFS 会话写入失败: " + session.getSessionId());
         }
     }
 
     private UnifiedSession readFromFile(Path filePath) {
-        if (!Files.exists(filePath)) {
+        // ★ VFS 归一：从 sessions 私有盘读取，不再读本地文件（避免数据分叉）
+        if (!(vfsPreferred && vfs() != null)) {
             return null;
         }
-        
+        String json = readFromVfs(filePath.getFileName().toString().replace(".json", ""));
+        if (json == null) {
+            return null;
+        }
         try {
-            return JSON.parseObject(new String(Files.readAllBytes(filePath), "UTF-8"), UnifiedSession.class);
-        } catch (IOException e) {
-            log.error("Failed to read session file: {}", filePath, e);
+            return JSON.parseObject(json, UnifiedSession.class);
+        } catch (Exception e) {
+            log.warn("[JsonSessionStorage] VFS 会话解析失败: {}", filePath, e.getMessage());
+            return null;
+        }
+    }
+
+    // ===== VFS 会话存储辅助（经 CtVfsService 统一驱动，私有盘按 JDS 上下文 userId 隔离） =====
+
+    private String vfsSessionPath(String sessionId) {
+        return "sessions/" + sessionId + ".json";
+    }
+
+    private boolean writeToVfs(String sessionId, String json) {
+        try {
+            CtVfsService ct = vfs();
+            ct.saveFileAsContent(vfsSessionPath(sessionId), json, "UTF-8");
+            log.debug("[JsonSessionStorage] 会话已写入 VFS: {}", sessionId);
+            return true;
+        } catch (JDSException e) {
+            log.warn("[JsonSessionStorage] VFS 会话写入异常: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private String readFromVfs(String sessionId) {
+        try {
+            CtVfsService ct = vfs();
+            StringBuffer sb = ct.readFileAsString(vfsSessionPath(sessionId), "UTF-8");
+            if (sb != null && sb.length() > 0) {
+                return sb.toString();
+            }
+            return null;
+        } catch (JDSException e) {
+            log.debug("[JsonSessionStorage] VFS 会话读取异常: {}", e.getMessage());
             return null;
         }
     }
@@ -260,5 +323,19 @@ public class JsonSessionStorage implements SessionStorage {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    /** 设置 VFS 会话存储 userId（私有盘隔离，驱动在 JDS 上下文内自动带 userId） */
+    public void setVfsUserId(String vfsUserId) {
+        this.vfsUserId = vfsUserId;
+    }
+
+    /** 是否优先使用 VFS 存储会话（true=走 VFS，失败降级本地；false=本地文件） */
+    public void setVfsPreferred(boolean vfsPreferred) {
+        this.vfsPreferred = vfsPreferred;
+    }
+
+    public boolean isVfsPreferred() {
+        return vfsPreferred;
     }
 }

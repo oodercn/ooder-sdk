@@ -42,9 +42,11 @@ public class MdnsDiscoveryService {
     private void runService() {
         while (running) {
             // 这里可以添加mDNS服务的运行逻辑
-            // 暂时简单实现
+            // 暂时简单实现 — 使用 ScheduledExecutorManager 替代 Thread.sleep
             try {
-                Thread.sleep(1000);
+                net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                    net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                if (_mgr != null) { _mgr.sleep(1000); } else { Thread.sleep(1000); }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

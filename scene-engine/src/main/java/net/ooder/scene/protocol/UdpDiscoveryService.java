@@ -1,5 +1,8 @@
 package net.ooder.scene.protocol;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +53,8 @@ import java.util.concurrent.Executors;
 @Service
 @ConditionalOnProperty(prefix = "scene.engine.discovery.udp", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class UdpDiscoveryService {
+
+    private static final Logger log = LoggerFactory.getLogger(UdpDiscoveryService.class);
 
     /** UDP 端口 */
     private static final int PORT = 48888;
@@ -153,7 +158,7 @@ public class UdpDiscoveryService {
                 if (!running) {
                     break;
                 }
-                e.printStackTrace();
+                log.warn("[UdpDiscovery] Failed to receive packet: {}", e.getMessage());
             }
         }
     }
@@ -192,7 +197,7 @@ public class UdpDiscoveryService {
     private void handleAnnouncement(byte[] payload) {
         String agentId = new String(payload);
         // 处理 Agent 公告
-        System.out.println("Received agent announcement: " + agentId);
+        log.info("Received agent announcement: {}", agentId);
     }
 
     /**
@@ -203,7 +208,7 @@ public class UdpDiscoveryService {
     private void handleCapShare(byte[] payload) {
         String capId = new String(payload);
         // 处理能力共享
-        System.out.println("Received cap share: " + capId);
+        log.info("Received cap share: {}", capId);
     }
 
     /**
@@ -214,7 +219,7 @@ public class UdpDiscoveryService {
     private void handleSceneCreate(byte[] payload) {
         String sceneId = new String(payload);
         // 处理场景创建
-        System.out.println("Received scene create: " + sceneId);
+        log.info("Received scene create: {}", sceneId);
     }
 
     /**

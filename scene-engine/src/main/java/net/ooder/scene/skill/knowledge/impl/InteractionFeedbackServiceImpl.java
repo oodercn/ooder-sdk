@@ -1,10 +1,17 @@
 package net.ooder.scene.skill.knowledge.impl;
 
+import net.ooder.scene.core.context.persistence.VfsFileStore;
 import net.ooder.scene.skill.conversation.*;
 import net.ooder.scene.skill.knowledge.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
@@ -32,10 +39,16 @@ public class InteractionFeedbackServiceImpl implements InteractionFeedbackServic
     private final KnowledgeBaseService knowledgeBaseService;
     private final TerminologyService terminologyService;
     private final ConversationService conversationService;
+    /** 可选 VFS 存储：反馈记录走 feedback 私有盘（启用时优先），VFS 失败降级本地 */
+    private VfsFileStore feedbackStore;
 
     // 质量评估阈值
     private static final double QA_QUALITY_THRESHOLD = 0.7;
     private static final int MAX_QA_CACHE_SIZE = 1000;
+
+    // 反馈持久化目录（与 FileConversationStorageService 同级）
+    private static final String FEEDBACK_STORE_DIR = System.getProperty("user.home", ".") + File.separator + ".ooder" + File.separator + "feedback";
+    private static final String FEEDBACK_STORE_FILE = FEEDBACK_STORE_DIR + File.separator + "feedback-records.json";
 
     public InteractionFeedbackServiceImpl(KnowledgeBaseService knowledgeBaseService,
                                           TerminologyService terminologyService,
@@ -43,6 +56,18 @@ public class InteractionFeedbackServiceImpl implements InteractionFeedbackServic
         this.knowledgeBaseService = knowledgeBaseService;
         this.terminologyService = terminologyService;
         this.conversationService = conversationService;
+        // 启动时加载持久化的反馈记录
+        loadFeedbackRecordsFromDisk();
+    }
+
+    /**
+     * 设置 VFS 反馈存储（feedback 私有盘）。需在构造后、首次读写前调用。
+     */
+    public void setFeedbackStore(VfsFileStore feedbackStore) {
+        this.feedbackStore = feedbackStore;
+        // 设置后重新加载（若 VFS 中有反馈记录则优先加载）
+        feedbackRecords.clear();
+        loadFeedbackRecordsFromDisk();
     }
 
     @Override
@@ -116,6 +141,9 @@ public class InteractionFeedbackServiceImpl implements InteractionFeedbackServic
         record.setTimestamp(System.currentTimeMillis());
 
         feedbackRecords.put(interactionId, record);
+
+        // 持久化到磁盘
+        persistFeedbackRecordsAsync();
 
         // 根据反馈类型处理
         switch (feedbackType) {
@@ -380,12 +408,39 @@ public class InteractionFeedbackServiceImpl implements InteractionFeedbackServic
 
     private void handlePositiveFeedback(String interactionId) {
         log.info("Handling positive feedback for: {}", interactionId);
-        // 可以标记该问答对为高价值，优先用于训练
+        // 标记关联的 QA 对为高价值，提升质量分，优先用于训练
+        boolean updated = false;
+        for (QAPair qa : qaPairCache) {
+            if (interactionId.equals(qa.getId()) || (qa.getMetadata() != null && interactionId.equals(qa.getMetadata().get("interactionId")))) {
+                qa.setQualityScore(Math.min(1.0, qa.getQualityScore() + 0.2));
+                qa.getMetadata().put("userPositiveFeedback", true);
+                qa.getMetadata().put("feedbackTimestamp", System.currentTimeMillis());
+                updated = true;
+                log.info("Boosted QA pair quality: {} -> {}", qa.getQuestion(), qa.getQualityScore());
+            }
+        }
+        if (!updated) {
+            log.debug("No QA pair found for interaction: {}, feedback recorded for future training", interactionId);
+        }
     }
 
     private void handleNegativeFeedback(String interactionId) {
         log.info("Handling negative feedback for: {}", interactionId);
-        // 可以标记该问答对需要改进，或从缓存中移除
+        // 标记关联的 QA 对需要改进，降低质量分，从高价值缓存移除
+        Iterator<QAPair> iter = qaPairCache.iterator();
+        while (iter.hasNext()) {
+            QAPair qa = iter.next();
+            if (interactionId.equals(qa.getId()) || (qa.getMetadata() != null && interactionId.equals(qa.getMetadata().get("interactionId")))) {
+                qa.setQualityScore(Math.max(0.0, qa.getQualityScore() - 0.3));
+                qa.getMetadata().put("userNegativeFeedback", true);
+                qa.getMetadata().put("feedbackTimestamp", System.currentTimeMillis());
+                // 质量分过低则从缓存移除，避免回流到知识库
+                if (qa.getQualityScore() < QA_QUALITY_THRESHOLD) {
+                    iter.remove();
+                    log.info("Removed low-quality QA pair after negative feedback: {}", qa.getQuestion());
+                }
+            }
+        }
     }
 
     private void handleCorrectionFeedback(String interactionId, String correction) {
@@ -396,6 +451,229 @@ public class InteractionFeedbackServiceImpl implements InteractionFeedbackServic
     private void handleExpansionFeedback(String interactionId, String expansion) {
         log.info("Handling expansion feedback for: {} - expansion: {}", interactionId, expansion);
         // 可以学习新的查询扩展模式
+    }
+
+    // ========== 反馈持久化 ==========
+
+    /**
+     * 异步持久化反馈记录到磁盘（JSON 文件）
+     */
+    private void persistFeedbackRecordsAsync() {
+        CompletableFuture.runAsync(() -> {
+            try {
+                persistFeedbackRecords();
+            } catch (Exception e) {
+                log.warn("Failed to persist feedback records: {}", e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * 同步持久化反馈记录
+     */
+    private synchronized void persistFeedbackRecords() {
+        try {
+            Path dirPath = Paths.get(FEEDBACK_STORE_DIR);
+            if (!Files.exists(dirPath)) {
+                Files.createDirectories(dirPath);
+            }
+            Path filePath = Paths.get(FEEDBACK_STORE_FILE);
+            List<Map<String, Object>> records = new ArrayList<>();
+            for (FeedbackRecord r : feedbackRecords.values()) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("interactionId", r.getInteractionId());
+                m.put("feedbackType", r.getFeedbackType() != null ? r.getFeedbackType().name() : null);
+                m.put("feedbackContent", r.getFeedbackContent());
+                m.put("userId", r.getUserId());
+                m.put("timestamp", r.getTimestamp());
+                records.add(m);
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append("[\n");
+            for (int i = 0; i < records.size(); i++) {
+                sb.append("  ");
+                sb.append(toJsonString(records.get(i)));
+                if (i < records.size() - 1) sb.append(",");
+                sb.append("\n");
+            }
+            sb.append("]\n");
+            String json = sb.toString();
+            // ★ VFS 优先：反馈记录写 feedback 私有盘
+            if (feedbackStore != null && feedbackStore.save("feedback-records", json)) {
+                log.debug("Persisted {} feedback records to VFS (feedback/feedback-records.json)", records.size());
+                return;
+            }
+            Files.write(filePath, json.getBytes(StandardCharsets.UTF_8));
+            log.debug("Persisted {} feedback records to {}", records.size(), filePath);
+        } catch (IOException e) {
+            log.warn("Failed to write feedback records: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 启动时从磁盘加载反馈记录
+     */
+    private void loadFeedbackRecordsFromDisk() {
+        try {
+            // ★ VFS 优先：从 feedback 私有盘读取反馈记录
+            String content = null;
+            if (feedbackStore != null) {
+                content = feedbackStore.load("feedback-records");
+            }
+            Path filePath = null;
+            if (content == null) {
+                filePath = Paths.get(FEEDBACK_STORE_FILE);
+                if (!Files.exists(filePath)) {
+                    return;
+                }
+                content = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
+            }
+            // 简易 JSON 数组解析（避免引入 fastjson 依赖）
+            List<Map<String, Object>> records = parseJsonArray(content);
+            for (Map<String, Object> m : records) {
+                FeedbackRecord r = new FeedbackRecord();
+                r.setInteractionId((String) m.get("interactionId"));
+                String typeStr = (String) m.get("feedbackType");
+                if (typeStr != null) {
+                    try {
+                        r.setFeedbackType(FeedbackType.valueOf(typeStr));
+                    } catch (Exception e) {
+                        log.debug("[InteractionFeedbackServiceImpl] 解析FeedbackType失败: {}", e.getMessage());
+                    }
+                }
+                r.setFeedbackContent((String) m.get("feedbackContent"));
+                r.setUserId((String) m.get("userId"));
+                Object ts = m.get("timestamp");
+                if (ts instanceof Number) {
+                    r.setTimestamp(((Number) ts).longValue());
+                }
+                if (r.getInteractionId() != null) {
+                    feedbackRecords.put(r.getInteractionId(), r);
+                }
+            }
+            log.info("Loaded {} feedback records from {}", feedbackRecords.size(), filePath);
+        } catch (Exception e) {
+            log.warn("Failed to load feedback records from disk: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 简易 JSON 对象转字符串
+     */
+    private String toJsonString(Map<String, Object> m) {
+        StringBuilder sb = new StringBuilder("{");
+        boolean first = true;
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            if (!first) sb.append(", ");
+            first = false;
+            sb.append("\"").append(escapeJson(e.getKey())).append("\": ");
+            Object v = e.getValue();
+            if (v == null) {
+                sb.append("null");
+            } else if (v instanceof Number) {
+                sb.append(v);
+            } else if (v instanceof Boolean) {
+                sb.append(v);
+            } else {
+                sb.append("\"").append(escapeJson(v.toString())).append("\"");
+            }
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
+    private String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
+    }
+
+    /**
+     * 简易 JSON 数组解析（仅支持对象数组，字段为字符串/数字）
+     */
+    private List<Map<String, Object>> parseJsonArray(String content) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        if (content == null || content.trim().isEmpty()) return result;
+        String trimmed = content.trim();
+        if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return result;
+        String body = trimmed.substring(1, trimmed.length() - 1).trim();
+        if (body.isEmpty()) return result;
+        // 按对象分割
+        int depth = 0;
+        int start = -1;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (c == '{') {
+                if (depth == 0) start = i;
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0 && start >= 0) {
+                    String objStr = body.substring(start, i + 1);
+                    Map<String, Object> obj = parseJsonObject(objStr);
+                    if (obj != null) result.add(obj);
+                    start = -1;
+                }
+            }
+        }
+        return result;
+    }
+
+    private Map<String, Object> parseJsonObject(String objStr) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        String s = objStr.trim();
+        if (!s.startsWith("{") || !s.endsWith("}")) return m;
+        s = s.substring(1, s.length() - 1).trim();
+        int i = 0;
+        while (i < s.length()) {
+            // 找 key
+            if (s.charAt(i) != '"') { i++; continue; }
+            int keyEnd = s.indexOf('"', i + 1);
+            if (keyEnd < 0) break;
+            String key = s.substring(i + 1, keyEnd);
+            i = keyEnd + 1;
+            // 找冒号
+            while (i < s.length() && s.charAt(i) != ':') i++;
+            i++; // skip ':'
+            while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++;
+            if (i >= s.length()) break;
+            // 解析 value
+            if (s.charAt(i) == '"') {
+                int valEnd = i + 1;
+                while (valEnd < s.length()) {
+                    if (s.charAt(valEnd) == '\\') { valEnd += 2; continue; }
+                    if (s.charAt(valEnd) == '"') break;
+                    valEnd++;
+                }
+                String val = s.substring(i + 1, valEnd)
+                    .replace("\\\"", "\"").replace("\\\\", "\\")
+                    .replace("\\n", "\n").replace("\\r", "\r").replace("\\t", "\t");
+                m.put(key, val);
+                i = valEnd + 1;
+            } else {
+                int valEnd = i;
+                while (valEnd < s.length() && s.charAt(valEnd) != ',' && s.charAt(valEnd) != '}') valEnd++;
+                String val = s.substring(i, valEnd).trim();
+                if ("null".equals(val)) {
+                    m.put(key, null);
+                } else if ("true".equals(val) || "false".equals(val)) {
+                    m.put(key, Boolean.parseBoolean(val));
+                } else {
+                    try {
+                        m.put(key, Long.parseLong(val));
+                    } catch (NumberFormatException e) {
+                        try {
+                            m.put(key, Double.parseDouble(val));
+                        } catch (NumberFormatException e2) {
+                            m.put(key, val);
+                        }
+                    }
+                }
+                i = valEnd;
+            }
+            // 跳过逗号
+            while (i < s.length() && (s.charAt(i) == ',' || Character.isWhitespace(s.charAt(i)))) i++;
+        }
+        return m;
     }
 
     // ========== 内部类 ==========

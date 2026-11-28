@@ -6,6 +6,8 @@ import net.ooder.scene.group.SceneGroup;
 import net.ooder.scene.group.SceneGroupManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -31,7 +33,7 @@ public class SqlSceneGroupTemplateManager implements SceneGroupTemplateManager {
 
     private static final Logger log = LoggerFactory.getLogger(SqlSceneGroupTemplateManager.class);
 
-    private static final String DEFAULT_JDBC_URL = "jdbc:sqlite:./data/scene-engine.db";
+    private static final String DEFAULT_JDBC_URL = "jdbc:sqlite:./data/studio-db/studio.db";
 
     private static final String CREATE_TEMPLATE_TABLE =
         "CREATE TABLE IF NOT EXISTS scene_group_templates (" +
@@ -59,10 +61,11 @@ public class SqlSceneGroupTemplateManager implements SceneGroupTemplateManager {
     private SceneGroupManager sceneGroupManager;
 
     /**
-     * 默认构造函数 - 用于Spring自动装配
+     * 默认构造函数 - 用于Spring自动装配，从SceneEngineProperties读取统一数据库URL
      */
-    public SqlSceneGroupTemplateManager() {
-        this.jdbcUrl = DEFAULT_JDBC_URL;
+    @Autowired
+    public SqlSceneGroupTemplateManager(SceneEngineProperties properties) {
+        this.jdbcUrl = properties.getDatasource().getJdbcUrl();
         this.username = null;
         this.password = null;
     }

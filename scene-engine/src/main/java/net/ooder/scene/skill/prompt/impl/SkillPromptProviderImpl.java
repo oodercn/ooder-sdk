@@ -8,6 +8,10 @@ import net.ooder.scene.skill.prompt.SkillPromptProvider;
 import net.ooder.skills.api.SkillPackage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import jakarta.annotation.PostConstruct;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -27,14 +31,18 @@ import java.util.stream.Collectors;
  * @author ooder Team
  * @since 2.3.1
  */
+@Component
 public class SkillPromptProviderImpl implements SkillPromptProvider {
 
     private static final Logger log = LoggerFactory.getLogger(SkillPromptProviderImpl.class);
 
     private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{(\\w+)\\}\\}|\\{(\\w+)\\}");
 
+    @Autowired(required = false)
+    private Object promptKnowledgeService;
+
     private final UnifiedSkillRegistry skillRegistry;
-    private final FallbackPromptService fallbackService;
+    private FallbackPromptService fallbackService;
     private final Map<String, String> promptCache;
     private final int cacheMaxSize;
 
@@ -55,6 +63,14 @@ public class SkillPromptProviderImpl implements SkillPromptProvider {
         this.fallbackService = fallbackService;
         this.cacheMaxSize = cacheMaxSize;
         this.promptCache = new ConcurrentHashMap<>();
+    }
+
+    @PostConstruct
+    private void initPromptKnowledgeService() {
+        if (promptKnowledgeService != null && fallbackService != null) {
+            fallbackService.setPromptKnowledgeService(promptKnowledgeService);
+            log.info("PromptKnowledgeService bridged to FallbackPromptService");
+        }
     }
 
     @Override

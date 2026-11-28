@@ -8,6 +8,8 @@ import net.ooder.scene.session.SessionInfo;
 import net.ooder.scene.session.SessionManager;
 import net.ooder.scene.session.AuthManager;
 import net.ooder.scene.session.TokenInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,6 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class LoginProtocolAdapterImpl implements LoginProtocolAdapter {
 
+    private static final Logger log = LoggerFactory.getLogger(LoginProtocolAdapterImpl.class);
+
     private final SessionManager sessionManager;
     private final AuthManager authManager;
     private final Map<String, Session> sessionCache = new ConcurrentHashMap<>();
@@ -30,11 +34,35 @@ public class LoginProtocolAdapterImpl implements LoginProtocolAdapter {
     private long sessionTimeout = 1800000L;
     private SceneEventPublisher eventPublisher;
 
+    /**
+     * ★ A批#18(2026-09-12): 用户认证委托点（替代原先内嵌的硬编码账密表）。
+     *
+     * <p><b>背景</b>：原 {@code authenticateUser} 硬编码 {@code admin/admin123} 与
+     * {@code test/test123}，任何知道该常量者即可获得会话。已删除该账密表。</p>
+     *
+     * <p><b>归一后</b>：由宿主在启动时注入真实认证实现（例如委托 org-server
+     * {@code OrgClient.verifyPerson}）；未注入时一律认证失败（fail-closed），
+     * 不再返回任何可登录身份。</p>
+     */
+    public interface UserAuthenticator {
+        /**
+         * @return 认证通过返回 userId；失败返回 null
+         */
+        String authenticate(String username, String password);
+    }
+
+    private volatile UserAuthenticator userAuthenticator;
+
     public LoginProtocolAdapterImpl(SessionManager sessionManager, AuthManager authManager) {
         this.sessionManager = sessionManager;
         this.authManager = authManager;
     }
-    
+
+    /** ★ A批#18: 注入真实认证实现（未注入时登录一律失败）。 */
+    public void setUserAuthenticator(UserAuthenticator userAuthenticator) {
+        this.userAuthenticator = userAuthenticator;
+    }
+
     public void setEventPublisher(SceneEventPublisher eventPublisher) {
         this.eventPublisher = eventPublisher;
     }
@@ -203,14 +231,26 @@ public class LoginProtocolAdapterImpl implements LoginProtocolAdapter {
         });
     }
 
+    /**
+     * ★ A批#18(2026-09-12): 用户认证 —— 委托给宿主注入的 {@link UserAuthenticator}。
+     *
+     * <p>原实现内嵌硬编码账密（{@code admin/admin123}、{@code test/test123}），已删除。
+     * 未注入认证实现时一律返回 null（fail-closed），避免"知道常量即可登录"。</p>
+     */
     private String authenticateUser(String username, String password) {
-        if ("admin".equals(username) && "admin123".equals(password)) {
-            return "user-admin";
+        UserAuthenticator authenticator = this.userAuthenticator;
+        if (authenticator == null) {
+            log.warn("[LoginProtocolAdapter] 未配置 UserAuthenticator，拒绝登录"
+                    + "（A批#18 已移除内置硬编码账密）: user={}", username);
+            return null;
         }
-        if ("test".equals(username) && "test123".equals(password)) {
-            return "user-test";
+        try {
+            return authenticator.authenticate(username, password);
+        } catch (Exception e) {
+            log.warn("[LoginProtocolAdapter] 认证委托执行异常，按失败处理: user={}, err={}",
+                    username, e.getMessage());
+            return null;
         }
-        return null;
     }
 
     private Map<String, Object> createClaims(String userId, String username) {

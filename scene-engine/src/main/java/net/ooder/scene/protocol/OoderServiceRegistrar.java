@@ -1,9 +1,15 @@
 package net.ooder.scene.protocol;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class OoderServiceRegistrar {
+
+    private static final Logger log = LoggerFactory.getLogger(OoderServiceRegistrar.class);
+
     private Map<String, ServiceInfo> services;
 
     public OoderServiceRegistrar() {
@@ -13,17 +19,17 @@ public class OoderServiceRegistrar {
     public void registerService(String serviceName, int port) {
         ServiceInfo info = new ServiceInfo(serviceName, port);
         services.put(serviceName, info);
-        System.out.println("Registered service: " + serviceName + " on port " + port);
+        log.info("Registered service: {} on port {}", serviceName, port);
     }
 
     public void unregisterService(String serviceName) {
         services.remove(serviceName);
-        System.out.println("Unregistered service: " + serviceName);
+        log.info("Unregistered service: {}", serviceName);
     }
 
     public void unregisterServices() {
         services.clear();
-        System.out.println("Unregistered all services");
+        log.info("Unregistered all services");
     }
 
     public ServiceInfo getService(String serviceName) {

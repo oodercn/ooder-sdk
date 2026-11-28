@@ -7,12 +7,13 @@
     <parent>
         <groupId>net.ooder</groupId>
         <artifactId>ooder-sdk-parent</artifactId>
-        <version>3.0.3</version>
+        <version>5.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <groupId>net.ooder</groupId>
     <artifactId>scene-engine</artifactId>
-    <version>3.0.3</version>
+    <version>5.0.0</version>
     <packaging>jar</packaging>
 
     <name>Scene Engine</name>
@@ -54,14 +55,14 @@
     </scm>
 
     <properties>
-        <agent-sdk.version>3.0.3</agent-sdk.version>
-        <ooder-common.version>3.0.3</ooder-common.version>
-        <spring-boot.version>3.2.5</spring-boot.version>
-        <maven.javadoc.skip>false</maven.javadoc.skip>
-        <maven.source.skip>false</maven.source.skip>
-        <gpg.skip>false</gpg.skip>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <agent-sdk.version>5.0.0</agent-sdk.version>
+        <ooder-common.version>5.0.0</ooder-common.version>
+        <spring-boot.version>3.5.3</spring-boot.version>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <gpg.skip>true</gpg.skip>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
 
     <dependencyManagement>
@@ -78,6 +79,24 @@
 
     <dependencies>
         <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>scene-spi</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>scene-bpm-contract</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>scene-adapter-vfs</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
             <version>${spring-boot.version}</version>
@@ -93,6 +112,13 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
             <version>${spring-boot.version}</version>
+        </dependency>
+
+        <!-- HanLP: 中文分词与关键词提取 -->
+        <dependency>
+            <groupId>com.hankcs</groupId>
+            <artifactId>hanlp</artifactId>
+            <version>portable-1.8.4</version>
         </dependency>
         
         <dependency>
@@ -113,10 +139,26 @@
             <version>${agent-sdk.version}</version>
         </dependency>
 
+        <!-- 统一上下文契约（六层模型 / 全局扁平地址 / 统一迭代算法） -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>context-spi</artifactId>
+            <version>${agent-sdk.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>net.ooder</groupId>
             <artifactId>ooder-annotation</artifactId>
             <version>${ooder-common.version}</version>
+        </dependency>
+
+        <!-- ★ G6(2026-10-07)：领域契约模块（零依赖，业务中立）。
+             场景引擎经 net.ooder.domain.spi.knowledge.DomainRegistrySource 收集业务方登记的
+             领域注册资源路径 —— 引擎只留"解析/合并"机制，业务数据由 B/C 携带。 -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-domain-spi</artifactId>
+            <version>5.0.0</version>
         </dependency>
 
         <dependency>
@@ -130,10 +172,9 @@
             <artifactId>ooder-common-client</artifactId>
             <version>${ooder-common.version}</version>
         </dependency>
-
         <dependency>
             <groupId>net.ooder</groupId>
-            <artifactId>ooder-server</artifactId>
+            <artifactId>ooder-workflow</artifactId>
             <version>${ooder-common.version}</version>
         </dependency>
 
@@ -155,6 +196,13 @@
             <version>${ooder-common.version}</version>
         </dependency>
 
+        <!-- ★ 解耦方案1(2026-07-25): 已彻底切断 scene-engine → ooder-bpm-web 反向编译边。
+             原由 ARCH-002 Phase 4 引入的 net.ooder.bpm.engine.DataEngine 依赖，
+             现已由 scene-engine 自身的最小 SPI 接口 net.ooder.scene.spi.SceneDataEngine 替代
+             （见 src/main/java/net/ooder/scene/spi/SceneDataEngine.java，仅 5 个 JDK 签名方法）。
+             实现方 DBDataEngine/VfsDataEngine/DefaultDataEngine 同时 implements 两个接口，
+             向后兼容旧调用方。ooder-bpm-web → scene-engine 现为单向 compile 依赖（见 ooder-bpm-web/pom.xml）。 -->
+
         <dependency>
             <groupId>com.zaxxer</groupId>
             <artifactId>HikariCP</artifactId>
@@ -165,6 +213,7 @@
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <version>8.3.0</version>
+            <optional>true</optional>
         </dependency>
 
         <dependency>
@@ -195,6 +244,25 @@
             <version>2.0.47</version>
         </dependency>
 
+        <!-- ★ fastjson 1.x —— **不是"可选的兼容件"，而是 Milvus SDK 的 API 硬要求**。
+             取证（2026-10-15，P1 清理时实测）：
+               · scene-engine 源码唯一引用点 MilvusVectorStore.java:256/287/291 构造
+                 com.alibaba.fastjson.JSONObject，并直接传入 InsertReq.builder().data(...)；
+               · 解包 milvus-sdk-java-2.4.1.jar 的 io/milvus/v2/service/vector/request/InsertReq.class，
+                 常量池引用 `com/alibaba/fastjson/JSONObject`，**不含** `com/google/gson`。
+             ⇒ 因此**不可删除**（原"T1 直接删 fastjson 1.x"条目已撤回），也不能换成 fastjson2
+               （包名不同、类型不兼容）。
+             ⚠ 遗留问题（属 P4「依赖作用域」决策，非本批次改动）：
+               此处标记 <optional>true</optional>，但 JSONObject 是 SDK 公开 API 的一部分
+               ⇒ 消费方若实例化 MilvusVectorStore 而自身 classpath 无 fastjson 1.x，
+                 会抛 NoClassDefFoundError。实测 ooder-pro 仅声明 fastjson2、未声明 fastjson 1.x。 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>1.2.83</version>
+            <optional>true</optional>
+        </dependency>
+
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
@@ -208,11 +276,16 @@
 
         <!-- ========== 文件解析依赖 (可选) ========== -->
 
-        <!-- PDF 解析 -->
+        <!-- PDF 解析
+             ★ 2026-10-03（A1 修混版）：由 3.0.1 降回 2.0.31 —— 与 Tika 2.9.2 对齐。
+             Tika 2.9.2 的 PDF 解析器（tika-parser-pdf-module）基于 PDFBox **2.x** API 编译
+             （其 PDFParser.class 引用 org.apache.pdfbox.pdmodel.PDDocument，不含 3.x 的 Loader），
+             运行时若被 3.x 覆盖即抛 NoSuchMethodError ⇒ 知识库索引 PDF 的链路此前是坏的。
+             故全平台 PDFBox 统一到 2.0.31；调用侧由 Loader.loadPDF 改为 PDDocument.load。 -->
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
-            <version>3.0.1</version>
+            <version>2.0.31</version>
             <optional>true</optional>
         </dependency>
 
@@ -240,11 +313,12 @@
 
         <!-- ========== 向量数据库依赖 ========== -->
 
-        <!-- Milvus 向量数据库 -->
+        <!-- Milvus 向量数据库 (optional - 仅在需要向量检索时使用) -->
         <dependency>
             <groupId>io.milvus</groupId>
             <artifactId>milvus-sdk-java</artifactId>
             <version>2.4.1</version>
+            <optional>true</optional>
             <exclusions>
                 <!-- 排除测试框架 -->
                 <exclusion>
@@ -294,6 +368,12 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- ★ Phase 4.3: Lucene 全文索引服务(知识库初始化流程集成增量索引) -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-lucene</artifactId>
+            <version>5.0.0</version>
+        </dependency>
     </dependencies>
 
     <distributionManagement>
@@ -314,10 +394,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>21</source>
-                    <target>21</target>
                     <encoding>UTF-8</encoding>
-                    <release>21</release>
                 </configuration>
             </plugin>
             
@@ -337,65 +414,67 @@
                     </execution>
                 </executions>
             </plugin>
+<!--            -->
+<!--            <plugin>-->
+<!--                <groupId>org.apache.maven.plugins</groupId>-->
+<!--                <artifactId>maven-javadoc-plugin</artifactId>-->
+<!--                <version>3.6.3</version>-->
+<!--                <configuration>-->
+<!--                    <skip>${maven.javadoc.skip}</skip>-->
+<!--                    <source>11</source>-->
+<!--                    <additionalJOption>-Xdoclint:none</additionalJOption>-->
+<!--                    <failOnError>false</failOnError>-->
+<!--                    <charset>UTF-8</charset>-->
+<!--                    <encoding>UTF-8</encoding>-->
+<!--                    <docencoding>UTF-8</docencoding>-->
+<!--                </configuration>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <id>attach-javadocs</id>-->
+<!--                        <goals>-->
+<!--                            <goal>jar</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
+<!--            -->
+<!--            <plugin>-->
+<!--                <groupId>org.sonatype.central</groupId>-->
+<!--                <artifactId>central-publishing-maven-plugin</artifactId>-->
+<!--                <version>0.4.0</version>-->
+<!--                <extensions>true</extensions>-->
+<!--                <configuration>-->
+<!--                    <publishingServerId>central</publishingServerId>-->
+<!--                    <tokenAuth>true</tokenAuth>-->
+<!--                </configuration>-->
+<!--            </plugin>-->
             
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <version>3.6.3</version>
-                <configuration>
-                    <skip>${maven.javadoc.skip}</skip>
-                    <source>21</source>
-                    <additionalJOption>-Xdoclint:none</additionalJOption>
-                    <failOnError>false</failOnError>
-                    <charset>UTF-8</charset>
-                    <encoding>UTF-8</encoding>
-                    <docencoding>UTF-8</docencoding>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>attach-javadocs</id>
-                        <goals>
-                            <goal>jar</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.4.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                    <tokenAuth>true</tokenAuth>
-                </configuration>
-            </plugin>
-            
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-gpg-plugin</artifactId>
-                <version>3.2.4</version>
-                <configuration>
-                    <skip>${gpg.skip}</skip>
-                </configuration>
-                <executions>
-                    <execution>
-                        <id>sign-artifacts</id>
-                        <phase>verify</phase>
-                        <goals>
-                            <goal>sign</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            
+<!--            <plugin>-->
+<!--                <groupId>org.apache.maven.plugins</groupId>-->
+<!--                <artifactId>maven-gpg-plugin</artifactId>-->
+<!--                <version>3.2.4</version>-->
+<!--                <configuration>-->
+<!--                    <skip>${gpg.skip}</skip>-->
+<!--                </configuration>-->
+<!--                <executions>-->
+<!--                    <execution>-->
+<!--                        <id>sign-artifacts</id>-->
+<!--                        <phase>verify</phase>-->
+<!--                        <goals>-->
+<!--                            <goal>sign</goal>-->
+<!--                        </goals>-->
+<!--                    </execution>-->
+<!--                </executions>-->
+<!--            </plugin>-->
+
+            <!-- ★ 独立测试环境(2026-09-05): 启用 surefire 3.x 以支持 JUnit5 平台
+                 （默认 2.12.4 不识别 junit-jupiter，导致 mvn test "No tests were executed"）。
+                 依据: docs/HUMAN域方法审计与行为属性对齐方案-20260905.md §六D4 验收基线 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
                 <configuration>
-                    <skipTests>true</skipTests>
                     <includes>
                         <include>**/*Test.java</include>
                         <include>**/*Tests.java</include>

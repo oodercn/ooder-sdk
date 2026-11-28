@@ -77,6 +77,12 @@ public class CapabilityBinding {
     /** 连接器类型 */
     private ConnectorType connectorType;
     
+    /** 业务域能力类型（ooder-pro CapabilityType枚举值，如COMPONENT_READ/WORKFLOW_MANAGEMENT） */
+    private String bizType;
+    
+    /** 技术特征能力类型（agent-sdk CapabilityType枚举值，如DRIVER/MANAGEMENT/AI） */
+    private String techType;
+    
     // ========== 状态和配置 ==========
     
     /** 当前状态 */
@@ -165,6 +171,34 @@ public class CapabilityBinding {
     
     public void setConnectorType(ConnectorType connectorType) {
         this.connectorType = connectorType;
+        updateTime();
+    }
+    
+    public String getBizType() {
+        return bizType;
+    }
+    
+    public void setBizType(String bizType) {
+        this.bizType = bizType;
+        updateTime();
+    }
+    
+    public String getTechType() {
+        return techType;
+    }
+    
+    public void setTechType(String techType) {
+        this.techType = techType;
+        updateTime();
+    }
+    
+    /**
+     * 便捷方法：根据bizType自动映射techType。
+     * 映射规则参见共识文档11.3 Step 2。
+     */
+    public void resolveTechTypeFromBizType() {
+        if (bizType == null) return;
+        this.techType = CapabilityTypeMapping.toTechType(bizType);
         updateTime();
     }
     
@@ -290,9 +324,11 @@ public class CapabilityBinding {
                 "bindingId='" + bindingId + '\'' +
                 ", capId='" + capId + '\'' +
                 ", capName='" + capName + '\'' +
+                ", bizType='" + bizType + '\'' +
+                ", techType='" + techType + '\'' +
                 ", status=" + status +
                 ", priority=" + priority +
                 ", providerType=" + providerType +
-                '}';  // 这里有个问题，我添加一个缺失的关闭花括号
+                '}';
     }
 }

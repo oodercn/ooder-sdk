@@ -125,13 +125,23 @@ public class FileConversationStorageService implements ConversationStorageServic
                         try {
                             String json = Files.readString(path);
                             return JSON.parseObject(json, Conversation.class);
+                        } catch (com.alibaba.fastjson2.JSONException je) {
+                            // ★★★ Phase B修复: 容错处理损坏的JSON文件 — 不阻断整个对话列表加载
+                            log.warn("Failed to parse conversation JSON (file corrupted, skipping): {} - error: {}",
+                                path.getFileName(), je.getMessage());
+                            return null;
                         } catch (IOException e) {
                             log.error("Failed to load conversation from: {}", path, e);
                             return null;
                         }
                     })
-                    .filter(conv -> conv != null && userId.equals(conv.getUserId()))
-                    .sorted((a, b) -> Long.compare(b.getUpdatedAt(), a.getUpdatedAt()))
+                    .filter(conv -> conv != null && (userId == null || userId.equals(conv.getUserId())))
+                    .sorted((a, b) -> {
+                        // ★ 优先按 lastMessageAt（最后一轮对话开始时间）排序
+                        long aTime = a.getLastMessageAt() > 0 ? a.getLastMessageAt() : (a.getUpdatedAt() > 0 ? a.getUpdatedAt() : a.getCreatedAt());
+                        long bTime = b.getLastMessageAt() > 0 ? b.getLastMessageAt() : (b.getUpdatedAt() > 0 ? b.getUpdatedAt() : b.getCreatedAt());
+                        return Long.compare(bTime, aTime);
+                    })
                     .collect(Collectors.toList());
         } catch (IOException e) {
             log.error("Failed to list conversations for user: {}", userId, e);

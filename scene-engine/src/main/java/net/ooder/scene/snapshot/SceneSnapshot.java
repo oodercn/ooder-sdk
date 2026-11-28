@@ -119,6 +119,11 @@ public class SceneSnapshot {
         this.trigger = trigger;
     }
 
+    /** 便捷方法：与trigger同义，供外部统一调用 */
+    public SnapshotTrigger getTriggerType() {
+        return trigger;
+    }
+
     public Map<String, Object> getMetadata() {
         return metadata;
     }
@@ -195,6 +200,30 @@ public class SceneSnapshot {
      */
     public int getKnowledgeBaseCount() {
         return knowledgeBases != null ? knowledgeBases.size() : 0;
+    }
+
+    // ===== 对话上下文便捷方法 =====
+
+    /**
+     * 写入对话上下文元信息到 metadata，供快照恢复时反查。
+     */
+    public void setConversationMeta(String conversationId, String pageId, String lastMessageId) {
+        if (metadata == null) metadata = new HashMap<>();
+        if (conversationId != null) metadata.put("lastConversationId", conversationId);
+        if (pageId != null) metadata.put("lastPageId", pageId);
+        if (lastMessageId != null) metadata.put("lastMessageId", lastMessageId);
+    }
+
+    public String getLastConversationId() {
+        return metadata != null ? (String) metadata.get("lastConversationId") : null;
+    }
+
+    public String getLastPageId() {
+        return metadata != null ? (String) metadata.get("lastPageId") : null;
+    }
+
+    public String getLastMessageId() {
+        return metadata != null ? (String) metadata.get("lastMessageId") : null;
     }
 
     @Override

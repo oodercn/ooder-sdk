@@ -1,7 +1,9 @@
 package net.ooder.scene.skill.llm.impl;
 
-import net.ooder.scene.llm.SceneChatRequest;
+import net.ooder.sdk.llm.service.LlmService.ChatRequest;
+import net.ooder.sdk.llm.model.ChatMessage;
 import net.ooder.scene.skill.llm.*;
+import net.ooder.scene.skill.llm.LlmRole;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -118,7 +120,7 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
         List<Map<String, Object>> newMessages = new ArrayList<>(messages);
         
         Map<String, Object> assistantMessage = new HashMap<>();
-        assistantMessage.put("role", "assistant");
+        assistantMessage.put("role", LlmRole.ASSISTANT.code());
         Map<String, Object> functionCall = new HashMap<>();
         functionCall.put("name", functionName);
         functionCall.put("arguments", functionArgs);
@@ -126,7 +128,7 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
         newMessages.add(assistantMessage);
         
         Map<String, Object> functionMessage = new HashMap<>();
-        functionMessage.put("role", "function");
+        functionMessage.put("role", LlmRole.FUNCTION.code());
         functionMessage.put("name", functionName);
         functionMessage.put("content", toJson(functionResult));
         newMessages.add(functionMessage);
@@ -155,7 +157,7 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
         
         if (systemPrompt != null && !systemPrompt.isEmpty()) {
             Map<String, Object> systemMessage = new HashMap<>();
-            systemMessage.put("role", "system");
+            systemMessage.put("role", LlmRole.SYSTEM.code());
             systemMessage.put("content", buildSystemContent(systemPrompt, context));
             enhancedMessages.add(systemMessage);
         }
@@ -166,15 +168,15 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
     }
 
     @Override
-    public List<Map<String, Object>> batchChat(List<SceneChatRequest> requests) {
+    public List<Map<String, Object>> batchChat(List<ChatRequest> requests) {
         List<Map<String, Object>> results = new ArrayList<>();
         int index = 0;
-        for (SceneChatRequest request : requests) {
+        for (ChatRequest request : requests) {
             try {
                 Map<String, Object> result = chat(
                     request.getModel(),
                     convertToMapList(request.getMessages()),
-                    request.getParameters()
+                    request.getExtraParams() != null ? request.getExtraParams() : new HashMap<>()
                 );
                 results.add(result);
             } catch (Exception e) {
@@ -189,9 +191,9 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
         return results;
     }
 
-    private List<Map<String, Object>> convertToMapList(List<SceneChatRequest.Message> messages) {
+    private List<Map<String, Object>> convertToMapList(List<ChatMessage> messages) {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (SceneChatRequest.Message msg : messages) {
+        for (ChatMessage msg : messages) {
             Map<String, Object> map = new HashMap<>();
             map.put("role", msg.getRole());
             map.put("content", msg.getContent());
@@ -297,7 +299,7 @@ public abstract class AbstractLlmProvider implements EnhancedLlmProvider {
             
             // 5. 将工具结果反馈给 LLM
             Map<String, Object> resultMessage = new HashMap<>();
-            resultMessage.put("role", "function");
+            resultMessage.put("role", LlmRole.FUNCTION.code());
             resultMessage.put("name", functionName);
             resultMessage.put("content", toJson(functionResult));
             

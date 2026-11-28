@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * 固定大小文档分块器
@@ -72,11 +71,19 @@ public class FixedSizeDocumentChunker implements DocumentChunker {
                 chunkIndex++;
             }
             
-            // 移动到下一个分块起点（考虑重叠）
-            startIndex = actualEndIndex - effectiveOverlap;
-            if (startIndex <= (chunks.size() > 1 ? chunks.get(chunks.size() - 2).getContent().length() : 0)) {
-                startIndex = actualEndIndex;
+            // 移动到下一个分块起点（考虑重叠）。
+            // ★ 2026-09-16 启动期 OOM 根因修复：原实现用
+            //   `startIndex <= chunks.get(chunks.size()-2).getContent().length()` 判断是否需要前进 ——
+            //   把「文档内绝对位置」与「上一段内容长度」比较，语义错误且**无法保证游标严格前进**；
+            //   一旦不前进即 while 无限分块，每块再生成一个 UUID 字符串 → 分配风暴
+            //   （实测栈：generateChunkId:177 → UUID.toString → Long.fastUUID → OutOfMemoryError）。
+            //   现显式保证 nextStart > prevStart，从结构上排除停滞。
+            int prevStart = startIndex;
+            int nextStart = actualEndIndex - effectiveOverlap;
+            if (nextStart <= prevStart) {
+                nextStart = actualEndIndex > prevStart ? actualEndIndex : prevStart + effectiveChunkSize;
             }
+            startIndex = nextStart;
         }
         
         log.debug("Document {} chunked into {} chunks", document.getDocId(), chunks.size());
@@ -174,6 +181,6 @@ public class FixedSizeDocumentChunker implements DocumentChunker {
      * 生成分块ID
      */
     private String generateChunkId(String docId, int chunkIndex) {
-        return docId + "_chunk_" + chunkIndex + "_" + UUID.randomUUID().toString().substring(0, 8);
+        return docId + "_chunk_" + chunkIndex;
     }
 }

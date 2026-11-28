@@ -76,7 +76,9 @@ public class MultiModelEmbeddingService implements SceneEmbeddingService {
             List<List<Float>> embeddings = model.embedBatch(texts);
             List<float[]> results = new ArrayList<>();
             for (List<Float> embedding : embeddings) {
-                results.add(toFloatArray(embedding));
+                // ★ 2026-10-02：上游分片失败会返回 null 元素（表示该条不可用）→ 这里保留 null，
+                //   由调用方（LocalRagService）跳过或回退逐条；避免 toFloatArray(null) 触发 NPE。
+                results.add(embedding == null ? null : toFloatArray(embedding));
             }
             return results;
         } catch (Exception e) {

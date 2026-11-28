@@ -102,6 +102,23 @@ public interface KnowledgeBindingManager {
      */
     boolean hasBinding(String sceneGroupId, String kbId);
 
+    // ===== ★ 2026-09-07 W2-3 接线（spec 十二节）：领域/流程分类 中间层绑定查询 =====
+
+    /**
+     * ★ 获取领域级知识库绑定列表（binding.domain == domain），按优先级降序。
+     * 用于"领域→分类→场景组→活动"递进回退链路。默认实现返回空列表，存储实现可覆写。
+     */
+    default List<KnowledgeBinding> getBindingsByDomain(String domain) {
+        return new java.util.ArrayList<>();
+    }
+
+    /**
+     * ★ 获取流程分类级知识库绑定列表（binding.classification == classification），按优先级降序。
+     */
+    default List<KnowledgeBinding> getBindingsByClassification(String classification) {
+        return new java.util.ArrayList<>();
+    }
+
     // ===== 优先级管理 =====
 
     /**
@@ -150,6 +167,35 @@ public interface KnowledgeBindingManager {
      * @throws IllegalStateException 知识检索服务未就绪时抛出
      */
     List<KnowledgeChunk> crossLayerSearch(String sceneGroupId, String query, List<String> layers, int topK);
+
+    /**
+     * ★ W2-3 运行时回退检索（spec 十三节）：
+     * 带领域/流程分类维度，绑定源按 "场景组 → 领域 → 分类" 递进回退。
+     *
+     * <p>未配置场景组/领域/分类的回退规则：</p>
+     * <ul>
+     *   <li>sceneGroupId 非空且命中绑定 → 仅用场景组知识库（原语义，逐级返回首个非空绑定源）</li>
+     *   <li>sceneGroupId 空 → 依次尝试 domain → classification → 返回空</li>
+     *   <li>调用方希望跨越所有层合并时，可分别调用各查询方法自行合并</li>
+     * </ul>
+     *
+     * <p>默认实现：无领域/分类维度时退化为 {@link #searchKnowledge}（保持向后兼容），
+     * 存储实现可覆写以接入实际回退逻辑。</p>
+     *
+     * @param sceneGroupId 场景组ID（可为空）
+     * @param domain 流程领域（可为空）
+     * @param classification 流程分类（可为空）
+     * @param query 查询内容
+     * @param topK 返回结果数量
+     * @return 命中的知识块列表；绑定源为空时返回空列表
+     */
+    default List<KnowledgeChunk> searchKnowledgeTiered(String sceneGroupId, String domain,
+            String classification, String query, int topK) {
+        if (sceneGroupId != null && !sceneGroupId.isEmpty()) {
+            return searchKnowledge(sceneGroupId, query, topK);
+        }
+        return new java.util.ArrayList<>();
+    }
 
     // ===== 统计方法 =====
 

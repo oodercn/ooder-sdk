@@ -3,6 +3,8 @@ package net.ooder.scene.group;
 import com.alibaba.fastjson2.JSON;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -51,8 +53,9 @@ public class SqlSceneGroupEventManager {
     private Connection connection;
     private boolean initialized = false;
 
-    public SqlSceneGroupEventManager() {
-        this("jdbc:sqlite:./data/scene-engine.db", null, null);
+    @Autowired
+    public SqlSceneGroupEventManager(SceneEngineProperties properties) {
+        this(properties.getDatasource().getJdbcUrl(), null, null);
     }
 
     public SqlSceneGroupEventManager(String jdbcUrl) {
@@ -350,18 +353,8 @@ public class SqlSceneGroupEventManager {
         SceneGroupEvent.Type type = SceneGroupEvent.Type.valueOf(eventTypeStr);
         SceneGroupEvent event = new SceneGroupEvent(sceneGroupId, type, relatedId, description);
 
-        // 使用反射设置其他字段（因为 SceneGroupEvent 的字段是 final 的）
-        try {
-            java.lang.reflect.Field userIdField = SceneGroupEvent.class.getDeclaredField("userId");
-            userIdField.setAccessible(true);
-            userIdField.set(event, rs.getString("user_id"));
-
-            java.lang.reflect.Field agentIdField = SceneGroupEvent.class.getDeclaredField("agentId");
-            agentIdField.setAccessible(true);
-            agentIdField.set(event, rs.getString("agent_id"));
-        } catch (Exception e) {
-            log.warn("Failed to set event fields: {}", e.getMessage());
-        }
+        event.setUserId(rs.getString("user_id"));
+        event.setAgentId(rs.getString("agent_id"));
 
         return event;
     }

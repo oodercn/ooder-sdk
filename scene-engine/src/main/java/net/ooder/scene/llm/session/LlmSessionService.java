@@ -42,14 +42,16 @@ public class LlmSessionService {
     }
 
     public void initialize() {
-        if (messageRepository instanceof InMemoryLlmSessionMessageRepository repo) {
+        if (messageRepository instanceof InMemoryLlmSessionMessageRepository) {
+            InMemoryLlmSessionMessageRepository repo = (InMemoryLlmSessionMessageRepository) messageRepository;
             repo.initialize();
         }
         log.info("LlmSessionService initialized");
     }
 
     public void shutdown() {
-        if (messageRepository instanceof InMemoryLlmSessionMessageRepository repo) {
+        if (messageRepository instanceof InMemoryLlmSessionMessageRepository) {
+            InMemoryLlmSessionMessageRepository repo = (InMemoryLlmSessionMessageRepository) messageRepository;
             repo.close();
         }
         log.info("LlmSessionService shutdown");

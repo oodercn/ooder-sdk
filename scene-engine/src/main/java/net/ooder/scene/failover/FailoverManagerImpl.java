@@ -5,8 +5,10 @@ import net.ooder.scene.agent.AgentStatus;
 import net.ooder.scene.agent.AgentMessageBus;
 import net.ooder.scene.agent.AgentMessage;
 import net.ooder.scene.agent.MessageType;
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +22,9 @@ public class FailoverManagerImpl implements FailoverManager {
 
     private static final Logger log = LoggerFactory.getLogger(FailoverManagerImpl.class);
 
-    private static final long DEFAULT_TIMEOUT = 60 * 1000L;
-    private static final long CHECK_INTERVAL = 10 * 1000L;
-
     private final AgentSessionManager sessionManager;
     private final AgentMessageBus messageBus;
+    private final SceneEngineProperties.FailoverProperties failoverProperties;
 
     private final Map<String, AgentInfo> agentRegistry = new ConcurrentHashMap<>();
     private final Map<String, List<String>> sceneGroupAgents = new ConcurrentHashMap<>();
@@ -32,12 +32,17 @@ public class FailoverManagerImpl implements FailoverManager {
     private final List<FailoverListener> listeners = new CopyOnWriteArrayList<>();
 
     private ScheduledExecutorService scheduler;
-    private long timeout = DEFAULT_TIMEOUT;
+    private long timeout;
+    private long checkInterval;
     private volatile boolean monitoring = false;
 
-    public FailoverManagerImpl(AgentSessionManager sessionManager, AgentMessageBus messageBus) {
+    public FailoverManagerImpl(AgentSessionManager sessionManager, AgentMessageBus messageBus,
+                               @Autowired(required = false) SceneEngineProperties properties) {
         this.sessionManager = sessionManager;
         this.messageBus = messageBus;
+        this.failoverProperties = properties != null ? properties.getFailover() : new SceneEngineProperties.FailoverProperties();
+        this.timeout = failoverProperties.getTimeoutMs();
+        this.checkInterval = failoverProperties.getCheckIntervalMs();
     }
 
     @Override
@@ -224,9 +229,9 @@ public class FailoverManagerImpl implements FailoverManager {
 
         monitoring = true;
         scheduler = Executors.newSingleThreadScheduledExecutor();
-        scheduler.scheduleAtFixedRate(this::checkAgents, CHECK_INTERVAL, CHECK_INTERVAL, TimeUnit.MILLISECONDS);
+        scheduler.scheduleAtFixedRate(this::checkAgents, checkInterval, checkInterval, TimeUnit.MILLISECONDS);
 
-        log.info("Failover monitoring started: timeout={}ms, interval={}ms", timeout, CHECK_INTERVAL);
+        log.info("Failover monitoring started: timeout={}ms, interval={}ms", timeout, checkInterval);
     }
 
     @Override

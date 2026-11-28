@@ -244,7 +244,13 @@ public class LlmLoadBalancer {
     private void healthCheck() {
         while (true) {
             try {
-                Thread.sleep(healthCheckInterval);
+                net.ooder.scene.config.SceneScheduledExecutorManager mgr =
+                    net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                if (mgr != null) {
+                    mgr.sleep(healthCheckInterval);
+                } else {
+                    Thread.sleep(healthCheckInterval);
+                }
                 
                 for (Map.Entry<String, LlmProvider> entry : providers.entrySet()) {
                     String name = entry.getKey();

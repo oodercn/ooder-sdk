@@ -112,22 +112,33 @@ public class DefaultCompletenessEvaluator implements CompletenessEvaluator {
             return true;
         }
 
-        return switch (field) {
-            case "name" -> procedure.getName() != null && !procedure.getName().isEmpty();
-            case "description" -> procedure.getDescription() != null && !procedure.getDescription().isEmpty();
-            case "category" -> procedure.getCategory() != null && !procedure.getCategory().isEmpty();
-            case "tags" -> procedure.getTags() != null && !procedure.getTags().isEmpty();
-            case "roles" -> procedure.getRoles() != null && !procedure.getRoles().isEmpty();
-            case "steps" -> procedure.getSteps() != null && !procedure.getSteps().isEmpty();
-            case "rules" -> procedure.getRules() != null && !procedure.getRules().isEmpty();
-            case "requiredCapabilities" -> procedure.getRequiredCapabilities() != null && 
-                    !procedure.getRequiredCapabilities().isEmpty();
-            case "knowledgeBaseIds" -> procedure.getKnowledgeBaseIds() != null && 
-                    !procedure.getKnowledgeBaseIds().isEmpty();
-            case "organizationId" -> procedure.getOrganizationId() != null && 
-                    !procedure.getOrganizationId().isEmpty();
-            default -> true;
-        };
+        switch (field) {
+            case "name":
+                return procedure.getName() != null && !procedure.getName().isEmpty();
+            case "description":
+                return procedure.getDescription() != null && !procedure.getDescription().isEmpty();
+            case "category":
+                return procedure.getCategory() != null && !procedure.getCategory().isEmpty();
+            case "tags":
+                return procedure.getTags() != null && !procedure.getTags().isEmpty();
+            case "roles":
+                return procedure.getRoles() != null && !procedure.getRoles().isEmpty();
+            case "steps":
+                return procedure.getSteps() != null && !procedure.getSteps().isEmpty();
+            case "rules":
+                return procedure.getRules() != null && !procedure.getRules().isEmpty();
+            case "requiredCapabilities":
+                return procedure.getRequiredCapabilities() != null && 
+                        !procedure.getRequiredCapabilities().isEmpty();
+            case "knowledgeBaseIds":
+                return procedure.getKnowledgeBaseIds() != null && 
+                        !procedure.getKnowledgeBaseIds().isEmpty();
+            case "organizationId":
+                return procedure.getOrganizationId() != null && 
+                        !procedure.getOrganizationId().isEmpty();
+            default:
+                return true;
+        }
     }
 
     public List<CompletenessSuggestion> getSuggestions(EnterpriseProcedure procedure) {

@@ -42,7 +42,38 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public String complete(String model, String prompt, Map<String, Object> options) {
+        if (prompt != null && (prompt.contains("moduleName") || prompt.contains("componentType") || prompt.contains("JSON"))) {
+            return buildNlpFallbackResponse(prompt);
+        }
         return "Mock completion for: " + prompt.substring(0, Math.min(prompt.length(), 50)) + "...";
+    }
+
+    private String buildNlpFallbackResponse(String prompt) {
+        String moduleName = "MockModule";
+        String caption = "模拟模块";
+        String componentType = "FormLayout";
+
+        if (prompt.contains("请假")) {
+            moduleName = "QingjiaDan"; caption = "请假单"; componentType = "FormLayout";
+        } else if (prompt.contains("列表") || prompt.contains("记录")) {
+            moduleName = "JiLuLieBiao"; caption = "记录列表"; componentType = "TreeGrid";
+        } else if (prompt.contains("导航") || prompt.contains("菜单")) {
+            moduleName = "DaoHang"; caption = "导航"; componentType = "NavTree";
+        } else if (prompt.contains("订单")) {
+            moduleName = "DingDan"; caption = "订单"; componentType = "FormLayout";
+        } else if (prompt.contains("员工")) {
+            moduleName = "YuanGong"; caption = "员工"; componentType = "FormLayout";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{");
+        sb.append("\"moduleName\":\"").append(moduleName).append("\",");
+        sb.append("\"caption\":\"").append(caption).append("\",");
+        sb.append("\"componentType\":\"").append(componentType).append("\",");
+        sb.append("\"fields\":[\"编号\",\"名称\",\"类型\",\"日期\",\"状态\"],");
+        sb.append("\"genJson\":\"{}\"");
+        sb.append("}");
+        return sb.toString();
     }
 
     @Override

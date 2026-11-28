@@ -130,6 +130,30 @@ public interface KnowledgeBaseService {
      * @return 搜索结果
      */
     List<KnowledgeSearchResult> search(String kbId, KnowledgeSearchRequest request);
+
+    /**
+     * ★ T1-3(2026-09-14)：记录文档被检索命中（{@code usageCount + 1}）。
+     *
+     * <p>用于「检索 → 注入会话」链路的用量统计。出于写入量的考虑，调用方应只在**真实注入**
+     * 场景（携带会话/消息标识）调用，去重探测等内部检索不应计入。</p>
+     *
+     * @param kbId  知识库 ID
+     * @param docId 文档 ID
+     * @return 是否更新成功（文档不存在或未落盘时为 false）
+     */
+    boolean incrementDocumentUsage(String kbId, String docId);
+
+    /**
+     * ★ T4-2(2026-09-15)：保存文档（治理字段回写 —— 质量分 {@code qualityScore} / 采纳数 {@code adoptCount}）。
+     *
+     * <p>与 {@link #incrementDocumentUsage} 同为「读改写」语义：调用方先 {@link #getDocument} 取文档、
+     * 改字段，再调用本方法落盘。未启用持久化（{@code repository == null}）时返回 false，
+     * 明确告知调用方未落盘，避免误以为已生效。</p>
+     *
+     * @param doc 文档（{@code docId} 必填，{@code kbId} 取文档自身字段）
+     * @return 是否更新成功
+     */
+    boolean updateDocument(Document doc);
     
     // ========== 索引管理 ==========
     
@@ -200,4 +224,26 @@ public interface KnowledgeBaseService {
      * @return 绑定数量
      */
     int getBindingCount(String kbId);
+
+    // ========== ★ 流程绑定 ==========
+
+    /**
+     * ★ 将知识库绑定到流程定义
+     */
+    void bindToProcess(String kbId, String processDefId);
+
+    /**
+     * ★ 解除知识库与流程定义的绑定
+     */
+    void unbindFromProcess(String kbId, String processDefId);
+
+    /**
+     * ★ 获取知识库绑定的所有流程定义ID
+     */
+    List<String> getBoundProcesses(String kbId);
+
+    /**
+     * ★ 根据流程定义ID查找关联的知识库
+     */
+    List<KnowledgeBase> findByProcess(String processDefId);
 }

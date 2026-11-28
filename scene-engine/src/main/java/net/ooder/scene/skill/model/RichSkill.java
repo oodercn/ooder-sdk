@@ -3,6 +3,8 @@ package net.ooder.scene.skill.model;
 import net.ooder.scene.discovery.cache.CacheManager;
 import net.ooder.scene.skill.SkillService;
 import net.ooder.skills.api.SkillPackage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +33,9 @@ import java.util.stream.Collectors;
  * @since 2.3.0
  */
 public class RichSkill implements Skill {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(RichSkill.class);
+
     private final SkillPackage rawPackage;
     private DiscoverySource source;
     private long discoveredTime;
@@ -78,7 +82,9 @@ public class RichSkill implements Skill {
             if (form != null) {
                 return SkillForm.valueOf(form.toString().toUpperCase());
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("[RichSkill] 解析SkillForm失败: {}", e.getMessage());
+        }
         
         // 兼容旧数据：根据 sceneSkill 字段推断
         Boolean sceneSkill = (Boolean) rawPackage.getMetadata().get("sceneSkill");
@@ -96,7 +102,9 @@ public class RichSkill implements Skill {
             if (sceneType != null) {
                 return Optional.of(SceneType.valueOf(sceneType.toString().toUpperCase()));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("[RichSkill] 解析SceneType失败: {}", e.getMessage());
+        }
         
         // 兼容旧数据：根据 mainFirst 字段推断
         Boolean mainFirst = (Boolean) rawPackage.getMetadata().get("mainFirst");
@@ -121,7 +129,9 @@ public class RichSkill implements Skill {
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("[RichSkill] 解析purposes失败: {}", e.getMessage());
+        }
         
         return Collections.emptySet();
     }
@@ -219,7 +229,9 @@ public class RichSkill implements Skill {
         if (typeStr != null) {
             try {
                 type = SceneStructure.Orchestration.OrchestrationType.valueOf(typeStr.toUpperCase());
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.debug("[RichSkill] 解析OrchestrationType失败: {}", e.getMessage());
+            }
         }
         
         List<Map<String, Object>> stepsData = (List<Map<String, Object>>) data.get("steps");
@@ -321,7 +333,9 @@ public class RichSkill implements Skill {
             if (form != null) {
                 try {
                     return SkillForm.valueOf(form.toUpperCase());
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    log.debug("[RichSkill] 解析SkillForm失败: {}", e.getMessage());
+                }
             }
             return SkillForm.STANDALONE;
         }

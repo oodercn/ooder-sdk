@@ -111,7 +111,7 @@ public class InMemoryTodoRepository implements TodoRepository {
 
         todoCache.values().stream()
                 .filter(t -> userId.equals(t.getToUserId()))
-                .filter(t -> t.getStatus() == TodoStatus.PENDING)
+                .filter(t -> t.getStatus() == TodoStatus.CREATED)
                 .forEach(t -> {
                     String type = t.getType() != null ? t.getType().getCode() : "unknown";
                     counts.merge(type, 1, Integer::sum);

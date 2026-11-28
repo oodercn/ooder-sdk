@@ -1,5 +1,7 @@
 package net.ooder.scene.core;
 
+import net.ooder.bpm.enums.ActivityStatus;
+
 /**
  * 技能安装进度
  */
@@ -30,6 +32,6 @@ public class SkillInstallProgress {
     public void setEstimatedEndTime(long estimatedEndTime) { this.estimatedEndTime = estimatedEndTime; }
 
     public boolean isCompleted() {
-        return "COMPLETED".equals(stage) || "FAILED".equals(stage);
+        return ActivityStatus.COMPLETED.matches(stage) || ActivityStatus.FAILED.matches(stage);
     }
 }

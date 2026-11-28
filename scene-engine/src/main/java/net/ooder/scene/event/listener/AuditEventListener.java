@@ -20,8 +20,11 @@ import net.ooder.scene.event.asset.AssetAuditEvent;
 import net.ooder.scene.event.permission.PermissionAuditEvent;
 import net.ooder.scene.event.knowledge.KnowledgeBaseAuditEvent;
 import net.ooder.scene.event.share.ShareAuditEvent;
+import net.ooder.scene.audit.AuditService;
+import net.ooder.scene.core.AuditLog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -30,6 +33,20 @@ import org.springframework.stereotype.Component;
 public class AuditEventListener {
     
     private static final Logger log = LoggerFactory.getLogger(AuditEventListener.class);
+
+    @Autowired
+    private AuditService auditService;
+
+    /**
+     * 将审计事件持久化到AuditService
+     */
+    private void persistAudit(String userId, String eventType, String action, String target, String result, String description) {
+        try {
+            auditService.log(userId, eventType, action, target, result, description);
+        } catch (Exception e) {
+            log.error("[AUDIT] 持久化审计日志失败: eventType={}, action={}, error={}", eventType, action, e.getMessage());
+        }
+    }
     
     @Async("sceneEventExecutor")
     @EventListener
@@ -169,6 +186,13 @@ public class AuditEventListener {
                 event.getOperatorId(),
                 event.getParticipantId(),
                 event.isSuccess());
+        persistAudit(
+            event.getOperatorId(),
+            event.getEventType().getCode(),
+            event.getEventType().getDisplayName(),
+            event.getGroupId(),
+            event.isSuccess() ? "success" : "failure",
+            "groupId=" + event.getGroupId() + ", groupName=" + event.getGroupName());
     }
     
     @Async("sceneEventExecutor")
@@ -231,6 +255,13 @@ public class AuditEventListener {
                 event.getDocId(),
                 event.getAction(),
                 event.isSuccess());
+        persistAudit(
+            event.getOwnerId(),
+            event.getEventType().getCode(),
+            event.getAction(),
+            "kbId=" + event.getKbId() + ",docId=" + event.getDocId(),
+            event.isSuccess() ? "success" : "failure",
+            "kbName=" + event.getKbName());
     }
     
     @Async("sceneEventExecutor")

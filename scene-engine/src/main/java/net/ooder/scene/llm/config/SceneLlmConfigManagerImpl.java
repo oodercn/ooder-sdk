@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(prefix = "scene.engine.llm", name = "storage.type", havingValue = "memory")
 public class SceneLlmConfigManagerImpl implements SceneLlmConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(SceneLlmConfigManagerImpl.class);
@@ -32,6 +33,50 @@ public class SceneLlmConfigManagerImpl implements SceneLlmConfigManager {
             return getDefaultConfig();
         }
 
+        return config;
+    }
+
+    // ★ 2026-09-07 W3-3 接线（spec）：领域/分类层配置以域前缀 key 复用 configStore。
+    //   无配置返回 null（不回退默认），由上层按"活动→场景组→领域→分类→全局"逐级回退。
+
+    private static final String DOMAIN_KEY_PREFIX = "domain:";
+    private static final String CLASSIFICATION_KEY_PREFIX = "cls:";
+
+    @Override
+    public SceneLlmConfigInfo getLlmConfigByDomain(String domain) {
+        if (domain == null) return null;
+        return configStore.get(DOMAIN_KEY_PREFIX + domain);
+    }
+
+    @Override
+    public SceneLlmConfigInfo getLlmConfigByClassification(String classification) {
+        if (classification == null) return null;
+        return configStore.get(CLASSIFICATION_KEY_PREFIX + classification);
+    }
+
+    /**
+     * ★ 按领域保存配置（W3-3）。存于 domain:{domain} 前缀 key，configId 为生成UUID。
+     */
+    public SceneLlmConfigInfo setDomainLlmConfig(String domain, SceneLlmConfigInfo config) {
+        if (domain == null || config == null) return null;
+        config.setSceneGroupId(DOMAIN_KEY_PREFIX + domain);
+        config.setConfigId(UUID.randomUUID().toString().replace("-", ""));
+        configStore.put(DOMAIN_KEY_PREFIX + domain, config);
+        log.info("LLM config set by domain: domain={}, provider={}, model={}",
+                domain, config.getProvider(), config.getModel());
+        return config;
+    }
+
+    /**
+     * ★ 按分类保存配置（W3-3）。存于 cls:{classification} 前缀 key。
+     */
+    public SceneLlmConfigInfo setClassificationLlmConfig(String classification, SceneLlmConfigInfo config) {
+        if (classification == null || config == null) return null;
+        config.setSceneGroupId(CLASSIFICATION_KEY_PREFIX + classification);
+        config.setConfigId(UUID.randomUUID().toString().replace("-", ""));
+        configStore.put(CLASSIFICATION_KEY_PREFIX + classification, config);
+        log.info("LLM config set by classification: classification={}, provider={}, model={}",
+                classification, config.getProvider(), config.getModel());
         return config;
     }
 

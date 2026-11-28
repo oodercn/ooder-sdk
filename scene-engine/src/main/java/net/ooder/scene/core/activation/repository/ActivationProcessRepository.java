@@ -1,6 +1,7 @@
 package net.ooder.scene.core.activation.repository;
 
 import net.ooder.scene.core.activation.model.ActivationProcess;
+import net.ooder.bpm.enums.ProcessStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +63,7 @@ public interface ActivationProcessRepository {
      * @param status 状态
      * @return 流程列表
      */
-    List<ActivationProcess> findByStatus(ActivationProcess.ProcessStatus status);
+    List<ActivationProcess> findByStatus(ProcessStatus status);
 
     /**
      * 根据用户ID和状态查找流程
@@ -71,7 +72,7 @@ public interface ActivationProcessRepository {
      * @param status 状态
      * @return 流程列表
      */
-    List<ActivationProcess> findByUserIdAndStatus(String userId, ActivationProcess.ProcessStatus status);
+    List<ActivationProcess> findByUserIdAndStatus(String userId, ProcessStatus status);
 
     /**
      * 查找所有流程
@@ -95,7 +96,7 @@ public interface ActivationProcessRepository {
      * @param status 新状态
      * @return 是否成功
      */
-    boolean updateStatus(String processId, ActivationProcess.ProcessStatus status);
+    boolean updateStatus(String processId, ProcessStatus status);
 
     /**
      * 添加步骤执行记录
@@ -119,7 +120,7 @@ public interface ActivationProcessRepository {
      * @param status 状态
      * @return 流程数量
      */
-    long countByStatus(ActivationProcess.ProcessStatus status);
+    long countByStatus(ProcessStatus status);
 
     /**
      * 检查流程是否存在

@@ -1,21 +1,18 @@
 package net.ooder.scene.snapshot;
 
-/**
- * 快照触发方式枚举
- *
- * @author SE Team
- * @version 3.1.0
- * @since 3.1.0
- */
 public enum SnapshotTrigger {
-    /** 手动触发 */
     MANUAL,
-    /** 定时触发 */
     SCHEDULED,
-    /** 更新前自动触发 */
     BEFORE_UPDATE,
-    /** 删除前自动触发 */
     BEFORE_DELETE,
-    /** 能力变更时触发 */
-    CAPABILITY_CHANGE
+    CAPABILITY_CHANGE,
+    BEFORE_BUILD,
+    /** 页面切换时自动快照（同一 SceneGroup 内切换 PageContext） */
+    PAGE_SWITCH,
+    /** 场景切换时自动快照（跨 SceneGroup 切换，如 RAD→BPM） */
+    SCENE_SWITCH,
+    /** NLP 对话轮次开始前快照 */
+    NLP_TURN_BEFORE,
+    /** NLP 对话轮次完成后快照 */
+    NLP_TURN_AFTER
 }

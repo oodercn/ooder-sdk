@@ -22,6 +22,13 @@ public class DocumentChunk {
     
     private long createdAt;
     
+    // ★ L5.4.1: 位置追踪字段 — 向后兼容（默认值 0/-1 表示未计算）
+    private int charOffset = 0;   // chunk在原文中的字符起始偏移
+    private int charEnd = -1;     // chunk在原文中的字符结束偏移
+    private int lineStart = 0;    // chunk起始行号（1-based）
+    private int lineEnd = -1;     // chunk结束行号
+    private String headingPath = "";  // 标题层级路径（如 "3.2.1 > 系统架构"）
+    
     public DocumentChunk() {
         this.createdAt = System.currentTimeMillis();
     }
@@ -64,6 +71,18 @@ public class DocumentChunk {
     
     public long getCreatedAt() { return createdAt; }
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
+    
+    // ★ L5.4.1: 位置追踪 getters/setters
+    public int getCharOffset() { return charOffset; }
+    public void setCharOffset(int charOffset) { this.charOffset = charOffset; }
+    public int getCharEnd() { return charEnd; }
+    public void setCharEnd(int charEnd) { this.charEnd = charEnd; }
+    public int getLineStart() { return lineStart; }
+    public void setLineStart(int lineStart) { this.lineStart = lineStart; }
+    public int getLineEnd() { return lineEnd; }
+    public void setLineEnd(int lineEnd) { this.lineEnd = lineEnd; }
+    public String getHeadingPath() { return headingPath; }
+    public void setHeadingPath(String headingPath) { this.headingPath = headingPath; }
     
     // Utility methods
     

@@ -2,6 +2,7 @@ package net.ooder.scene.agent.security;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONWriter;
+import net.ooder.scene.core.context.persistence.VfsFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,9 +28,19 @@ public class JsonCredentialStorage implements AgentCredentialStorage {
     @Value("${scene.engine.agent.credential.storage.root:data/agent-credentials}")
     private String storageRoot;
 
+    /** 可选 VFS 存储：凭据走 agent-credentials 私有盘（scene.engine.vfs.credential.enabled=true 时启用），VFS 失败降级本地 */
+    private VfsFileStore credentialStore;
+
     public JsonCredentialStorage() {
         this.locks = new ConcurrentHashMap<>();
         this.memoryCache = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * 设置 VFS 凭据存储（agent-credentials 私有盘）。需在 init() 前调用。
+     */
+    public void setCredentialStore(VfsFileStore credentialStore) {
+        this.credentialStore = credentialStore;
     }
 
     @PostConstruct
@@ -154,8 +165,11 @@ public class JsonCredentialStorage implements AgentCredentialStorage {
         ReentrantReadWriteLock lock = locks.computeIfAbsent(credentialId, k -> new ReentrantReadWriteLock());
         lock.writeLock().lock();
         try {
-            Path filePath = getFilePath(credentialId);
-            Files.deleteIfExists(filePath);
+            // ★ VFS 优先：删 agent-credentials 私有盘凭据
+            if (credentialStore == null || !credentialStore.delete(credentialId)) {
+                Path filePath = getFilePath(credentialId);
+                Files.deleteIfExists(filePath);
+            }
             memoryCache.remove(credentialId);
             locks.remove(credentialId);
             log.info("Credential deleted: credentialId={}", credentialId);
@@ -247,16 +261,32 @@ public class JsonCredentialStorage implements AgentCredentialStorage {
     }
 
     private void writeToFile(AgentCredential credential) {
+        String json = JSON.toJSONString(credential, JSONWriter.Feature.PrettyFormat);
+        // ★ VFS 优先：凭据写 agent-credentials 私有盘
+        if (credentialStore != null && credentialStore.save(credential.getCredentialId(), json)) {
+            return;
+        }
         try {
             Path filePath = getFilePath(credential.getCredentialId());
             Files.createDirectories(filePath.getParent());
-            Files.write(filePath, JSON.toJSONString(credential, JSONWriter.Feature.PrettyFormat).getBytes("UTF-8"));
+            Files.write(filePath, json.getBytes("UTF-8"));
         } catch (IOException e) {
             throw new RuntimeException("Failed to write credential file", e);
         }
     }
 
     private AgentCredential readFromFile(Path filePath) {
+        // ★ VFS 优先：从 agent-credentials 私有盘读取
+        if (credentialStore != null) {
+            String vfsData = credentialStore.load(filePath.getFileName().toString().replace(".json", ""));
+            if (vfsData != null) {
+                try {
+                    return JSON.parseObject(vfsData, AgentCredential.class);
+                } catch (Exception e) {
+                    log.warn("[JsonCredentialStorage] VFS 凭据解析失败，降级本地: {}", e.getMessage());
+                }
+            }
+        }
         if (!Files.exists(filePath)) {
             return null;
         }

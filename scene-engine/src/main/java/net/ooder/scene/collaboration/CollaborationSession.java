@@ -1,5 +1,7 @@
 package net.ooder.scene.collaboration;
 
+import net.ooder.bpm.metadata.enums.SessionStatus;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -81,7 +83,7 @@ public class CollaborationSession {
     }
     
     public boolean isActive() {
-        return "active".equals(status);
+        return SessionStatus.ACTIVE.matches(status);
     }
     
     public long getDuration() {

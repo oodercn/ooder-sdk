@@ -5,6 +5,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.ooder.sdk.context.KnowledgeContext;
+import net.ooder.sdk.context.NlpContext;
+import net.ooder.sdk.context.SecurityContext;
+import net.ooder.sdk.context.UserContext;
+
 /**
  * LLM 场景上下文
  * 

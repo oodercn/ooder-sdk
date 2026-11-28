@@ -1,13 +1,9 @@
 package net.ooder.scene.config;
 
-import net.ooder.scene.a2a.A2AProtocolService;
-import net.ooder.scene.a2a.A2AProtocolServiceImpl;
 import net.ooder.scene.agent.AgentMessageBus;
 import net.ooder.scene.agent.context.AgentContextManager;
 import net.ooder.scene.agent.context.AgentContextManagerImpl;
 import net.ooder.scene.agent.persistence.MessagePersistence;
-import net.ooder.scene.message.northbound.NorthboundMessageQueue;
-import net.ooder.scene.message.northbound.NorthboundMessageQueueImpl;
 import net.ooder.scene.message.queue.MessageQueueService;
 import net.ooder.scene.message.queue.MessageQueueServiceImpl;
 import net.ooder.scene.session.unified.JsonSessionStorage;
@@ -36,6 +32,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @EnableConfigurationProperties(UnifiedInterfaceProperties.class)
+@ConditionalOnProperty(prefix = "scene.engine", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class UnifiedInterfaceAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(UnifiedInterfaceAutoConfiguration.class);
@@ -45,8 +42,14 @@ public class UnifiedInterfaceAutoConfiguration {
     @ConditionalOnProperty(prefix = "scene.session", name = "enabled", havingValue = "true", matchIfMissing = true)
     public UnifiedSessionManager unifiedSessionManager(UnifiedInterfaceProperties properties) {
         log.info("Initializing UnifiedSessionManager");
-        
+
         JsonSessionStorage storage = new JsonSessionStorage(properties.getSession().getStorageRoot());
+        // ★ 会话存储归一：配置 scene.session.vfs-enabled=true 时，会话持久化走 CtVfsService 统一驱动（sessions 私有盘）
+        if (properties.getSession().isVfsEnabled()) {
+            storage.setVfsUserId(properties.getSession().getVfsUserId());
+            storage.setVfsPreferred(true);
+            log.info("[JsonSessionStorage] 会话存储已启用 VFS 优先 (userId={})", properties.getSession().getVfsUserId());
+        }
         storage.init();
         
         UnifiedSessionManagerImpl manager = new UnifiedSessionManagerImpl(storage);
@@ -82,28 +85,5 @@ public class UnifiedInterfaceAutoConfiguration {
             log.info("Using standalone MessageQueueService");
             return new MessageQueueServiceImpl();
         }
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "scene.a2a", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public A2AProtocolService a2aProtocolService(AgentContextManager agentContextManager,
-                                                  MessageQueueService messageQueueService,
-                                                  UnifiedInterfaceProperties properties) {
-        log.info("Initializing A2AProtocolService");
-        
-        A2AProtocolServiceImpl service = new A2AProtocolServiceImpl(agentContextManager, messageQueueService);
-        
-        return service;
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "scene.message", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public NorthboundMessageQueue northboundMessageQueue(MessageQueueService messageQueueService,
-                                                          A2AProtocolService a2aProtocolService) {
-        log.info("Initializing NorthboundMessageQueue");
-        
-        return new NorthboundMessageQueueImpl(messageQueueService, a2aProtocolService);
     }
 }

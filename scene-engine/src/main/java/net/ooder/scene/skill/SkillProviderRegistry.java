@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import net.ooder.sdk.llm.tool.impl.ExtensionPointRegistry;
 
 /**
  * Skill Provider 注册器
@@ -40,6 +41,7 @@ public class SkillProviderRegistry {
             if (defaultLlmProvider == null) {
                 defaultLlmProvider = provider;
             }
+            bridgeToRegistry(LlmProvider.class, provider);
         }
 
         ServiceLoader<StorageProvider> storageLoader = ServiceLoader.load(StorageProvider.class);
@@ -48,6 +50,7 @@ public class SkillProviderRegistry {
             if (defaultStorageProvider == null) {
                 defaultStorageProvider = provider;
             }
+            bridgeToRegistry(StorageProvider.class, provider);
         }
 
         ServiceLoader<SchedulerProvider> schedulerLoader = ServiceLoader.load(SchedulerProvider.class);
@@ -56,6 +59,7 @@ public class SkillProviderRegistry {
             if (defaultSchedulerProvider == null) {
                 defaultSchedulerProvider = provider;
             }
+            bridgeToRegistry(SchedulerProvider.class, provider);
         }
 
         ServiceLoader<HttpClientProvider> httpLoader = ServiceLoader.load(HttpClientProvider.class);
@@ -64,6 +68,7 @@ public class SkillProviderRegistry {
             if (defaultHttpClientProvider == null) {
                 defaultHttpClientProvider = provider;
             }
+            bridgeToRegistry(HttpClientProvider.class, provider);
         }
 
         if (llmProviders.isEmpty()) {
@@ -78,10 +83,8 @@ public class SkillProviderRegistry {
             defaultSchedulerProvider = new MockSchedulerProvider();
             schedulerProviders.put("mock", defaultSchedulerProvider);
         }
-        if (httpClientProviders.isEmpty()) {
-            defaultHttpClientProvider = new MockHttpClientProvider();
-            httpClientProviders.put("mock", defaultHttpClientProvider);
-        }
+        // ★ HttpClientProvider 的默认实现（mock）已下沉到 scene-adapter-config-http，
+        //   由 ServiceLoader 注册；本内核不再内置 HTTP 实现。
     }
 
     public LlmProvider getLlmProvider() {
@@ -142,5 +145,17 @@ public class SkillProviderRegistry {
         defaultSchedulerProvider = null;
         defaultHttpClientProvider = null;
         loadProviders();
+    }
+
+    /**
+     * ★ Phase3B-3.7: 将 ServiceLoader 发现的实现同步注册到 ExtensionPointRegistry。
+     */
+    private <T> void bridgeToRegistry(Class<T> spiInterface, T implementation) {
+        try {
+            ExtensionPointRegistry registry = ExtensionPointRegistry.getInstance();
+            registry.register(spiInterface, implementation, implementation.getClass().getSimpleName());
+        } catch (Exception e) {
+            // 桥接失败不影响原有功能
+        }
     }
 }

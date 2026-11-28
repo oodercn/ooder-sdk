@@ -79,7 +79,19 @@ public class SceneGroup {
     
     /** 创建者类型 */
     private final CreatorType creatorType;
-    
+
+    /** 任务状态追踪（对齐Conversation.taskStatus） */
+    private String taskStatus;
+
+    /** 任务摘要（对齐Conversation.taskSummary） */
+    private String taskSummary;
+
+    /** 流程定义ID绑定（BPM场景需要） */
+    private String processDefId;
+
+    /** 父场景组ID（事件冒泡路由需要） */
+    private String parentGroupId;
+
     // ========== 配置信息 ==========
     
     /** 配置属性 */
@@ -182,7 +194,43 @@ public class SceneGroup {
     public CreatorType getCreatorType() {
         return creatorType;
     }
-    
+
+    public String getTaskStatus() {
+        return taskStatus;
+    }
+
+    public void setTaskStatus(String taskStatus) {
+        this.taskStatus = taskStatus;
+        updateTime();
+    }
+
+    public String getTaskSummary() {
+        return taskSummary;
+    }
+
+    public void setTaskSummary(String taskSummary) {
+        this.taskSummary = taskSummary;
+        updateTime();
+    }
+
+    public String getProcessDefId() {
+        return processDefId;
+    }
+
+    public void setProcessDefId(String processDefId) {
+        this.processDefId = processDefId;
+        updateTime();
+    }
+
+    public String getParentGroupId() {
+        return parentGroupId;
+    }
+
+    public void setParentGroupId(String parentGroupId) {
+        this.parentGroupId = parentGroupId;
+        updateTime();
+    }
+
     // ========== 状态管理 ==========
     
     /**
@@ -331,6 +379,24 @@ public class SceneGroup {
     public int getParticipantCount() {
         return memberCount.get();
     }
+
+    public void clearAllParticipants() {
+        participants.clear();
+        participantIndex.clear();
+        memberCount.set(0);
+        updateTime();
+    }
+
+    public void clearAllCapabilityBindings() {
+        capabilityBindings.clear();
+        capabilityBindingIndex.clear();
+        updateTime();
+    }
+
+    public void clearAllConfig() {
+        config.clear();
+        updateTime();
+    }
     
     /**
      * 检查参与者是否存在
@@ -402,11 +468,11 @@ public class SceneGroup {
      * 添加知识库绑定
      */
     public boolean addKnowledgeBinding(KnowledgeBinding binding) {
-        if (binding == null || binding.getKbId() == null) {
+        if (binding == null || binding.getKnowledgeBaseId() == null) {
             return false;
         }
-        
-        String kbId = binding.getKbId();
+
+        String kbId = binding.getKnowledgeBaseId();
         
         if (knowledgeBindingIndex.containsKey(kbId)) {
             return false;
@@ -661,6 +727,56 @@ public class SceneGroup {
         config.put(key, value);
         updateTime();
     }
+
+    public void setDomainId(String domainId) {
+        config.put("domainId", domainId);
+        updateTime();
+    }
+
+    public String getDomainId() {
+        Object v = config.get("domainId");
+        return v != null ? v.toString() : null;
+    }
+
+    public void setDomainType(String domainType) {
+        config.put("domainType", domainType);
+        updateTime();
+    }
+
+    public String getDomainType() {
+        Object v = config.get("domainType");
+        return v != null ? v.toString() : null;
+    }
+
+    public void setUserSpace(String userSpace) {
+        config.put("userSpace", userSpace);
+        updateTime();
+    }
+
+    public String getUserSpace() {
+        Object v = config.get("userSpace");
+        return v != null ? v.toString() : null;
+    }
+
+    public void setRootPackage(String rootPackage) {
+        config.put("rootPackage", rootPackage);
+        updateTime();
+    }
+
+    public String getRootPackage() {
+        Object v = config.get("rootPackage");
+        return v != null ? v.toString() : null;
+    }
+
+    public void setProjectName(String projectName) {
+        config.put("projectName", projectName);
+        updateTime();
+    }
+
+    public String getProjectName() {
+        Object v = config.get("projectName");
+        return v != null ? v.toString() : null;
+    }
     
     /**
      * 获取配置属性
@@ -690,7 +806,15 @@ public class SceneGroup {
     public Object getLlmConfig(String key) {
         return llmConfig.get(key);
     }
-    
+
+    /**
+     * ★ 获取可变LLM配置Map（供调用方批量putAll/put）
+     * <p>返回原始 ConcurrentHashMap 引用，修改直接生效。</p>
+     */
+    public Map<String, Object> getLlmConfig() {
+        return llmConfig;
+    }
+
     /**
      * 获取所有LLM配置
      */
@@ -824,11 +948,48 @@ public class SceneGroup {
             if (desc != null) {
                 this.description = desc.toString();
             }
+            Object domainId = snapshot.getMetadata().get("domainId");
+            if (domainId != null) {
+                this.setDomainId(domainId.toString());
+            }
+            Object domainType = snapshot.getMetadata().get("domainType");
+            if (domainType != null) {
+                this.setDomainType(domainType.toString());
+            }
+            Object userSpace = snapshot.getMetadata().get("userSpace");
+            if (userSpace != null) {
+                this.setUserSpace(userSpace.toString());
+            }
+            Object rootPackage = snapshot.getMetadata().get("rootPackage");
+            if (rootPackage != null) {
+                this.setRootPackage(rootPackage.toString());
+            }
+            Object projectName = snapshot.getMetadata().get("projectName");
+            if (projectName != null) {
+                this.setProjectName(projectName.toString());
+            }
+            Object taskStatus = snapshot.getMetadata().get("taskStatus");
+            if (taskStatus != null) {
+                this.setTaskStatus(taskStatus.toString());
+            }
+            Object taskSummary = snapshot.getMetadata().get("taskSummary");
+            if (taskSummary != null) {
+                this.setTaskSummary(taskSummary.toString());
+            }
+            Object processDefId = snapshot.getMetadata().get("processDefId");
+            if (processDefId != null) {
+                this.setProcessDefId(processDefId.toString());
+            }
+            Object parentGroupId = snapshot.getMetadata().get("parentGroupId");
+            if (parentGroupId != null) {
+                this.setParentGroupId(parentGroupId.toString());
+            }
         }
 
         // 恢复参与者
         if (snapshot.getParticipants() != null) {
             this.participants.clear();
+            this.participantIndex.clear();
             for (net.ooder.scene.snapshot.ParticipantSnapshot ps : snapshot.getParticipants()) {
                 Participant p = new Participant(ps.getParticipantId(), ps.getUserId(), 
                     ps.getUserId(), Participant.Type.USER);
@@ -844,6 +1005,7 @@ public class SceneGroup {
                     p.join();
                 }
                 this.participants.add(p);
+                this.participantIndex.put(p.getParticipantId(), p);
             }
         }
 
@@ -867,6 +1029,15 @@ public class SceneGroup {
         metadata.put("description", this.description);
         metadata.put("status", this.status);
         metadata.put("templateId", this.templateId);
+        metadata.put("domainId", this.getDomainId());
+        metadata.put("domainType", this.getDomainType());
+        metadata.put("userSpace", this.getUserSpace());
+        metadata.put("rootPackage", this.getRootPackage());
+        metadata.put("projectName", this.getProjectName());
+        metadata.put("taskStatus", this.taskStatus);
+        metadata.put("taskSummary", this.taskSummary);
+        metadata.put("processDefId", this.processDefId);
+        metadata.put("parentGroupId", this.parentGroupId);
         snapshot.setMetadata(metadata);
 
         // 参与者
@@ -941,6 +1112,10 @@ public class SceneGroup {
                 ", name='" + name + '\'' +
                 ", status=" + status.get() +
                 ", creatorId='" + creatorId + '\'' +
+                ", taskStatus='" + taskStatus + '\'' +
+                ", taskSummary='" + taskSummary + '\'' +
+                ", processDefId='" + processDefId + '\'' +
+                ", parentGroupId='" + parentGroupId + '\'' +
                 ", participantCount=" + memberCount.get() +
                 ", createTime=" + createTime +
                 '}';

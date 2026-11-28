@@ -35,6 +35,17 @@ public interface ConversationService {
     Conversation createConversation(String userId, ConversationCreateRequest request);
 
     /**
+     * ★ 2026-11-08：按**显式会话 ID** 幂等确保会话存在（用于 {@code local_*} 草稿会话落库）。
+     *
+     * <p>背景：直连 {@code /chat/stream} 只建 im 壳、未落本地 {@code Conversation} 实体，
+     * 消息持久化只能"降级落库"（跳过会话元数据）⇒ 换浏览器/重启后会话列表无法恢复。</p>
+     *
+     * @param conversationId 显式 ID（如 {@code local_1794107253511}）；空值等价于 createConversation
+     * @return 已存在或新建的会话
+     */
+    Conversation ensureConversation(String userId, String conversationId, ConversationCreateRequest request);
+
+    /**
      * 获取对话
      *
      * @param conversationId 对话ID
@@ -48,6 +59,10 @@ public interface ConversationService {
      * @param conversationId 对话ID
      */
     void deleteConversation(String conversationId);
+
+    void updateConversation(Conversation conversation);
+
+    void saveMessage(String conversationId, Message message);
 
     /**
      * 列出用户的对话

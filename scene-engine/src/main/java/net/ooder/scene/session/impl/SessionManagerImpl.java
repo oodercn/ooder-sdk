@@ -4,6 +4,7 @@ import net.ooder.scene.event.SceneEventPublisher;
 import net.ooder.scene.event.session.SessionEvent;
 import net.ooder.scene.session.SessionInfo;
 import net.ooder.scene.session.SessionManager;
+import net.ooder.bpm.enums.ActivityStatus;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -94,7 +95,7 @@ public class SessionManagerImpl implements SessionManager {
             return false;
         }
         
-        return "ACTIVE".equals(session.getStatus());
+        return ActivityStatus.ACTIVE.matches(session.getStatus());
     }
 
     @Override

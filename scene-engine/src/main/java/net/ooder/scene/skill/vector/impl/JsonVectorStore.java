@@ -1,18 +1,22 @@
 package net.ooder.scene.skill.vector.impl;
 
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.JSONReader;
 import net.ooder.scene.skill.vector.VectorStore;
 import net.ooder.scene.skill.vector.VectorData;
 import net.ooder.scene.skill.vector.SearchResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -106,11 +110,20 @@ public class JsonVectorStore implements VectorStore {
             return;
         }
 
+        // ★ 2026-09-16 OOM 修复：原用 Files.readString 一次性读入 ~50MB 字符串（UTF-16 驻留翻倍）
+        //   再 parseArray(json) —— 单次装载瞬态峰值约 150-250MB。改为流式解析，避免大字符串驻留。
         try {
-            String json = Files.readString(file.toPath());
-            List<VectorEntry> list = JSON.parseArray(json, VectorEntry.class);
-            for (VectorEntry entry : list) {
-                vectors.put(entry.id, entry);
+            // 读 byte[]（≈50MB）而非 String（UTF-16 驻留 ≈100MB）+ 免去 String→byte[] 再编码；
+            // 配合 JSONReader 流式读取，装载期瞬态峰值约为原实现的一半。
+            byte[] bytes = Files.readAllBytes(file.toPath());
+            List<VectorEntry> list;
+            try (JSONReader reader = JSONReader.of(bytes)) {
+                list = reader.readArray(VectorEntry.class);
+            }
+            if (list != null) {
+                for (VectorEntry entry : list) {
+                    vectors.put(entry.id, entry);
+                }
             }
             log.debug("Loaded {} vectors", vectors.size());
         } catch (IOException e) {
@@ -118,15 +131,38 @@ public class JsonVectorStore implements VectorStore {
         }
     }
 
+    /**
+     * 全量落盘（原子替换）。
+     *
+     * <p>★ 2026-09-16 启动期 OOM 根因修复（实测栈：{@code GuideTrainingKnowledgeInitializer.addDocIfNotExists:192
+     * → kbService.addDocument → 向量写入}）：原实现为</p>
+     * <pre>
+     * String json = JSON.toJSONString(new ArrayList&lt;&gt;(vectors.values()), PrettyFormat);
+     * Files.writeString(file, json);
+     * </pre>
+     * <p>在 ~2900 条 1536 维向量（≈50MB 文本）规模下，**每次保存**都要：构建整份美化 JSON 字符串
+     * （UTF-16 驻留 ≈100MB）→ 再编码成 byte[]（≈50MB）；而批量索引期间 {@code dirty} 持续为真、
+     * 自动保存每 5s 触发一次，形成高频大对象分配 → GC 饥饿（实测 HikariPool "Thread starvation
+     * or clock leap detected"）→ 6G 堆被压至 {@code OutOfMemoryError}。</p>
+     *
+     * <p>现改为：**去掉 PrettyFormat**（体积/CPU 显著下降）+ **流式写入临时文件**（峰值仅 1MB 缓冲区）
+     * + **原子替换**（避免写一半被读到残缺 JSON）。</p>
+     */
     private synchronized void saveVectors() {
+        File file = Paths.get(basePath, VECTORS_FILE).toFile();
+        File tmp = new File(file.getParentFile(), VECTORS_FILE + ".tmp");
+        try (OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 1 << 20)) {
+            JSON.writeTo(os, new ArrayList<>(vectors.values()));
+        } catch (IOException e) {
+            log.error("Failed to save vectors: {}", e.getMessage(), e);
+            return;
+        }
         try {
-            File file = Paths.get(basePath, VECTORS_FILE).toFile();
-            String json = JSON.toJSONString(new ArrayList<>(vectors.values()), JSONWriter.Feature.PrettyFormat);
-            Files.writeString(file.toPath(), json);
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             dirty = false;
             log.debug("Saved {} vectors", vectors.size());
         } catch (IOException e) {
-            log.error("Failed to save vectors: {}", e.getMessage(), e);
+            log.error("Failed to replace vectors file: {}", e.getMessage(), e);
         }
     }
 
@@ -181,6 +217,15 @@ public class JsonVectorStore implements VectorStore {
             float score = cosineSimilarity(queryVector, entry.vector);
             SearchResult result = new SearchResult(entry.id, score, entry.metadata);
             result.setVector(entry.vector);
+            // ★ P0(2026-11-02)：回填分块正文 —— 此前 search 只返回 id/score/metadata，
+            //   KnowledgeBaseServiceImpl 拿到的 content 恒为 null，RAG 注入与结果展示都缺正文。
+            //   正文字段由索引侧写入 metadata["content"]；旧数据缺失时由检索侧按 chunkId 回查。
+            if (entry.metadata != null) {
+                Object content = entry.metadata.get("content");
+                if (content != null) {
+                    result.setContent(String.valueOf(content));
+                }
+            }
             results.add(result);
         }
 
@@ -235,6 +280,11 @@ public class JsonVectorStore implements VectorStore {
     }
 
     @Override
+    public Set<String> ids() {
+        return new HashSet<>(vectors.keySet());
+    }
+
+    @Override
     public void clear() {
         vectors.clear();
         markDirty();
@@ -257,7 +307,18 @@ public class JsonVectorStore implements VectorStore {
 
         for (Map.Entry<String, Object> filter : filters.entrySet()) {
             Object value = metadata.get(filter.getKey());
-            if (!Objects.equals(value, filter.getValue())) {
+            Object expect = filter.getValue();
+            // ★ 2026-11-14（AP-09 知识点绑定）：支持**集合型过滤值**（如 layer=[SCENE_GROUP]、
+            //   kbId=[kb1,kb2]）。此前一律 Objects.equals，List 与 String 永不相等 ⇒
+            //   KnowledgeLayerManager.crossLayerSearch / searchKnowledge 恒返回空，
+            //   表现为“绑定成功但检索没有任何命中”。
+            if (expect instanceof java.util.Collection) {
+                if (!((java.util.Collection<?>) expect).contains(value)) {
+                    return false;
+                }
+                continue;
+            }
+            if (!Objects.equals(value, expect)) {
                 return false;
             }
         }

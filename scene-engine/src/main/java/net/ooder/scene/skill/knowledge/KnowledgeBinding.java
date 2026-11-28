@@ -59,6 +59,12 @@ public class KnowledgeBinding {
     private Status status;
     private KnowledgeConfig config;
 
+    // ===== ★ 2026-09-07 W2-3 接线（spec）：领域/流程分类 中间层绑定维度 =====
+    /** 关联的流程领域（ProcessDefinition.domain），用于"领域→分类→场景组→活动"递进绑定；null=不参与领域匹配 */
+    private String domain;
+    /** 关联的流程分类（ProcessDefinition.classification）；null=不参与分类匹配 */
+    private String classification;
+
     public KnowledgeBinding() {
         this.bindingId = java.util.UUID.randomUUID().toString().replace("-", "");
         this.priority = 0;
@@ -136,24 +142,36 @@ public class KnowledgeBinding {
 
     // ===== 原 KnowledgeBinding 字段的 Getter/Setter =====
 
-    @Deprecated
-    public String getKbId() {
-        return kbId;
+    // ===== SkillFlow Activity 维度字段 =====
+    /** 关联的Activity定义ID(设计时)，标识知识所属的编排步骤定义 */
+    private String activityDefId;
+    /** 关联的Activity实例ID(运行时)，标识知识绑定的特定执行实例 */
+    private String activityInstId;
+    /** 关联的Activity历史ID(审核时)，标识知识的历史参考记录 */
+    private String activityHistoryId;
+
+    public String getActivityDefId() {
+        return activityDefId;
     }
 
-    @Deprecated
-    public void setKbId(String kbId) {
-        this.kbId = kbId;
+    public void setActivityDefId(String activityDefId) {
+        this.activityDefId = activityDefId;
     }
 
-    @Deprecated
-    public String getKbName() {
-        return kbName;
+    public String getActivityInstId() {
+        return activityInstId;
     }
 
-    @Deprecated
-    public void setKbName(String kbName) {
-        this.kbName = kbName;
+    public void setActivityInstId(String activityInstId) {
+        this.activityInstId = activityInstId;
+    }
+
+    public String getActivityHistoryId() {
+        return activityHistoryId;
+    }
+
+    public void setActivityHistoryId(String activityHistoryId) {
+        this.activityHistoryId = activityHistoryId;
     }
 
     public String getLayer() {
@@ -162,6 +180,24 @@ public class KnowledgeBinding {
 
     public void setLayer(String layer) {
         this.layer = layer;
+    }
+
+    // ===== W2-3 领域/分类 getter/setter =====
+
+    public String getDomain() {
+        return domain;
+    }
+
+    public void setDomain(String domain) {
+        this.domain = domain;
+    }
+
+    public String getClassification() {
+        return classification;
+    }
+
+    public void setClassification(String classification) {
+        this.classification = classification;
     }
 
     public Status getStatus() {
@@ -198,18 +234,6 @@ public class KnowledgeBinding {
         this.status = Status.ERROR;
     }
 
-    // ===== 向后兼容方法 =====
-
-    @Deprecated
-    public String getScope() {
-        return layer;
-    }
-
-    @Deprecated
-    public void setScope(String scope) {
-        this.layer = scope;
-    }
-
     @Override
     public String toString() {
         return "KnowledgeBinding{" +
@@ -218,6 +242,11 @@ public class KnowledgeBinding {
             ", knowledgeBaseId='" + getKnowledgeBaseId() + '\'' +
             ", knowledgeBaseName='" + getKnowledgeBaseName() + '\'' +
             ", layer='" + layer + '\'' +
+            ", activityDefId='" + activityDefId + '\'' +
+            ", activityInstId='" + activityInstId + '\'' +
+            ", activityHistoryId='" + activityHistoryId + '\'' +
+            ", domain='" + domain + '\'' +
+            ", classification='" + classification + '\'' +
             ", boundBy='" + boundBy + '\'' +
             ", priority=" + priority +
             ", bindTime=" + bindTime +

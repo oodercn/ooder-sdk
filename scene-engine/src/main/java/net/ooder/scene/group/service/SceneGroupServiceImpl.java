@@ -243,7 +243,7 @@ public class SceneGroupServiceImpl implements SceneGroupService {
         SceneGroup group = sceneGroupManager.getSceneGroup(sceneGroupId);
         if (group != null) {
             for (KnowledgeBinding binding : group.getAllKnowledgeBindings()) {
-                group.removeKnowledgeBinding(binding.getKbId());
+                group.removeKnowledgeBinding(binding.getKnowledgeBaseId());
             }
         }
 

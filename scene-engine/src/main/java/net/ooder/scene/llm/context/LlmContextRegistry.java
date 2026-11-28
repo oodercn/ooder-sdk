@@ -1,5 +1,6 @@
 package net.ooder.scene.llm.context;
 
+import net.ooder.scene.autoconfigure.SceneEngineProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,9 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * LLM 上下文注册中心
- * 
+ *
  * <p>管理所有 LLM 场景上下文的生命周期。</p>
- * 
+ *
  * <p>设计原则：</p>
  * <ul>
  *   <li>复用现有 AgentSessionManager 的四级缓存设计</li>
@@ -27,8 +28,9 @@ public class LlmContextRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(LlmContextRegistry.class);
 
-    private static final long DEFAULT_TTL = 30 * 60 * 1000;
-    private static final long DEFAULT_IDLE_TIMEOUT = 10 * 60 * 1000;
+    /** TTL 和空闲超时 — 从配置注入，保留硬编码默认值作为降级 */
+    private long defaultTtl = 30 * 60 * 1000L;
+    private long defaultIdleTimeout = 10 * 60 * 1000L;
 
     private final Map<String, LlmSceneContext> contextCache;
     private final Map<String, String> sceneToContextMap;
@@ -39,6 +41,16 @@ public class LlmContextRegistry {
         this.contextCache = new ConcurrentHashMap<>();
         this.sceneToContextMap = new ConcurrentHashMap<>();
         this.agentToContextMap = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * 通过 SceneEngineProperties 配置超时参数
+     */
+    public void configure(SceneEngineProperties.LlmContextProperties props) {
+        if (props != null) {
+            this.defaultTtl = props.getDefaultTtlMs();
+            this.defaultIdleTimeout = props.getDefaultIdleTimeoutMs();
+        }
     }
 
     public void register(LlmSceneContext context) {
@@ -182,7 +194,7 @@ public class LlmContextRegistry {
         long age = now - context.getCreatedAt();
         long idle = now - context.getLastAccessedAt();
         
-        return age > DEFAULT_TTL || idle > DEFAULT_IDLE_TIMEOUT;
+        return age > defaultTtl || idle > defaultIdleTimeout;
     }
 
     public int size() {

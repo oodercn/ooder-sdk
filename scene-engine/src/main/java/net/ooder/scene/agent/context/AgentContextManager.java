@@ -47,6 +47,18 @@ public interface AgentContextManager {
     void heartbeat(String agentId);
     
     List<AgentProfile> getAgentsByScene(String sceneGroupId);
+
+    /**
+     * ★ 2026-09-11 A2A 跨层重构：枚举全部执行体（不限场景组）。
+     *
+     * <p>供 L2 协议层 {@code net.ooder.a2a.spi.AgentDirectoryPort} 的 scene 侧适配器
+     * {@code AgentDirectoryAdapter} 使用；默认返回空集合，以兼容本接口的其它潜在实现。</p>
+     *
+     * @return 全部 Agent 档案
+     */
+    default List<AgentProfile> getAllAgents() {
+        return java.util.Collections.emptyList();
+    }
     
     List<AgentProfile> getOnlineAgents(String sceneGroupId);
     

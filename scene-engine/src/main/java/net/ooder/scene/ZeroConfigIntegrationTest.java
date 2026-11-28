@@ -6,18 +6,22 @@ import net.ooder.scene.session.*;
 import net.ooder.scene.provider.model.user.UserInfo;
 import net.ooder.scene.provider.model.config.SystemConfig;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.*;
 
 public class ZeroConfigIntegrationTest {
+
+    private static final Logger log = LoggerFactory.getLogger(ZeroConfigIntegrationTest.class);
 
     private static int passedTests = 0;
     private static int failedTests = 0;
 
     public static void main(String[] args) {
-        System.out.println("========================================");
-        System.out.println("Zero Config Integration Test - Scene Engine 0.7.3");
-        System.out.println("========================================");
-        System.out.println();
+        log.info("========================================");
+        log.info("Zero Config Integration Test - Scene Engine 0.7.3");
+        log.info("========================================");
 
         try {
             story1_SceneConfigurationInitialization();
@@ -31,15 +35,15 @@ public class ZeroConfigIntegrationTest {
             printSummary();
             
         } catch (Exception e) {
-            System.err.println("Test execution failed: " + e.getMessage());
+            log.error("Test execution failed: {}", e.getMessage());
             e.printStackTrace();
             System.exit(1);
         }
     }
 
     private static void story1_SceneConfigurationInitialization() {
-        System.out.println("Story 1: Scene Configuration Initialization");
-        System.out.println("----------------------------------------");
+        log.info("Story 1: Scene Configuration Initialization");
+        log.info("----------------------------------------");
 
         try {
             Map<String, Object> sceneConfig = createDevSceneConfig();
@@ -49,31 +53,29 @@ public class ZeroConfigIntegrationTest {
             assertTrue(sceneConfig.containsKey("vfs"));
             assertTrue(sceneConfig.containsKey("mqtt"));
             
-            System.out.println("  [OK] Org config: " + ((Map)sceneConfig.get("org")).get("sceneId"));
-            System.out.println("  [OK] VFS config: " + ((Map)sceneConfig.get("vfs")).get("sceneId"));
-            System.out.println("  [OK] MQTT config: " + ((Map)sceneConfig.get("mqtt")).get("sceneId"));
+            log.info("  [OK] Org config: {}", ((Map)sceneConfig.get("org")).get("sceneId"));
+            log.info("  [OK] VFS config: {}", ((Map)sceneConfig.get("vfs")).get("sceneId"));
+            log.info("  [OK] MQTT config: {}", ((Map)sceneConfig.get("mqtt")).get("sceneId"));
             
             Map<String, Object> mqttConfig = (Map<String, Object>) sceneConfig.get("mqtt");
             assertEquals(1883, mqttConfig.get("port"));
             assertEquals("lightweight-mqtt", mqttConfig.get("providerId"));
             
-            System.out.println("  [OK] MQTT port: " + mqttConfig.get("port"));
-            System.out.println("  [OK] MQTT provider: " + mqttConfig.get("providerId"));
+            log.info("  [OK] MQTT port: {}", mqttConfig.get("port"));
+            log.info("  [OK] MQTT provider: {}", mqttConfig.get("providerId"));
             
-            System.out.println("  [PASS] Scene configuration initialization test passed");
+            log.info("  [PASS] Scene configuration initialization test passed");
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story2_EngineTypes() {
-        System.out.println("Story 2: Engine Types");
-        System.out.println("----------------------------------------");
+        log.info("Story 2: Engine Types");
+        log.info("----------------------------------------");
 
         try {
             EngineType[] engineTypes = EngineType.values();
@@ -81,23 +83,21 @@ public class ZeroConfigIntegrationTest {
             assertTrue(engineTypes.length > 0);
             
             for (EngineType type : engineTypes) {
-                System.out.println("  [OK] " + type.name() + ": " + type.getDescription());
+                log.info("  [OK] {}: {}", type.name(), type.getDescription());
             }
             
-            System.out.println("  [PASS] Engine types test passed: " + engineTypes.length + " types");
+            log.info("  [PASS] Engine types test passed: {} types", engineTypes.length);
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story3_EngineStatus() {
-        System.out.println("Story 3: Engine Status");
-        System.out.println("----------------------------------------");
+        log.info("Story 3: Engine Status");
+        log.info("----------------------------------------");
 
         try {
             net.ooder.scene.engine.EngineStatus[] statuses = net.ooder.scene.engine.EngineStatus.values();
@@ -105,23 +105,21 @@ public class ZeroConfigIntegrationTest {
             assertTrue(statuses.length > 0);
             
             for (net.ooder.scene.engine.EngineStatus status : statuses) {
-                System.out.println("  [OK] " + status.name() + ": " + status.getDescription());
+                log.info("  [OK] {}: {}", status.name(), status.getDescription());
             }
             
-            System.out.println("  [PASS] Engine status test passed: " + statuses.length + " statuses");
+            log.info("  [PASS] Engine status test passed: {} statuses", statuses.length);
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story4_SessionManagement() {
-        System.out.println("Story 4: Session Management");
-        System.out.println("----------------------------------------");
+        log.info("Story 4: Session Management");
+        log.info("----------------------------------------");
 
         try {
             SessionInfo sessionInfo = new SessionInfo();
@@ -134,24 +132,22 @@ public class ZeroConfigIntegrationTest {
             assertEquals("test-user-001", sessionInfo.getUserId());
             assertEquals("192.168.1.100", sessionInfo.getClientIp());
             
-            System.out.println("  [OK] SessionId: " + sessionInfo.getSessionId());
-            System.out.println("  [OK] UserId: " + sessionInfo.getUserId());
-            System.out.println("  [OK] ClientIp: " + sessionInfo.getClientIp());
+            log.info("  [OK] SessionId: {}", sessionInfo.getSessionId());
+            log.info("  [OK] UserId: {}", sessionInfo.getUserId());
+            log.info("  [OK] ClientIp: {}", sessionInfo.getClientIp());
             
-            System.out.println("  [PASS] Session management test passed");
+            log.info("  [PASS] Session management test passed");
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story5_TokenManagement() {
-        System.out.println("Story 5: Token Management");
-        System.out.println("----------------------------------------");
+        log.info("Story 5: Token Management");
+        log.info("----------------------------------------");
 
         try {
             TokenInfo tokenInfo = new TokenInfo();
@@ -164,24 +160,22 @@ public class ZeroConfigIntegrationTest {
             assertEquals("test-user-001", tokenInfo.getSubject());
             assertFalse(tokenInfo.isExpired());
             
-            System.out.println("  [OK] Token: " + tokenInfo.getToken());
-            System.out.println("  [OK] Subject: " + tokenInfo.getSubject());
-            System.out.println("  [OK] IssuedAt: " + tokenInfo.getIssuedAt());
+            log.info("  [OK] Token: {}", tokenInfo.getToken());
+            log.info("  [OK] Subject: {}", tokenInfo.getSubject());
+            log.info("  [OK] IssuedAt: {}", tokenInfo.getIssuedAt());
             
-            System.out.println("  [PASS] Token management test passed");
+            log.info("  [PASS] Token management test passed");
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story6_UserInfo() {
-        System.out.println("Story 6: User Info");
-        System.out.println("----------------------------------------");
+        log.info("Story 6: User Info");
+        log.info("----------------------------------------");
 
         try {
             UserInfo userInfo = new UserInfo();
@@ -196,24 +190,22 @@ public class ZeroConfigIntegrationTest {
             assertEquals("Test User", userInfo.getDisplayName());
             assertEquals("test@example.com", userInfo.getEmail());
             
-            System.out.println("  [OK] UserId: " + userInfo.getUserId());
-            System.out.println("  [OK] Username: " + userInfo.getUsername());
-            System.out.println("  [OK] Email: " + userInfo.getEmail());
+            log.info("  [OK] UserId: {}", userInfo.getUserId());
+            log.info("  [OK] Username: {}", userInfo.getUsername());
+            log.info("  [OK] Email: {}", userInfo.getEmail());
             
-            System.out.println("  [PASS] User info test passed");
+            log.info("  [PASS] User info test passed");
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void story7_SystemConfig() {
-        System.out.println("Story 7: System Config");
-        System.out.println("----------------------------------------");
+        log.info("Story 7: System Config");
+        log.info("----------------------------------------");
 
         try {
             SystemConfig systemConfig = new SystemConfig();
@@ -232,35 +224,32 @@ public class ZeroConfigIntegrationTest {
             assertEquals("/data", systemConfig.getDataPath());
             assertEquals(Integer.valueOf(4), Integer.valueOf(systemConfig.getCpuCores()));
             
-            System.out.println("  [OK] Environment: " + systemConfig.getEnvironment());
-            System.out.println("  [OK] DataPath: " + systemConfig.getDataPath());
-            System.out.println("  [OK] CpuCores: " + systemConfig.getCpuCores());
+            log.info("  [OK] Environment: {}", systemConfig.getEnvironment());
+            log.info("  [OK] DataPath: {}", systemConfig.getDataPath());
+            log.info("  [OK] CpuCores: {}", systemConfig.getCpuCores());
             
-            System.out.println("  [PASS] System config test passed");
+            log.info("  [PASS] System config test passed");
             passedTests++;
-            System.out.println();
 
         } catch (AssertionError e) {
-            System.out.println("  [FAIL] " + e.getMessage());
+            log.info("  [FAIL] {}", e.getMessage());
             failedTests++;
-            System.out.println();
         }
     }
 
     private static void printSummary() {
-        System.out.println("========================================");
-        System.out.println("Test Summary");
-        System.out.println("========================================");
-        System.out.println("  Passed: " + passedTests);
-        System.out.println("  Failed: " + failedTests);
-        System.out.println("  Total: " + (passedTests + failedTests));
-        System.out.println();
+        log.info("========================================");
+        log.info("Test Summary");
+        log.info("========================================");
+        log.info("  Passed: {}", passedTests);
+        log.info("  Failed: {}", failedTests);
+        log.info("  Total: {}", (passedTests + failedTests));
 
         if (failedTests > 0) {
-            System.out.println("[FAILED] Some tests failed");
+            log.info("[FAILED] Some tests failed");
             System.exit(1);
         } else {
-            System.out.println("[SUCCESS] All tests passed!");
+            log.info("[SUCCESS] All tests passed!");
             System.exit(0);
         }
     }

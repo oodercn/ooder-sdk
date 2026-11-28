@@ -15,6 +15,7 @@ import net.ooder.skills.api.SkillPackage;
 import net.ooder.skills.core.discovery.LocalDiscoverer;
 import net.ooder.skills.core.discovery.SkillCenterDiscoverer;
 import net.ooder.skills.core.discovery.UdpDiscoverer;
+import net.ooder.bpm.enums.ActivityStatus;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -273,14 +274,18 @@ public class InternalDiscoveryServiceImpl implements InternalDiscoveryService {
                     }
                     
                     String status = progress.getStatus();
-                    if ("COMPLETED".equals(status)) {
+                    if (ActivityStatus.COMPLETED.matches(status)) {
                         break;
                     }
-                    if ("FAILED".equals(status) || "CANCELLED".equals(status)) {
+                    if (ActivityStatus.FAILED.matches(status) || ActivityStatus.CANCELLED.matches(status)) {
                         break;
                     }
                     
-                    Thread.sleep(500);
+                    {
+                        net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                            net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                        if (_mgr != null) { _mgr.sleep(500); } else { Thread.sleep(500); }
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -297,7 +302,7 @@ public class InternalDiscoveryServiceImpl implements InternalDiscoveryService {
             result.setSkillId(skillId);
             
             if (task != null) {
-                result.setSuccess("COMPLETED".equals(task.getStatus()));
+                result.setSuccess(ActivityStatus.COMPLETED.matches(task.getStatus()));
                 result.setInstalledSkills(dependencies);
                 result.setStartTime(task.getStartTime());
                 result.setEndTime(task.getEndTime());
@@ -343,11 +348,15 @@ public class InternalDiscoveryServiceImpl implements InternalDiscoveryService {
                     }
                     
                     String status = progress.getStatus();
-                    if ("COMPLETED".equals(status) || "FAILED".equals(status) || "CANCELLED".equals(status)) {
+                    if (ActivityStatus.COMPLETED.matches(status) || ActivityStatus.FAILED.matches(status) || ActivityStatus.CANCELLED.matches(status)) {
                         break;
                     }
                     
-                    Thread.sleep(500);
+                    {
+                        net.ooder.scene.config.SceneScheduledExecutorManager _mgr =
+                            net.ooder.scene.config.SceneScheduledExecutorManagerHolder.getInstance();
+                        if (_mgr != null) { _mgr.sleep(500); } else { Thread.sleep(500); }
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -364,7 +373,7 @@ public class InternalDiscoveryServiceImpl implements InternalDiscoveryService {
             
             if (task != null) {
                 result.setSkillId(task.getSkillId());
-                result.setSuccess("COMPLETED".equals(task.getStatus()));
+                result.setSuccess(ActivityStatus.COMPLETED.matches(task.getStatus()));
                 result.setStartTime(task.getStartTime());
                 result.setEndTime(task.getEndTime());
                 result.setErrorMessage(task.getError());

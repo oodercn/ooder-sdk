@@ -3,6 +3,7 @@ package net.ooder.scene.discovery.cache;
 import net.ooder.scene.discovery.api.DiscoveryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.nio.file.*;
@@ -21,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @version 2.3
  * @since 2.3.0
  */
+@Component
 public class SimpleCacheManager implements CacheManager {
 
     private static final Logger log = LoggerFactory.getLogger(SimpleCacheManager.class);
@@ -389,7 +391,9 @@ public class SimpleCacheManager implements CacheManager {
             log.warn("Failed to load cache file: {}", filePath, e);
             try {
                 Files.deleteIfExists(filePath);
-            } catch (IOException ignored) {}
+            } catch (IOException ex) {
+                log.debug("[SimpleCacheManager] 删除缓存文件失败: {}", ex.getMessage());
+            }
         }
         return null;
     }

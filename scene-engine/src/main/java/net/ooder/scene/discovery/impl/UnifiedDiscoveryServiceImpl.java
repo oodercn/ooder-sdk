@@ -1,6 +1,5 @@
 package net.ooder.scene.discovery.impl;
 
-import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,6 +7,8 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import net.ooder.scene.discovery.GiteeDiscoveryConfig;
 import net.ooder.scene.discovery.GithubDiscoveryConfig;
 import net.ooder.scene.discovery.UnifiedDiscoveryService;
+import net.ooder.sdk.discovery.git.GiteeDiscoverer;
+import net.ooder.sdk.discovery.git.GitHubDiscoverer;
 import net.ooder.skills.api.SkillPackage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,48 +20,17 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 统一发现服务实现
  *
  * <p>支持Gitee和GitHub的技能发现</p>
  *
- * <h3>支持的 skill-index.yaml 格式：</h3>
- * <pre>
- * 格式1：直接 skills 列表（旧格式）
- * skills:
- *   - id: skill-xxx
- *     name: 技能名称
- *
- * 格式2：includes 引用（v2.3.1 标准格式）
- * apiVersion: ooder.io/v1
- * kind: SkillIndex
- * spec:
- *   includes:
- *     - skills/*.yaml
- *     - scenes/*.yaml
- * </pre>
- *
- * <h3>路径拼接规则：</h3>
- * <pre>
- * 仓库结构：
- * ooderCN/skills/           # 仓库 (repo=skills)
- * ├── skill-index.yaml      # 索引文件（根目录）
- * ├── skills/               # 技能子目录
- *
- * 配置示例：
- * - skillsPath=""          → 获取 skill-index.yaml (根目录)
- * - skillsPath="skills"    → 获取 skills/skill-index.yaml
- * </pre>
- *
- * <h3>v3.0.1 更新：</h3>
+ * <h3>架构策略（消除冗余后）：</h3>
  * <ul>
- *   <li>修复 YAML 解析问题 - 使用 Jackson YAML 解析器</li>
- *   <li>支持配置索引文件名 - 可配置 index.yaml 或 skill-index.yaml</li>
- *   <li>支持自动检测索引文件 - 自动尝试多个备选文件名</li>
- *   <li>支持递归目录遍历 - 支持 &#42;&#42;/*.yaml 模式</li>
- *   <li>优化空内容处理 - 添加空数组检查</li>
+ *   <li>SDK GiteeDiscoverer/GitHubDiscoverer有完整的HTTP调用实现（executeRequest + HttpURLConnection）</li>
+ *   <li>SDK可用时，直接委托给SDK（唯一路径），不重复实现HTTP调用</li>
+ *   <li>SDK不可用时，保留最小化的本地HttpURLConnection降级（仅skill-index.yaml解析）</li>
  * </ul>
  *
  * @author ooder
@@ -74,31 +44,44 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
 
     private GiteeDiscoveryConfig giteeConfig;
     private GithubDiscoveryConfig githubConfig;
-    
-    private static final String GITEE_API_BASE = "https://gitee.com/api/v5";
-    private static final String GITHUB_API_BASE = "https://api.github.com";
+
+    // ===== SDK GitRepositoryDiscoverer =====
+
+    /** SDK GiteeDiscoverer — Gitee技能发现（有完整HTTP实现，唯一路径） */
+    private GiteeDiscoverer sdkGiteeDiscoverer;
+
+    /** SDK GitHubDiscoverer — GitHub技能发现（有完整HTTP实现，唯一路径） */
+    private GitHubDiscoverer sdkGitHubDiscoverer;
 
     public UnifiedDiscoveryServiceImpl() {
         this.giteeConfig = new GiteeDiscoveryConfig();
         this.githubConfig = new GithubDiscoveryConfig();
     }
 
-    public void configureGitee(GiteeDiscoveryConfig config) {
-        if (config == null) {
-            logger.warn("GiteeDiscoveryConfig is null, skip configuration");
-            return;
+    public void setSdkGiteeDiscoverer(GiteeDiscoverer sdkGiteeDiscoverer) {
+        this.sdkGiteeDiscoverer = sdkGiteeDiscoverer;
+        if (sdkGiteeDiscoverer != null) {
+            logger.info("[Discovery] SDK GiteeDiscoverer injected");
         }
+    }
+
+    public void setSdkGitHubDiscoverer(GitHubDiscoverer sdkGitHubDiscoverer) {
+        this.sdkGitHubDiscoverer = sdkGitHubDiscoverer;
+        if (sdkGitHubDiscoverer != null) {
+            logger.info("[Discovery] SDK GitHubDiscoverer injected");
+        }
+    }
+
+    public void configureGitee(GiteeDiscoveryConfig config) {
+        if (config == null) return;
         this.giteeConfig = config;
-        logger.info("Gitee configured: token={}", config.getToken() != null ? "***" : "null");
+        logger.info("[Discovery] Gitee configured: token={}", config.getToken() != null ? "***" : "null");
     }
 
     public void configureGithub(GithubDiscoveryConfig config) {
-        if (config == null) {
-            logger.warn("GithubDiscoveryConfig is null, skip configuration");
-            return;
-        }
+        if (config == null) return;
         this.githubConfig = config;
-        logger.info("GitHub configured: token={}", config.getToken() != null ? "***" : "null");
+        logger.info("[Discovery] GitHub configured: token={}", config.getToken() != null ? "***" : "null");
     }
 
     @Override
@@ -110,36 +93,19 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
     public CompletableFuture<List<SkillPackage>> discoverSkills(String repositoryUrl, String skillsPath) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                logger.info("=== Discovery Request Start ===");
-                logger.info("Repository URL: {}", repositoryUrl);
-                logger.info("Skills Path: {}", skillsPath);
-                
-                if (repositoryUrl == null || repositoryUrl.isEmpty()) {
-                    logger.warn("Repository URL is null or empty");
-                    return new ArrayList<>();
-                }
-                
+                if (repositoryUrl == null || repositoryUrl.isEmpty()) return new ArrayList<>();
+
                 String normalizedUrl = repositoryUrl.toLowerCase().trim();
-                
                 if (normalizedUrl.contains("gitee.com")) {
-                    logger.info("Detected platform: Gitee");
-                    logger.debug("URL pattern matched: *.gitee.com*");
-                    List<SkillPackage> result = discoverFromGitee(repositoryUrl, skillsPath);
-                    logger.info("=== Discovery Complete: {} skills found ===", result.size());
-                    return result;
+                    return discoverFromGitee(repositoryUrl, skillsPath);
                 } else if (normalizedUrl.contains("github.com")) {
-                    logger.info("Detected platform: GitHub");
-                    logger.debug("URL pattern matched: *.github.com*");
-                    List<SkillPackage> result = discoverFromGithub(repositoryUrl, skillsPath);
-                    logger.info("=== Discovery Complete: {} skills found ===", result.size());
-                    return result;
+                    return discoverFromGithub(repositoryUrl, skillsPath);
                 } else {
-                    logger.warn("Unsupported repository URL platform: {}", repositoryUrl);
-                    logger.warn("Supported platforms: gitee.com, github.com");
+                    logger.warn("[Discovery] Unsupported platform: {}", repositoryUrl);
                     return new ArrayList<>();
                 }
             } catch (Exception e) {
-                logger.error("Failed to discover skills from: " + repositoryUrl, e);
+                logger.error("[Discovery] Failed: " + repositoryUrl, e);
                 return new ArrayList<>();
             }
         });
@@ -155,7 +121,7 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
                     .findFirst()
                     .orElse(null);
             } catch (Exception e) {
-                logger.error("Failed to discover skill: " + skillName, e);
+                logger.error("[Discovery] Failed to discover skill: " + skillName, e);
                 return null;
             }
         });
@@ -163,35 +129,26 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
 
     @Override
     public CompletableFuture<String> getSkillManifest(String repositoryUrl, String skillName) {
-        return CompletableFuture.supplyAsync(() -> {
-            return "";
-        });
+        return CompletableFuture.completedFuture("");
     }
 
     @Override
     public CompletableFuture<List<ReleaseInfo>> getReleases(String repositoryUrl) {
-        return CompletableFuture.supplyAsync(() -> {
-            return new ArrayList<>();
-        });
+        return CompletableFuture.completedFuture(new ArrayList<>());
     }
 
     @Override
     public CompletableFuture<ReleaseInfo> getLatestRelease(String repositoryUrl) {
-        return CompletableFuture.supplyAsync(() -> {
-            return null;
-        });
+        return CompletableFuture.completedFuture(null);
     }
 
     @Override
     public CompletableFuture<Boolean> refreshCache(String repositoryUrl) {
-        logger.info("Cache refresh requested for: {} (no-op)", repositoryUrl);
         return CompletableFuture.completedFuture(true);
     }
 
     @Override
-    public void clearAllCache() {
-        logger.info("Clear cache requested (no-op)");
-    }
+    public void clearAllCache() {}
 
     @Override
     public CacheStatus getCacheStatus(String repositoryUrl) {
@@ -201,236 +158,178 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
     }
 
     @Override
-    public void setCacheConfig(CacheConfig config) {
-        logger.info("Cache config set (no-op): ttl={}ms", config.getCacheTtlMs());
-    }
+    public void setCacheConfig(CacheConfig config) {}
+
+    // ===== 发现入口 =====
 
     private List<SkillPackage> discoverFromGitee(String repositoryUrl, String skillsPath) {
-        try {
-            String owner = extractOwner(repositoryUrl);
-            String repo = extractRepo(repositoryUrl);
-            String token = giteeConfig.getToken();
-            String branch = giteeConfig.getBranch() != null ? giteeConfig.getBranch() : "master";
-            String basePath = skillsPath != null ? normalizePath(skillsPath) : "";
-            String indexFileName = giteeConfig.getIndexFileName() != null ? giteeConfig.getIndexFileName() : "skill-index.yaml";
-            boolean recursive = giteeConfig.isRecursive();
-            List<String> fallbackIndexFiles = giteeConfig.getFallbackIndexFiles();
-            if (fallbackIndexFiles == null || fallbackIndexFiles.isEmpty()) {
-                fallbackIndexFiles = Arrays.asList("index.yaml", "skill-index.yaml");
-            }
-            
-            logger.info("Discovering from Gitee: owner={}, repo={}, branch={}, basePath={}", 
-                owner, repo, branch, basePath);
-            
-            List<SkillPackage> skills = fetchSkillsFromGitee(owner, repo, branch, basePath, token, 
-                    indexFileName, fallbackIndexFiles, recursive);
-            
-            logger.info("Discovered {} skills from Gitee", skills.size());
-            
-            return skills;
-        } catch (Exception e) {
-            logger.error("Failed to discover from Gitee: " + repositoryUrl, e);
-            return new ArrayList<>();
-        }
-    }
+        String owner = extractOwner(repositoryUrl);
+        String basePath = skillsPath != null ? normalizePath(skillsPath) : null;
 
-    private List<SkillPackage> fetchSkillsFromGitee(String owner, String repo, String branch, 
-            String basePath, String token, String indexFileName, List<String> fallbackIndexFiles,
-            boolean recursive) {
-        try {
-            String yamlContent = null;
-            String usedIndexFile = null;
-            
-            String primaryIndexPath = buildIndexPath(basePath, indexFileName);
-            yamlContent = fetchAndDecodeGiteeFile(owner, repo, branch, primaryIndexPath, token);
-            
-            if (yamlContent != null) {
-                usedIndexFile = primaryIndexPath;
-                logger.debug("Found index file: {}", primaryIndexPath);
-            } else {
-                for (String fallbackFile : fallbackIndexFiles) {
-                    String fallbackPath = buildIndexPath(basePath, fallbackFile);
-                    yamlContent = fetchAndDecodeGiteeFile(owner, repo, branch, fallbackPath, token);
-                    if (yamlContent != null) {
-                        usedIndexFile = fallbackPath;
-                        logger.info("Using fallback index file: {}", fallbackPath);
-                        break;
-                    }
-                }
-            }
-            
-            if (yamlContent == null) {
-                logger.warn("No index file found in path: {}", basePath);
-                return new ArrayList<>();
-            }
-            
-            return parseSkillIndex(yamlContent, recursive, basePath, "gitee", owner, repo, branch, token);
-            
-        } catch (Exception e) {
-            logger.error("Failed to fetch skills from Gitee: {}/{} - {}", owner, repo, e.getMessage());
-            return new ArrayList<>();
-        }
-    }
-    
-    private String fetchAndDecodeGiteeFile(String owner, String repo, String branch, 
-            String filePath, String token) {
-        try {
-            String indexUrl = String.format(
-                "https://gitee.com/api/v5/repos/%s/%s/contents/%s?ref=%s",
-                owner, repo, filePath, branch
-            );
-            
-            if (token != null && !token.isEmpty()) {
-                indexUrl += "&access_token=" + token;
-            }
-            
-            logger.debug("Fetching file from: {}", indexUrl.replaceAll("access_token=[^&]+", "access_token=***"));
-            
-            String jsonResponse = fetchUrlContent(indexUrl);
-            if (jsonResponse == null) {
-                return null;
-            }
-            
-            return decodeGiteeContent(jsonResponse);
-            
-        } catch (Exception e) {
-            logger.debug("Failed to fetch file {}: {}", filePath, e.getMessage());
-            return null;
-        }
-    }
-    
-    private String decodeGiteeContent(String jsonResponse) {
-        if (jsonResponse == null || jsonResponse.trim().isEmpty()) {
-            logger.warn("Empty response from Gitee API");
-            return null;
-        }
-        
-        String trimmedResponse = jsonResponse.trim();
-        
-        if (trimmedResponse.startsWith("[")) {
+        // SDK GiteeDiscoverer有完整HTTP实现，直接委托
+        if (sdkGiteeDiscoverer != null) {
             try {
-                JSONArray arr = JSON.parseArray(jsonResponse);
-                if (arr == null || arr.isEmpty()) {
-                    logger.warn("Gitee API returned empty array");
-                    return null;
+                List<SkillPackage> sdkResult;
+                if (basePath != null && !basePath.isEmpty()) {
+                    sdkResult = sdkGiteeDiscoverer.discoverSkills(owner, basePath).get();
+                } else {
+                    sdkResult = sdkGiteeDiscoverer.discoverSkills(owner).get();
                 }
-                logger.debug("Gitee API returned array with {} items, expected file content", arr.size());
-                return null;
+                if (sdkResult != null && !sdkResult.isEmpty()) {
+                    logger.info("[Discovery] SDK GiteeDiscoverer found {} skills from {}/{}",
+                        sdkResult.size(), owner, skillsPath);
+                    return sdkResult;
+                }
             } catch (Exception e) {
-                logger.warn("Failed to parse Gitee response as array: {}", e.getMessage());
-                return null;
+                logger.warn("[Discovery] SDK GiteeDiscoverer error: {}", e.getMessage());
             }
         }
-        
-        try {
-            JSONObject responseMap = JSON.parseObject(jsonResponse);
-            
-            if (responseMap == null) {
-                logger.warn("Gitee API response is null after parsing");
-                return null;
-            }
-            
-            String encoding = responseMap.getString("encoding");
-            String content = responseMap.getString("content");
-            
-            if (content == null || content.isEmpty()) {
-                logger.warn("Gitee API response missing 'content' field");
-                return null;
-            }
-            
-            if ("base64".equals(encoding)) {
-                content = content.replace("\n", "").replace("\r", "");
-                byte[] decodedBytes = Base64.getDecoder().decode(content);
-                return new String(decodedBytes, StandardCharsets.UTF_8);
-            }
-            
-            return content;
-            
-        } catch (Exception e) {
-            logger.error("Failed to decode Gitee content: {}", e.getMessage());
-            return null;
-        }
+
+        // SDK不可用时，最小化本地降级
+        logger.info("[Discovery] SDK GiteeDiscoverer unavailable, using local fallback for {}/{}", owner, skillsPath);
+        return discoverFromGiteeLocal(owner, extractRepo(repositoryUrl), skillsPath);
     }
 
     private List<SkillPackage> discoverFromGithub(String repositoryUrl, String skillsPath) {
+        String owner = extractOwner(repositoryUrl);
+        String basePath = skillsPath != null ? normalizePath(skillsPath) : null;
+
+        // SDK GitHubDiscoverer有完整HTTP实现，直接委托
+        if (sdkGitHubDiscoverer != null) {
+            try {
+                List<SkillPackage> sdkResult;
+                if (basePath != null && !basePath.isEmpty()) {
+                    sdkResult = sdkGitHubDiscoverer.discoverSkills(owner, basePath).get();
+                } else {
+                    sdkResult = sdkGitHubDiscoverer.discoverSkills(owner).get();
+                }
+                if (sdkResult != null && !sdkResult.isEmpty()) {
+                    logger.info("[Discovery] SDK GitHubDiscoverer found {} skills from {}/{}",
+                        sdkResult.size(), owner, skillsPath);
+                    return sdkResult;
+                }
+            } catch (Exception e) {
+                logger.warn("[Discovery] SDK GitHubDiscoverer error: {}", e.getMessage());
+            }
+        }
+
+        // SDK不可用时，最小化本地降级
+        logger.info("[Discovery] SDK GitHubDiscoverer unavailable, using local fallback for {}/{}", owner, skillsPath);
+        return discoverFromGithubLocal(owner, extractRepo(repositoryUrl), skillsPath);
+    }
+
+    // ===== 最小化本地降级（SDK不可用时） =====
+
+    private List<SkillPackage> discoverFromGiteeLocal(String owner, String repo, String skillsPath) {
         try {
-            String owner = extractOwner(repositoryUrl);
-            String repo = extractRepo(repositoryUrl);
-            String token = githubConfig.getToken();
-            String branch = "main";
+            String token = giteeConfig.getToken();
+            String branch = giteeConfig.getBranch() != null ? giteeConfig.getBranch() : "master";
             String basePath = skillsPath != null ? normalizePath(skillsPath) : "";
-            
-            logger.info("Discovering from GitHub: owner={}, repo={}, branch={}, basePath={}", owner, repo, branch, basePath);
-            
-            List<SkillPackage> skills = fetchSkillsFromGithub(owner, repo, branch, basePath, token);
-            
-            logger.info("Discovered {} skills from GitHub", skills.size());
-            
-            return skills;
+
+            String yamlContent = null;
+            String indexFileName = giteeConfig.getIndexFileName() != null ? giteeConfig.getIndexFileName() : "skill-index.yaml";
+            yamlContent = fetchAndDecodeGiteeFile(owner, repo, branch, buildIndexPath(basePath, indexFileName), token);
+            if (yamlContent == null) {
+                for (String fallback : Arrays.asList("index.yaml", "skill-index.yaml")) {
+                    yamlContent = fetchAndDecodeGiteeFile(owner, repo, branch, buildIndexPath(basePath, fallback), token);
+                    if (yamlContent != null) break;
+                }
+            }
+
+            if (yamlContent == null) return new ArrayList<>();
+            return parseSkillIndexSimple(yamlContent);
         } catch (Exception e) {
-            logger.error("Failed to discover from GitHub: " + repositoryUrl, e);
+            logger.error("[Discovery] Local Gitee fallback failed: {}", e.getMessage());
             return new ArrayList<>();
         }
     }
 
-    private List<SkillPackage> fetchSkillsFromGithub(String owner, String repo, String branch,
-            String basePath, String token) {
+    private List<SkillPackage> discoverFromGithubLocal(String owner, String repo, String skillsPath) {
         try {
-            String indexPath = buildIndexPath(basePath, "skill-index.yaml");
-            String indexUrl = String.format(
-                "https://api.github.com/repos/%s/%s/contents/%s?ref=%s",
-                owner, repo, indexPath, branch
-            );
-            
-            logger.debug("Fetching skill-index from: {} (branch={})", indexUrl, branch);
-            
+            String token = githubConfig.getToken();
+            String basePath = skillsPath != null ? normalizePath(skillsPath) : "";
+
+            String apiUrl = String.format("https://api.github.com/repos/%s/%s/contents/%s?ref=main",
+                owner, repo, buildIndexPath(basePath, "skill-index.yaml"));
             Map<String, String> headers = new HashMap<>();
-            if (token != null && !token.isEmpty()) {
-                headers.put("Authorization", "token " + token);
-            }
+            if (token != null && !token.isEmpty()) headers.put("Authorization", "token " + token);
             headers.put("Accept", "application/vnd.github.v3.raw");
-            
-            String content = fetchUrlContentWithHeaders(indexUrl, headers);
-            if (content == null) {
-                logger.warn("skill-index.yaml not found at path: {}", indexPath);
-                return new ArrayList<>();
-            }
-            
-            return parseSkillIndex(content, false, basePath, "github", owner, repo, branch, token);
-            
+
+            String content = fetchUrlContent(apiUrl, headers);
+            if (content == null) return new ArrayList<>();
+            return parseSkillIndexSimple(content);
         } catch (Exception e) {
-            logger.error("Failed to fetch skills from GitHub: {}/{} - {}", owner, repo, e.getMessage());
+            logger.error("[Discovery] Local GitHub fallback failed: {}", e.getMessage());
             return new ArrayList<>();
         }
     }
+
+    private String fetchAndDecodeGiteeFile(String owner, String repo, String branch, String filePath, String token) {
+        try {
+            String url = String.format("https://gitee.com/api/v5/repos/%s/%s/contents/%s?ref=%s",
+                owner, repo, filePath, branch);
+            if (token != null && !token.isEmpty()) url += "&access_token=" + token;
+
+            String jsonResponse = fetchUrlContent(url, Collections.emptyMap());
+            if (jsonResponse == null || jsonResponse.trim().startsWith("[")) return null;
+
+            JSONObject responseMap = JSONObject.parseObject(jsonResponse);
+            if (responseMap == null) return null;
+
+            String encoding = responseMap.getString("encoding");
+            String content = responseMap.getString("content");
+            if (content == null || content.isEmpty()) return null;
+
+            if ("base64".equals(encoding)) {
+                content = content.replace("\n", "").replace("\r", "");
+                return new String(Base64.getDecoder().decode(content), StandardCharsets.UTF_8);
+            }
+            return content;
+        } catch (Exception e) {
+            logger.debug("[Discovery] Gitee file fetch failed: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<SkillPackage> parseSkillIndexSimple(String content) {
+        List<SkillPackage> skills = new ArrayList<>();
+        if (content == null || content.trim().isEmpty()) return skills;
+
+        try {
+            Map<String, Object> indexDataMap = yamlMapper.readValue(content,
+                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+            JSONObject indexData = new JSONObject(indexDataMap);
+
+            JSONArray skillsArray = indexData.getJSONArray("skills");
+            if (skillsArray != null) {
+                for (int i = 0; i < skillsArray.size(); i++) {
+                    SkillPackage skill = createSkillPackage(skillsArray.getJSONObject(i));
+                    if (skill != null) skills.add(skill);
+                }
+            }
+        } catch (Exception e) {
+            logger.error("[Discovery] Failed to parse skill-index: {}", e.getMessage());
+        }
+        return skills;
+    }
+
+    // ===== 工具方法 =====
 
     private String buildIndexPath(String basePath, String indexFileName) {
         String fileName = indexFileName != null ? indexFileName : "skill-index.yaml";
-        if (basePath == null || basePath.isEmpty()) {
-            return fileName;
-        }
+        if (basePath == null || basePath.isEmpty()) return fileName;
         return basePath + "/" + fileName;
     }
 
     private String normalizePath(String path) {
-        if (path == null || path.isEmpty()) {
-            return "";
-        }
+        if (path == null || path.isEmpty()) return "";
         path = path.trim();
-        if (path.startsWith("/")) {
-            path = path.substring(1);
-        }
-        if (path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
+        if (path.startsWith("/")) path = path.substring(1);
+        if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
         return path;
     }
 
-    private String fetchUrlContent(String urlStr) {
-        return fetchUrlContentWithHeaders(urlStr, Collections.emptyMap());
-    }
-
-    private String fetchUrlContentWithHeaders(String urlStr, Map<String, String> headers) {
+    private String fetchUrlContent(String urlStr, Map<String, String> headers) {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(urlStr);
@@ -438,17 +337,11 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
-            
             for (Map.Entry<String, String> header : headers.entrySet()) {
                 conn.setRequestProperty(header.getKey(), header.getValue());
             }
-            
             int responseCode = conn.getResponseCode();
-            if (responseCode != 200) {
-                logger.warn("HTTP request failed: {} - {}", responseCode, urlStr);
-                return null;
-            }
-            
+            if (responseCode != 200) return null;
             StringBuilder content = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -457,521 +350,64 @@ public class UnifiedDiscoveryServiceImpl implements UnifiedDiscoveryService {
                     content.append(line).append("\n");
                 }
             }
-            
             return content.toString();
-            
         } catch (Exception e) {
-            logger.error("Failed to fetch URL: {} - {}", urlStr, e.getMessage());
+            logger.debug("[Discovery] HTTP fetch failed: {}", e.getMessage());
             return null;
         } finally {
-            if (conn != null) {
-                conn.disconnect();
-            }
+            if (conn != null) conn.disconnect();
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private List<SkillPackage> parseSkillIndex(String content, boolean recursive, String basePath, 
-            String platform, String owner, String repo, String branch, String token) {
-        List<SkillPackage> skills = new ArrayList<>();
-        
-        if (content == null || content.trim().isEmpty()) {
-            logger.warn("Empty skill-index content");
-            return skills;
-        }
-        
-        try {
-            Map<String, Object> indexDataMap = yamlMapper.readValue(content, 
-                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
-            JSONObject indexData = new JSONObject(indexDataMap);
-            
-            JSONObject spec = indexData.getJSONObject("spec");
-            if (spec != null && spec.containsKey("includes")) {
-                JSONArray includesArray = spec.getJSONArray("includes");
-                List<String> includes = includesArray.toJavaList(String.class);
-                logger.info("Detected includes format with {} patterns", includes.size());
-                return resolveIncludes(includes, indexData, recursive, basePath, platform, owner, repo, branch, token);
-            }
-            
-            JSONArray skillsArray = indexData.getJSONArray("skills");
-            if (skillsArray != null) {
-                for (int i = 0; i < skillsArray.size(); i++) {
-                    JSONObject skillData = skillsArray.getJSONObject(i);
-                    SkillPackage skill = createSkillPackage(skillData);
-                    if (skill != null) {
-                        skills.add(skill);
-                    }
-                }
-            }
-            
-            logger.debug("Parsed {} skills from skill-index.yaml", skills.size());
-            
-        } catch (Exception e) {
-            logger.error("Failed to parse skill-index.yaml: {}", e.getMessage());
-        }
-        
-        return skills;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<SkillPackage> resolveIncludes(List<String> includes, JSONObject indexData, boolean recursive, 
-            String basePath, String platform, String owner, String repo, String branch, String token) {
-        List<SkillPackage> allSkills = new ArrayList<>();
-        
-        logger.debug("resolveIncludes: platform={}, owner={}, repo={}, branch={}", platform, owner, repo, branch);
-        
-        for (String include : includes) {
-            try {
-                String fullIncludePath = buildFullIncludePath(basePath, include);
-                
-                List<SkillPackage> resolved;
-                
-                if (fullIncludePath.contains("**")) {
-                    resolved = resolveRecursiveInclude(fullIncludePath, platform, owner, repo, branch, token);
-                } else if (fullIncludePath.contains("*")) {
-                    resolved = resolveWildcardInclude(fullIncludePath, platform, owner, repo, branch, token, recursive);
-                } else {
-                    resolved = resolveSingleInclude(fullIncludePath, platform, owner, repo, branch, token);
-                }
-                
-                allSkills.addAll(resolved);
-                logger.debug("Resolved include '{}': found {} skills", include, resolved.size());
-                
-            } catch (Exception e) {
-                logger.warn("Failed to resolve include '{}': {}", include, e.getMessage());
-            }
-        }
-        
-        logger.info("Resolved {} total skills from {} includes", allSkills.size(), includes.size());
-        return allSkills;
-    }
-    
-    private String buildFullIncludePath(String basePath, String include) {
-        if (basePath == null || basePath.isEmpty()) {
-            return include;
-        }
-        if (include.startsWith("/")) {
-            return include.substring(1);
-        }
-        return basePath + "/" + include;
-    }
-    
-    private List<SkillPackage> resolveRecursiveInclude(String pattern, String platform, 
-            String owner, String repo, String branch, String token) {
-        List<SkillPackage> skills = new ArrayList<>();
-        
-        String basePath = extractBasePath(pattern);
-        String filePattern = extractFilePattern(pattern);
-        
-        logger.debug("Recursive include: basePath={}, filePattern={}", basePath, filePattern);
-        
-        try {
-            collectSkillsRecursively(platform, owner, repo, branch, basePath, filePattern, token, skills);
-        } catch (Exception e) {
-            logger.warn("Failed to resolve recursive pattern '{}': {}", pattern, e.getMessage());
-        }
-        
-        return skills;
-    }
-    
-    private void collectSkillsRecursively(String platform, String owner, String repo,
-            String branch, String dirPath, String filePattern, String token, 
-            List<SkillPackage> collectedSkills) {
-        try {
-            String apiUrl;
-            Map<String, String> headers = new HashMap<>();
-            
-            if ("gitee".equals(platform)) {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITEE_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    apiUrl += "&access_token=" + token;
-                }
-            } else {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITHUB_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    headers.put("Authorization", "token " + token);
-                }
-                headers.put("Accept", "application/vnd.github.v3+json");
-            }
-            
-            String jsonResponse = fetchUrlContentWithHeaders(apiUrl, headers);
-            if (jsonResponse == null || jsonResponse.trim().isEmpty()) {
-                return;
-            }
-            
-            String trimmedResponse = jsonResponse.trim();
-            if (!trimmedResponse.startsWith("[")) {
-                logger.debug("Response is not an array for directory: {}", dirPath);
-                return;
-            }
-            
-            JSONArray items = JSON.parseArray(jsonResponse);
-            if (items == null) {
-                return;
-            }
-            
-            for (int i = 0; i < items.size(); i++) {
-                JSONObject item = items.getJSONObject(i);
-                String type = item.getString("type");
-                String name = item.getString("name");
-                
-                if ("file".equals(type)) {
-                    if (matchesPattern(name, filePattern)) {
-                        String filePath = dirPath.isEmpty() ? name : dirPath + "/" + name;
-                        List<SkillPackage> fileSkills = fetchAndParseYamlFile(platform, owner, repo, 
-                                branch, filePath, token);
-                        collectedSkills.addAll(fileSkills);
-                    }
-                } else if ("dir".equals(type)) {
-                    String subDirPath = dirPath.isEmpty() ? name : dirPath + "/" + name;
-                    collectSkillsRecursively(platform, owner, repo, branch, subDirPath, 
-                            filePattern, token, collectedSkills);
-                }
-            }
-            
-        } catch (Exception e) {
-            logger.debug("Error collecting from directory '{}': {}", dirPath, e.getMessage());
-        }
-    }
-    
-    private String extractBasePath(String pattern) {
-        int doubleStarIndex = pattern.indexOf("**");
-        if (doubleStarIndex > 0) {
-            return pattern.substring(0, doubleStarIndex - 1);
-        }
-        return "";
-    }
-    
-    private List<SkillPackage> resolveWildcardInclude(String pattern, String platform, 
-            String owner, String repo, String branch, String token, boolean recursive) {
-        List<SkillPackage> skills = new ArrayList<>();
-        
-        String dirPath = extractDirectory(pattern);
-        String filePattern = extractFilePattern(pattern);
-        
-        try {
-            List<String> files = listDirectoryFiles(platform, owner, repo, branch, dirPath, token);
-            
-            for (String file : files) {
-                if (matchesPattern(file, filePattern)) {
-                    String filePath = dirPath.isEmpty() ? file : dirPath + "/" + file;
-                    List<SkillPackage> fileSkills = fetchAndParseYamlFile(platform, owner, repo, 
-                            branch, filePath, token);
-                    skills.addAll(fileSkills);
-                }
-            }
-            
-            if (recursive) {
-                List<String> subDirs = listDirectorySubdirs(platform, owner, repo, branch, dirPath, token);
-                for (String subDir : subDirs) {
-                    String subDirPath = dirPath.isEmpty() ? subDir : dirPath + "/" + subDir;
-                    List<SkillPackage> subDirSkills = resolveWildcardInclude(
-                            subDirPath + "/*" + filePattern.substring(filePattern.lastIndexOf('.')),
-                            platform, owner, repo, branch, token, true);
-                    skills.addAll(subDirSkills);
-                }
-            }
-            
-        } catch (Exception e) {
-            logger.warn("Failed to resolve wildcard pattern '{}': {}", pattern, e.getMessage());
-        }
-        
-        return skills;
-    }
-    
-    private List<String> listDirectorySubdirs(String platform, String owner, String repo,
-            String branch, String dirPath, String token) {
-        List<String> subdirs = new ArrayList<>();
-        
-        try {
-            String apiUrl;
-            Map<String, String> headers = new HashMap<>();
-            
-            if ("gitee".equals(platform)) {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITEE_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    apiUrl += "&access_token=" + token;
-                }
-            } else {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITHUB_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    headers.put("Authorization", "token " + token);
-                }
-                headers.put("Accept", "application/vnd.github.v3+json");
-            }
-            
-            String jsonResponse = fetchUrlContentWithHeaders(apiUrl, headers);
-            if (jsonResponse == null || jsonResponse.trim().isEmpty()) {
-                return subdirs;
-            }
-            
-            String trimmedResponse = jsonResponse.trim();
-            if (!trimmedResponse.startsWith("[")) {
-                return subdirs;
-            }
-            
-            JSONArray items = JSON.parseArray(jsonResponse);
-            for (int i = 0; i < items.size(); i++) {
-                JSONObject item = items.getJSONObject(i);
-                String type = item.getString("type");
-                if ("dir".equals(type)) {
-                    subdirs.add(item.getString("name"));
-                }
-            }
-            
-            logger.debug("Listed {} subdirectories in: {}", subdirs.size(), dirPath);
-            
-        } catch (Exception e) {
-            logger.debug("Failed to list subdirectories in '{}': {}", dirPath, e.getMessage());
-        }
-        
-        return subdirs;
-    }
-    
-    private List<SkillPackage> resolveSingleInclude(String filePath, String platform,
-            String owner, String repo, String branch, String token) {
-        try {
-            return fetchAndParseYamlFile(platform, owner, repo, branch, filePath, token);
-        } catch (Exception e) {
-            logger.warn("Failed to resolve single include '{}': {}", filePath, e.getMessage());
-            return new ArrayList<>();
-        }
-    }
-    
-    private List<String> listDirectoryFiles(String platform, String owner, String repo,
-            String branch, String dirPath, String token) {
-        List<String> files = new ArrayList<>();
-        
-        try {
-            String apiUrl;
-            Map<String, String> headers = new HashMap<>();
-            
-            if ("gitee".equals(platform)) {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITEE_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    apiUrl += "&access_token=" + token;
-                }
-            } else {
-                apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITHUB_API_BASE, owner, repo, dirPath, branch);
-                if (token != null && !token.isEmpty()) {
-                    headers.put("Authorization", "token " + token);
-                }
-                headers.put("Accept", "application/vnd.github.v3+json");
-            }
-            
-            String jsonResponse = fetchUrlContentWithHeaders(apiUrl, headers);
-            if (jsonResponse == null || jsonResponse.trim().isEmpty()) {
-                return files;
-            }
-            
-            String trimmedResponse = jsonResponse.trim();
-            if (!trimmedResponse.startsWith("[")) {
-                logger.debug("Response is not an array for directory: {}", dirPath);
-                return files;
-            }
-            
-            JSONArray items = JSON.parseArray(jsonResponse);
-            for (int i = 0; i < items.size(); i++) {
-                JSONObject item = items.getJSONObject(i);
-                String type = item.getString("type");
-                if ("file".equals(type)) {
-                    files.add(item.getString("name"));
-                }
-            }
-            
-            logger.debug("Listed {} files in directory: {}", files.size(), dirPath);
-            
-        } catch (Exception e) {
-            logger.warn("Failed to list directory '{}': {}", dirPath, e.getMessage());
-        }
-        
-        return files;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<SkillPackage> fetchAndParseYamlFile(String platform, String owner, String repo,
-            String branch, String filePath, String token) {
-        List<SkillPackage> skills = new ArrayList<>();
-        
-        try {
-            String content;
-            
-            if ("gitee".equals(platform)) {
-                content = fetchAndDecodeGiteeFile(owner, repo, branch, filePath, token);
-            } else {
-                String apiUrl = String.format("%s/repos/%s/%s/contents/%s?ref=%s",
-                        GITHUB_API_BASE, owner, repo, filePath, branch);
-                
-                Map<String, String> headers = new HashMap<>();
-                if (token != null && !token.isEmpty()) {
-                    headers.put("Authorization", "token " + token);
-                }
-                headers.put("Accept", "application/vnd.github.v3.raw");
-                
-                content = fetchUrlContentWithHeaders(apiUrl, headers);
-            }
-            
-            if (content == null || content.trim().isEmpty()) {
-                return skills;
-            }
-            
-            Map<String, Object> yamlDataMap = yamlMapper.readValue(content, 
-                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
-            JSONObject yamlData = new JSONObject(yamlDataMap);
-            
-            if (yamlData.containsKey("skills")) {
-                JSONArray skillsArray = yamlData.getJSONArray("skills");
-                for (int i = 0; i < skillsArray.size(); i++) {
-                    JSONObject skillData = skillsArray.getJSONObject(i);
-                    SkillPackage skill = createSkillPackage(skillData);
-                    if (skill != null) {
-                        skills.add(skill);
-                    }
-                }
-            } else if (yamlData.containsKey("id") || yamlData.containsKey("metadata")) {
-                JSONObject skillData = yamlData.containsKey("metadata") 
-                        ? yamlData.getJSONObject("metadata") 
-                        : yamlData;
-                
-                JSONObject spec = yamlData.getJSONObject("spec");
-                if (spec != null) {
-                    skillData.putAll(spec);
-                }
-                
-                SkillPackage skill = createSkillPackage(skillData);
-                if (skill != null) {
-                    skills.add(skill);
-                }
-            }
-            
-            logger.debug("Parsed {} skills from file: {}", skills.size(), filePath);
-            
-        } catch (Exception e) {
-            logger.warn("Failed to fetch/parse file '{}': {}", filePath, e.getMessage());
-        }
-        
-        return skills;
-    }
-    
-    private String extractDirectory(String pattern) {
-        int lastSlash = pattern.lastIndexOf('/');
-        if (lastSlash > 0) {
-            return pattern.substring(0, lastSlash);
-        }
-        return "";
-    }
-    
-    private String extractFilePattern(String pattern) {
-        int lastSlash = pattern.lastIndexOf('/');
-        if (lastSlash >= 0) {
-            return pattern.substring(lastSlash + 1);
-        }
-        return pattern;
-    }
-    
-    private boolean matchesPattern(String fileName, String pattern) {
-        if (pattern.equals("*")) {
-            return true;
-        }
-        if (pattern.startsWith("*.")) {
-            String ext = pattern.substring(1);
-            return fileName.endsWith(ext);
-        }
-        if (pattern.endsWith(".*")) {
-            String prefix = pattern.substring(0, pattern.length() - 1);
-            return fileName.startsWith(prefix);
-        }
-        if (pattern.contains("*")) {
-            String regex = pattern.replace(".", "\\.").replace("*", ".*");
-            return fileName.matches(regex);
-        }
-        return fileName.equals(pattern);
-    }
-
-    @SuppressWarnings("unchecked")
     private SkillPackage createSkillPackage(JSONObject skillData) {
         try {
             String skillId = skillData.getString("skillId");
-            if (skillId == null) {
-                skillId = skillData.getString("id");
-            }
-            
+            if (skillId == null) skillId = skillData.getString("id");
             String name = skillData.getString("name");
-            String version = skillData.getString("version");
-            String description = skillData.getString("description");
-            
-            String category = skillData.getString("capabilityCategory");
-            if (category == null) {
-                category = skillData.getString("category");
-            }
-            
-            if (skillId == null || name == null) {
-                return null;
-            }
-            
+            if (skillId == null || name == null) return null;
+
             SkillPackage skill = new SkillPackage();
             skill.setSkillId(skillId);
             skill.setName(name);
-            skill.setVersion(version != null ? version : "1.0.0");
-            skill.setDescription(description);
-            skill.setCategory(category);
-            
+            skill.setVersion(skillData.getString("version") != null ? skillData.getString("version") : "1.0.0");
+            skill.setDescription(skillData.getString("description"));
+            skill.setCategory(skillData.getString("capabilityCategory") != null ?
+                skillData.getString("capabilityCategory") : skillData.getString("category"));
+
             JSONArray tagsArray = skillData.getJSONArray("tags");
             if (tagsArray != null) {
                 List<String> tags = new ArrayList<>();
-                for (int i = 0; i < tagsArray.size(); i++) {
-                    tags.add(String.valueOf(tagsArray.get(i)));
-                }
+                for (int i = 0; i < tagsArray.size(); i++) tags.add(String.valueOf(tagsArray.get(i)));
                 skill.setTags(tags);
             }
-            
+
             JSONObject spec = skillData.getJSONObject("spec");
             if (spec != null) {
                 Map<String, Object> metadata = new HashMap<>();
-                
                 String skillForm = spec.getString("skillForm");
                 if (skillForm != null) {
                     metadata.put("skillForm", skillForm);
                     metadata.put("type", skillForm);
                 }
-                
                 String sceneType = spec.getString("sceneType");
-                if (sceneType != null) {
-                    metadata.put("sceneType", sceneType);
-                }
-                
+                if (sceneType != null) metadata.put("sceneType", sceneType);
                 metadata.put("spec", new HashMap<>(spec));
-                
                 skill.setMetadata(metadata);
             }
-            
             return skill;
-            
         } catch (Exception e) {
-            logger.warn("Failed to create SkillPackage: {}", e.getMessage());
+            logger.warn("[Discovery] Failed to create SkillPackage: {}", e.getMessage());
             return null;
         }
     }
 
     private String extractOwner(String repositoryUrl) {
         String[] parts = repositoryUrl.split("/");
-        if (parts.length >= 4) {
-            return parts[3];
-        }
-        return "";
+        return parts.length >= 4 ? parts[3] : "";
     }
 
     private String extractRepo(String repositoryUrl) {
         String[] parts = repositoryUrl.split("/");
-        if (parts.length >= 5) {
-            return parts[4].replace(".git", "");
-        }
-        return "";
+        return parts.length >= 5 ? parts[4].replace(".git", "") : "";
     }
 }

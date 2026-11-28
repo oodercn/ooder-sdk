@@ -166,13 +166,6 @@ public interface UnifiedSceneService {
         public List<RichSkill> getDiscoveredSkills() { return discoveredSkills; }
         public void setDiscoveredSkills(List<RichSkill> discoveredSkills) { this.discoveredSkills = discoveredSkills; }
 
-        /**
-         * 获取发现的技能列表（旧方法，已废弃）
-         * @deprecated 请使用 {@link #getDiscoveredSkills()}
-         */
-        @Deprecated
-        public List<RichSkill> getSkills() { return getDiscoveredSkills(); }
-
         public int getTotalCount() { return totalCount; }
         public void setTotalCount(int totalCount) { this.totalCount = totalCount; }
 

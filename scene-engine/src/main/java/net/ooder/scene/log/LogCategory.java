@@ -8,7 +8,7 @@ public enum LogCategory {
 
     LOGIN("LOGIN", "登录日志", LogGroup.INFRASTRUCTURE, "database", 30),
 
-    LLM_CALL("LLM_CALL", "LLM调用日志", LogGroup.BUSINESS, "elasticsearch", 30),
+    LLM_AGENT("LLM_AGENT", "LLM调用日志", LogGroup.BUSINESS, "elasticsearch", 30),
 
     AUDIT("AUDIT", "审计日志", LogGroup.BUSINESS, "database", 365),
 

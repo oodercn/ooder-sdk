@@ -1,8 +1,10 @@
 package net.ooder.scene.fallback;
 
+import net.ooder.scene.config.SceneScheduledExecutorManager;
 import net.ooder.scene.spi.LlmProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -28,6 +30,9 @@ public class MockLlmProvider implements LlmProvider {
 
     private static final Logger log = LoggerFactory.getLogger(MockLlmProvider.class);
 
+    @Autowired(required = false)
+    private SceneScheduledExecutorManager schedulerManager;
+
     public MockLlmProvider() {
         log.warn("Using MockLlmProvider - responses are simulated!");
     }
@@ -39,6 +44,7 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public String chat(String prompt, Map<String, Object> params) {
+        log.warn("MockLlmProvider.chat() called - this is a mock provider, not a real LLM. Please configure a real LLM provider.");
         log.debug("Mock LLM response for prompt: {}", prompt.substring(0, Math.min(50, prompt.length())));
 
         if (prompt.contains("你好") || prompt.contains("hello")) {
@@ -54,18 +60,24 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public CompletableFuture<String> chatAsync(String prompt, Map<String, Object> params) {
+        log.warn("MockLlmProvider.chatAsync() called - this is a mock provider, not a real LLM. Please configure a real LLM provider.");
         return CompletableFuture.completedFuture(chat(prompt, params));
     }
 
     @Override
     public void chatStream(String prompt, Map<String, Object> params, StreamCallback callback) {
+        log.warn("MockLlmProvider.chatStream() called - this is a mock provider, not a real LLM. Please configure a real LLM provider.");
         String response = chat(prompt, params);
         String[] words = response.split("");
 
         for (String word : words) {
             callback.onNext(word);
             try {
-                Thread.sleep(50);
+                if (schedulerManager != null) {
+                    schedulerManager.sleep(50);
+                } else {
+                    Thread.sleep(50);
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -77,6 +89,7 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public String chatWithContext(String prompt, List<Map<String, String>> context, Map<String, Object> params) {
+        log.warn("MockLlmProvider.chatWithContext() called - this is a mock provider, not a real LLM. Please configure a real LLM provider.");
         return chat(prompt, params);
     }
 
@@ -87,6 +100,6 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public boolean isAvailable() {
-        return true;
+        return false;
     }
 }

@@ -1,8 +1,10 @@
 package net.ooder.scene.skill.conversation.impl;
 
 import net.ooder.scene.audit.AuditService;
-import net.ooder.scene.llm.LlmService;
-import net.ooder.scene.llm.SceneChatRequest;
+import net.ooder.sdk.llm.service.UnifiedLlmService;
+import net.ooder.sdk.llm.service.LlmService.ChatRequest;
+import net.ooder.sdk.llm.service.LlmService.LlmResponse;
+import net.ooder.sdk.llm.model.ChatMessage;
 import net.ooder.scene.skill.conversation.*;
 import net.ooder.scene.skill.conversation.storage.ConversationStorageService;
 import net.ooder.scene.skill.knowledge.*;
@@ -10,6 +12,7 @@ import net.ooder.scene.skill.rag.RagApi;
 import net.ooder.scene.skill.rag.RagContext;
 import net.ooder.scene.skill.rag.RagResult;
 import net.ooder.scene.skill.tool.*;
+import net.ooder.scene.spi.SceneDataEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,14 +33,14 @@ public class ConversationServiceImpl implements ConversationService {
 
     private static final Logger log = LoggerFactory.getLogger(ConversationServiceImpl.class);
 
-    private static final int MAX_HISTORY_LENGTH = 100;
+    private static final int MAX_HISTORY_LENGTH = 1000;
     private static final int MAX_CONTEXT_TOKENS = 4000;
 
     private final KnowledgeBaseService knowledgeBaseService;
     private final RagApi ragPipeline;
     private final ToolRegistry toolRegistry;
     private final ToolOrchestrator toolOrchestrator;
-    private final LlmService llmService;
+    private final UnifiedLlmService llmService;
     private final AuditService auditService;
     private final ConversationStorageService storageService;
     private final InteractionFeedbackService feedbackService;
@@ -47,13 +50,16 @@ public class ConversationServiceImpl implements ConversationService {
     private final Map<String, ConversationStats> statsMap = new ConcurrentHashMap<>();
     private final Map<String, List<FunctionCallLog>> toolCallLogs = new ConcurrentHashMap<>();
 
+    /** ★ 解耦方案1(2026-07-25): SceneDataEngine SPI — 通过引擎层统一管理对话历史（降级兜底已移除） */
+    private SceneDataEngine dataEngine;
+
     private boolean autoLearn = false;
 
     public ConversationServiceImpl(KnowledgeBaseService knowledgeBaseService,
                                     RagApi ragPipeline,
                                     ToolRegistry toolRegistry,
                                     ToolOrchestrator toolOrchestrator,
-                                    LlmService llmService) {
+                                    UnifiedLlmService llmService) {
         this(knowledgeBaseService, ragPipeline, toolRegistry, toolOrchestrator, llmService, null, null, null);
     }
 
@@ -61,7 +67,7 @@ public class ConversationServiceImpl implements ConversationService {
                                     RagApi ragPipeline,
                                     ToolRegistry toolRegistry,
                                     ToolOrchestrator toolOrchestrator,
-                                    LlmService llmService,
+                                    UnifiedLlmService llmService,
                                     AuditService auditService,
                                     ConversationStorageService storageService,
                                     InteractionFeedbackService feedbackService) {
@@ -76,6 +82,56 @@ public class ConversationServiceImpl implements ConversationService {
 
         if (storageService != null) {
             storageService.initialize();
+            loadConversationsFromStorage();
+        }
+    }
+
+    /**
+     * ★ 解耦方案1(2026-07-25): 注入 SceneDataEngine — 通过引擎层统一管理对话历史。
+     * 由 ooder-pro 集成层通过 ESB 获取 DBDataEngine 实例后注入（DBDataEngine 同时实现 DataEngine 与 SceneDataEngine）。
+     * 对话历史通过 SceneDataEngine.saveConversationMessage/loadConversationHistory 统一管理。
+     */
+    public void setDataEngine(SceneDataEngine dataEngine) {
+        this.dataEngine = dataEngine;
+        log.info("[ConversationServiceImpl] SceneDataEngine已注入，对话历史通过引擎层管理");
+    }
+
+    private void loadConversationsFromStorage() {
+        try {
+            // ★ 优先通过 dataEngine 从 aiserver 加载对话列表
+            if (dataEngine != null) {
+                List<Conversation> remoteConversations = dataEngine.loadConversations();
+                if (remoteConversations != null && !remoteConversations.isEmpty()) {
+                    for (Conversation conv : remoteConversations) {
+                        conversations.put(conv.getConversationId(), conv);
+                        messageHistory.put(conv.getConversationId(), new ArrayList<>());
+                        ConversationStats stats = new ConversationStats(conv.getConversationId());
+                        stats.setCreatedAt(conv.getCreatedAt());
+                        statsMap.put(conv.getConversationId(), stats);
+                    }
+                    log.info("Loaded {} conversations from dataEngine", remoteConversations.size());
+                    return;
+                }
+            }
+            // ★ 降级: 从本地存储加载（仅当 dataEngine 不可用或为空时）
+            if (storageService != null) {
+                List<Conversation> stored = storageService.listConversations(null);
+                for (Conversation conv : stored) {
+                    conversations.put(conv.getConversationId(), conv);
+                    List<Message> messages = storageService.getMessages(conv.getConversationId());
+                    if (messages != null && !messages.isEmpty()) {
+                        messageHistory.put(conv.getConversationId(), new ArrayList<>(messages));
+                    } else {
+                        messageHistory.put(conv.getConversationId(), new ArrayList<>());
+                    }
+                    ConversationStats stats = new ConversationStats(conv.getConversationId());
+                    stats.setCreatedAt(conv.getCreatedAt());
+                    statsMap.put(conv.getConversationId(), stats);
+                }
+                log.info("Loaded {} conversations from storage (fallback)", stored.size());
+            }
+        } catch (Exception e) {
+            log.error("Failed to load conversations", e);
         }
     }
     
@@ -92,8 +148,14 @@ public class ConversationServiceImpl implements ConversationService {
         conversation.setKbId(request.getKbId());
         conversation.setEnabledTools(request.getEnabledTools());
         conversation.setSettings(request.getSettings());
+        conversation.setWorkMode(request.getWorkMode());
+        // ★ T16(2026-09-16)：入口 profile（权威粘性键）随创建请求落库；未下发则留 null（读侧回退 workMode 推导）
+        conversation.setEntryProfile(request.getEntryProfile());
+        conversation.setPageId(request.getPageId());
+        conversation.setProcessDefId(request.getProcessDefId());
         conversation.setCreatedAt(System.currentTimeMillis());
         conversation.setUpdatedAt(System.currentTimeMillis());
+        conversation.setLastMessageAt(System.currentTimeMillis()); // 创建时即等于开始时间
         conversation.setMessageCount(0);
         conversation.setStatus(Conversation.STATUS_ACTIVE);
         
@@ -116,6 +178,48 @@ public class ConversationServiceImpl implements ConversationService {
     }
     
     @Override
+    public Conversation ensureConversation(String userId, String conversationId, ConversationCreateRequest request) {
+        if (conversationId == null || conversationId.trim().isEmpty()) {
+            return createConversation(userId, request);
+        }
+        Conversation existing = conversations.get(conversationId);
+        if (existing != null) {
+            return existing;
+        }
+        ConversationCreateRequest req = request != null ? request : new ConversationCreateRequest();
+        Conversation conversation = new Conversation();
+        conversation.setConversationId(conversationId);
+        conversation.setUserId(userId);
+        conversation.setTitle(req.getTitle() != null && !req.getTitle().isEmpty() ? req.getTitle() : "新对话");
+        conversation.setEnabledTools(req.getEnabledTools());
+        conversation.setSettings(req.getSettings());
+        conversation.setWorkMode(req.getWorkMode());
+        conversation.setEntryProfile(req.getEntryProfile());
+        conversation.setPageId(req.getPageId());
+        conversation.setProcessDefId(req.getProcessDefId());
+        long now = System.currentTimeMillis();
+        conversation.setCreatedAt(now);
+        conversation.setUpdatedAt(now);
+        conversation.setLastMessageAt(now);
+        conversation.setMessageCount(0);
+        conversation.setStatus(Conversation.STATUS_ACTIVE);
+
+        conversations.put(conversationId, conversation);
+        messageHistory.putIfAbsent(conversationId, new ArrayList<>());
+        statsMap.putIfAbsent(conversationId, new ConversationStats(conversationId));
+        if (storageService != null) {
+            try {
+                storageService.saveConversation(conversation);
+            } catch (Exception e) {
+                log.warn("[ConversationService] 显式ID会话落盘失败(非致命): convId={}, err={}",
+                    conversationId, e.getMessage());
+            }
+        }
+        log.info("[ConversationService] 按显式ID补建会话(幂等): convId={}, userId={}", conversationId, userId);
+        return conversation;
+    }
+
+    @Override
     public Conversation getConversation(String conversationId) {
         return conversations.get(conversationId);
     }
@@ -127,17 +231,165 @@ public class ConversationServiceImpl implements ConversationService {
         conversations.remove(conversationId);
         messageHistory.remove(conversationId);
         statsMap.remove(conversationId);
+        toolCallLogs.remove(conversationId);
+
+        // ★ 归一 P1(2026-09-06): 本地文件缓存删除闭环（此前仅清内存 map）
+        if (storageService != null) {
+            try {
+                storageService.deleteConversation(conversationId);
+            } catch (Exception e) {
+                log.warn("[ConversationService] 本地对话文件删除失败: convId={}, err={}", conversationId, e.getMessage());
+            }
+        }
+    }
+
+    @Override
+    public void updateConversation(Conversation conversation) {
+        if (conversation == null) return;
+        conversations.put(conversation.getConversationId(), conversation);
+
+        String processInstId = conversation.getProcessInstId();
+        boolean hasVfsProcess = processInstId != null && !processInstId.isEmpty();
+
+        if (hasVfsProcess && dataEngine != null) {
+            // ★ 有processInstId → 仅写VFS（统一主数据源），跳过本地文件
+            // 使用ConversationMetadataEntity构建元数据，确保实体Bean写入VFS
+            try {
+                Map<String, Object> metadata = new LinkedHashMap<>();
+                metadata.put("conversationId", conversation.getConversationId());
+                metadata.put("processInstId", conversation.getProcessInstId());
+                metadata.put("title", conversation.getTitle() != null ? conversation.getTitle() : "");
+                metadata.put("workMode", conversation.getWorkMode() != null ? conversation.getWorkMode() : "");
+                // ★ T17(2026-09-16)：入口 profile（权威粘性键）随元数据持久化 —— 重启后完整保留"来自哪个入口"
+                metadata.put("entryProfile", conversation.getEntryProfile() != null ? conversation.getEntryProfile() : "");
+                metadata.put("sceneId", conversation.getSceneId() != null ? conversation.getSceneId() : "");
+                metadata.put("pageId", conversation.getPageId() != null ? conversation.getPageId() : "");
+                metadata.put("processDefId", conversation.getProcessDefId() != null ? conversation.getProcessDefId() : "");
+                metadata.put("taskStatus", conversation.getTaskStatus() != null ? conversation.getTaskStatus() : "");
+                metadata.put("taskSummary", conversation.getTaskSummary() != null ? conversation.getTaskSummary() : "");
+                metadata.put("messageCount", conversation.getMessageCount());
+                metadata.put("lastMessageAt", conversation.getLastMessageAt());
+                metadata.put("completedAt", conversation.getCompletedAt());
+                metadata.put("createdAt", conversation.getCreatedAt());
+                metadata.put("updatedAt", conversation.getUpdatedAt());
+                dataEngine.writeSceneContext(conversation.getProcessInstId(), "conversation", "metadata", metadata);
+                log.debug("[ConversationServiceImpl] 对话元数据已同步到VFS: processInstId={}, conversationId={}",
+                    conversation.getProcessInstId(), conversation.getConversationId());
+            } catch (Exception e) {
+                log.warn("[ConversationServiceImpl] 同步对话元数据到VFS失败(非致命): {}", e.getMessage());
+            }
+        } else if (storageService != null) {
+            // ★ 无processInstId → 本地草稿，写本地文件
+            storageService.saveConversation(conversation);
+        }
+    }
+
+    // ===== P0修复: 持久化重试与降级 =====
+
+    /** ★★★ P0修复(2026-08-12): VFS持久化重试 — 最多3次，指数退避(500ms/1000ms/2000ms) */
+    private boolean saveMessageToVfsWithRetry(String processInstId, Map<String, Object> msgMap, int maxRetries) {
+        long delay = 500;
+        for (int i = 0; i < maxRetries; i++) {
+            try {
+                dataEngine.saveConversationMessage(processInstId, msgMap);
+                return true;
+            } catch (Exception e) {
+                if (i < maxRetries - 1) {
+                    log.warn("[ConversationServiceImpl] VFS持久化消息第{}次重试 ({}ms后): {}",
+                        i + 1, delay, e.getMessage());
+                    try {
+                        Thread.sleep(delay);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                    delay *= 2;
+                } else {
+                    log.warn("[ConversationServiceImpl] VFS持久化消息{}次重试全部失败: {}", maxRetries, e.getMessage());
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void saveMessage(String conversationId, Message message) {
+        if (conversationId == null || message == null) return;
+        List<Message> history = messageHistory.computeIfAbsent(conversationId, k -> new ArrayList<>());
+        history.add(message);
+        trimHistory(history);
+
+        Conversation conv = conversations.get(conversationId);
+        if (conv != null) {
+            String processInstId = conv.getProcessInstId();
+            boolean hasVfsProcess = processInstId != null && !processInstId.isEmpty();
+
+            if (hasVfsProcess && dataEngine != null) {
+                // ★ 有processInstId → 写VFS（统一主数据源），失败降级到本地文件
+                Map<String, Object> msgMap = new LinkedHashMap<>();
+                msgMap.put("messageId", message.getMessageId());
+                msgMap.put("role", message.getRole());
+                msgMap.put("content", message.getContent());
+                msgMap.put("timestamp", System.currentTimeMillis());
+                // ★ 归一 P0(2026-09-06): MessageEnvelope 字段补写（对齐 person VFS/SQLite 信封并集 §6.2）
+                msgMap.put("conversationId", conversationId);
+                if (conv.getUserId() != null && !conv.getUserId().isEmpty()) {
+                    msgMap.put("userId", conv.getUserId());
+                }
+                msgMap.put("channel", "chat");
+                msgMap.put("status", "completed");
+                if (message.getTokenCount() > 0) {
+                    msgMap.put("tokenCount", message.getTokenCount());
+                }
+                // ★★★ 2026-08-16: 携带flowData(流程时间线JSON), 供历史对话跨刷新恢复完整时间线
+                if (message.getFlowData() != null && !message.getFlowData().isEmpty()) {
+                    msgMap.put("flowData", message.getFlowData());
+                }
+
+                boolean vfsOk = saveMessageToVfsWithRetry(processInstId, msgMap, 3);
+                if (!vfsOk && storageService != null) {
+                    // ★ VFS写入失败，降级到本地文件（防止内存数据丢失）
+                    log.warn("[ConversationServiceImpl] VFS持久化失败，降级到本地存储: convId={}", conversationId);
+                    try {
+                        storageService.saveMessage(conversationId, message);
+                    } catch (Exception e2) {
+                        log.warn("[ConversationServiceImpl] 本地存储持久化也失败(非致命): {}", e2.getMessage());
+                    }
+                }
+            } else if (storageService != null) {
+                // ★ 无processInstId → 本地草稿，写本地文件
+                try {
+                    storageService.saveMessage(conversationId, message);
+                } catch (Exception e) {
+                    log.warn("[ConversationServiceImpl] 本地存储持久化消息失败(非致命): {}", e.getMessage());
+                }
+            }
+        } else if (storageService != null) {
+            // ★ 无对话上下文 → 尝试写本地文件
+            try {
+                storageService.saveMessage(conversationId, message);
+            } catch (Exception e) {
+                log.warn("[ConversationServiceImpl] 本地存储持久化消息失败(非致命): {}", e.getMessage());
+            }
+        }
     }
     
     @Override
     public List<Conversation> listConversations(String userId, int limit) {
         List<Conversation> result = new ArrayList<>();
         for (Conversation conv : conversations.values()) {
-            if (conv.getUserId().equals(userId)) {
+            // ★ 2026-10-17（域权限 P4 回归修复）：null-safe —— 本地/远端存量会话可能缺 userId，
+            //   原写法 conv.getUserId().equals(userId) 会 NPE，导致调用方（worklist 入口归属回填）整批降级。
+            if (userId == null || userId.equals(conv.getUserId())) {
                 result.add(conv);
             }
         }
-        result.sort((a, b) -> Long.compare(b.getUpdatedAt(), a.getUpdatedAt()));
+        result.sort((a, b) -> {
+            // ★ 优先按 lastMessageAt（最后一轮对话开始时间）排序
+            long aTime = a.getLastMessageAt() > 0 ? a.getLastMessageAt() : (a.getUpdatedAt() > 0 ? a.getUpdatedAt() : a.getCreatedAt());
+            long bTime = b.getLastMessageAt() > 0 ? b.getLastMessageAt() : (b.getUpdatedAt() > 0 ? b.getUpdatedAt() : b.getCreatedAt());
+            return Long.compare(bTime, aTime);
+        });
         
         if (result.size() > limit) {
             result = result.subList(0, limit);
@@ -158,11 +410,43 @@ public class ConversationServiceImpl implements ConversationService {
         List<Message> history = messageHistory.get(conversationId);
         ConversationStats stats = statsMap.get(conversationId);
         
-        Message userMessage = Message.user(request.getContent());
+        Message userMessage = Message.user(request.getContent(), request.getUserId());
         userMessage.setMessageId("msg_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
         userMessage.setConversationId(conversationId);
         history.add(userMessage);
-        
+
+        // ★ 持久化用户消息 — 有processInstId写VFS，失败降级到本地文件
+        if (conversation.getProcessInstId() != null && !conversation.getProcessInstId().isEmpty()) {
+            if (dataEngine != null) {
+                Map<String, Object> msgMap = new LinkedHashMap<>();
+                msgMap.put("messageId", userMessage.getMessageId());
+                msgMap.put("role", userMessage.getRole());
+                msgMap.put("content", userMessage.getContent());
+                msgMap.put("timestamp", System.currentTimeMillis());
+                // ★ M1 多用户协同(2026-09-08): 镜像补发送者标识（读取端区分 human1/human2）
+                if (userMessage.getSenderUserId() != null && !userMessage.getSenderUserId().isEmpty()) {
+                    msgMap.put("userId", userMessage.getSenderUserId());
+                }
+
+                boolean vfsOk = saveMessageToVfsWithRetry(conversation.getProcessInstId(), msgMap, 3);
+                if (!vfsOk && storageService != null) {
+                    // ★ VFS写入失败，降级到本地文件
+                    log.warn("[ConversationServiceImpl] VFS持久化用户消息失败，降级到本地存储: convId={}", conversationId);
+                    try {
+                        storageService.saveMessage(conversationId, userMessage);
+                    } catch (Exception e2) {
+                        log.warn("[ConversationServiceImpl] 本地存储持久化用户消息也失败(非致命): {}", e2.getMessage());
+                    }
+                }
+            }
+        } else if (storageService != null) {
+            try {
+                storageService.saveMessage(conversationId, userMessage);
+            } catch (Exception e) {
+                log.warn("[ConversationServiceImpl] 本地存储持久化用户消息失败(非致命): {}", e.getMessage());
+            }
+        }
+
         stats.incrementUserMessages();
         stats.setLastMessageAt(System.currentTimeMillis());
         
@@ -229,7 +513,29 @@ public class ConversationServiceImpl implements ConversationService {
             assistantMessage.setMessageId(response.getMessageId());
             assistantMessage.setConversationId(conversationId);
             history.add(assistantMessage);
-            
+
+            // ★ 持久化助手消息 — 有processInstId写VFS，否则写本地文件
+            if (conversation.getProcessInstId() != null && !conversation.getProcessInstId().isEmpty()) {
+                if (dataEngine != null) {
+                    try {
+                        Map<String, Object> msgMap = new LinkedHashMap<>();
+                        msgMap.put("messageId", assistantMessage.getMessageId());
+                        msgMap.put("role", assistantMessage.getRole());
+                        msgMap.put("content", assistantMessage.getContent());
+                        msgMap.put("timestamp", System.currentTimeMillis());
+                        dataEngine.saveConversationMessage(conversation.getProcessInstId(), msgMap);
+                    } catch (Exception e) {
+                        log.warn("[ConversationServiceImpl] 通过 DataEngine 持久化助手消息失败(非致命): {}", e.getMessage());
+                    }
+                }
+            } else if (storageService != null) {
+                try {
+                    storageService.saveMessage(conversationId, assistantMessage);
+                } catch (Exception e) {
+                    log.warn("[ConversationServiceImpl] 本地存储持久化助手消息失败(非致命): {}", e.getMessage());
+                }
+            }
+
             stats.incrementAssistantMessages();
             
         } catch (Exception e) {
@@ -275,15 +581,64 @@ public class ConversationServiceImpl implements ConversationService {
     
     @Override
     public List<Message> getHistory(String conversationId, int limit) {
+        // ★ 优先通过 DataEngine 加载对话历史（引擎层统一管理，VFS为唯一主数据源）
+        Conversation conversation = conversations.get(conversationId);
+        if (conversation != null && conversation.getProcessInstId() != null
+            && !conversation.getProcessInstId().isEmpty() && dataEngine != null) {
+            try {
+                List<Map<String, Object>> historyMaps = dataEngine.loadConversationHistory(conversation.getProcessInstId());
+                if (historyMaps != null && !historyMaps.isEmpty()) {
+                    List<Message> engineHistory = new ArrayList<>();
+                    for (Map<String, Object> m : historyMaps) {
+                        Message msg = new Message();
+                        Object msgId = m.get("messageId");
+                        if (msgId != null) msg.setMessageId(msgId.toString());
+                        Object role = m.get("role");
+                        if (role != null) msg.setRole(role.toString());
+                        Object content = m.get("content");
+                        if (content != null) msg.setContent(content.toString());
+                        engineHistory.add(msg);
+                    }
+                    messageHistory.put(conversationId, new ArrayList<>(engineHistory));
+                    log.info("[ConversationServiceImpl] getHistory从DataEngine读取: convId={}, processInstId={}, total={}, limit={}",
+                        conversationId, conversation.getProcessInstId(), engineHistory.size(), limit);
+                    if (engineHistory.size() <= limit) {
+                        return new ArrayList<>(engineHistory);
+                    }
+                    return new ArrayList<>(engineHistory.subList(engineHistory.size() - limit, engineHistory.size()));
+                }
+            } catch (Exception e) {
+                log.warn("[ConversationServiceImpl] 通过 DataEngine 加载历史失败: {}", e.getMessage());
+            }
+        }
+
+        // ★ Fix(2026-08-08): 降级2 — 从本地存储加载（当 dataEngine 不可用或 VFS 无数据时）
+        // 确保服务重启后仍能从本地文件恢复消息历史
+        if (storageService != null) {
+            try {
+                List<Message> storedMessages = storageService.getMessages(conversationId);
+                if (storedMessages != null && !storedMessages.isEmpty()) {
+                    messageHistory.put(conversationId, new ArrayList<>(storedMessages));
+                    log.info("[ConversationServiceImpl] getHistory从本地存储读取: convId={}, total={}, limit={}",
+                        conversationId, storedMessages.size(), limit);
+                    if (storedMessages.size() <= limit) {
+                        return new ArrayList<>(storedMessages);
+                    }
+                    return new ArrayList<>(storedMessages.subList(storedMessages.size() - limit, storedMessages.size()));
+                }
+            } catch (Exception e) {
+                log.warn("[ConversationServiceImpl] 从本地存储加载历史失败: {}", e.getMessage());
+            }
+        }
+
+        // ★ 降级3: 从内存Map读取（仅当以上均不可用时）
         List<Message> history = messageHistory.get(conversationId);
         if (history == null) {
             return java.util.Collections.emptyList();
         }
-        
         if (history.size() <= limit) {
             return new ArrayList<>(history);
         }
-        
         return new ArrayList<>(history.subList(history.size() - limit, history.size()));
     }
     
@@ -595,22 +950,24 @@ public class ConversationServiceImpl implements ConversationService {
         
         // 使用 LLM 生成响应
         try {
-            SceneChatRequest request = new SceneChatRequest()
-                .system(systemPrompt.toString())
-                .user(query);
-            
-            // 添加历史消息
+            List<ChatMessage> chatMessages = new ArrayList<>();
+            chatMessages.add(ChatMessage.system(systemPrompt.toString()));
+            chatMessages.add(ChatMessage.user(query));
+
             for (Message msg : history) {
                 if (msg.getRole().equals(Message.ROLE_USER)) {
-                    request.user(msg.getContent());
+                    chatMessages.add(ChatMessage.user(msg.getContent()));
                 } else if (msg.getRole().equals(Message.ROLE_ASSISTANT)) {
-                    request.assistant(msg.getContent());
+                    chatMessages.add(ChatMessage.assistant(msg.getContent()));
                 }
             }
-            
-            // 调用 LLM 服务
-            net.ooder.sdk.llm.tool.ChatResponse response = llmService.chat(request);
-            
+
+            ChatRequest request = ChatRequest.builder()
+                .messages(chatMessages)
+                .build();
+
+            LlmResponse response = llmService.chat(request);
+
             if (response != null && response.getContent() != null) {
                 return response.getContent();
             }

@@ -6,6 +6,7 @@ import net.ooder.scene.core.activation.model.SceneKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.*;
 
@@ -52,6 +53,8 @@ public class SqlSceneKeyRepository implements SceneKeyRepository {
     private final String jdbcUrl;
     private final String username;
     private final String password;
+    // ★ Phase2B: 支持Spring DataSource注入，优先于DriverManager.getConnection
+    private DataSource dataSource;
     private Connection connection;
     private boolean initialized = false;
 
@@ -65,22 +68,40 @@ public class SqlSceneKeyRepository implements SceneKeyRepository {
         this.password = password;
     }
 
+    // ★ Phase2B: 支持Spring DataSource注入的构造函数
+    public SqlSceneKeyRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.jdbcUrl = null;
+        this.username = null;
+        this.password = null;
+    }
+
+    public void setDataSource(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     public void initialize() {
-        log.info("Initializing SqlSceneKeyRepository at: {}", jdbcUrl);
+        log.info("Initializing SqlSceneKeyRepository at: {}", dataSource != null ? "DataSource" : jdbcUrl);
 
         try {
-            if (jdbcUrl.contains("sqlite")) {
-                Class.forName("org.sqlite.JDBC");
-            } else if (jdbcUrl.contains("h2")) {
-                Class.forName("org.h2.Driver");
-            } else if (jdbcUrl.contains("mysql")) {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-            }
-
-            if (username != null && password != null) {
-                connection = DriverManager.getConnection(jdbcUrl, username, password);
+            if (dataSource != null) {
+                // ★ Phase2B: 优先使用Spring DataSource获取连接
+                connection = dataSource.getConnection();
             } else {
-                connection = DriverManager.getConnection(jdbcUrl);
+                // ★ Phase2B保留: JDBC驱动加载必须使用Class.forName，无法用SPI替代
+                if (jdbcUrl.contains("sqlite")) {
+                    Class.forName("org.sqlite.JDBC");
+                } else if (jdbcUrl.contains("h2")) {
+                    Class.forName("org.h2.Driver");
+                } else if (jdbcUrl.contains("mysql")) {
+                    Class.forName("com.mysql.cj.jdbc.Driver");
+                }
+
+                if (username != null && password != null) {
+                    connection = DriverManager.getConnection(jdbcUrl, username, password);
+                } else {
+                    connection = DriverManager.getConnection(jdbcUrl);
+                }
             }
 
             createTables();
@@ -121,6 +142,10 @@ public class SqlSceneKeyRepository implements SceneKeyRepository {
     }
 
     private Connection getConnection() throws SQLException {
+        if (dataSource != null) {
+            // ★ Phase2B: 优先使用Spring DataSource获取连接
+            return dataSource.getConnection();
+        }
         if (connection == null || connection.isClosed()) {
             if (username != null && password != null) {
                 connection = DriverManager.getConnection(jdbcUrl, username, password);
