@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-11-29
+
+### Added
+
+- `scene-spi`、`scene-bpm-contract` 与六个 `scene-adapter-*` 模块。
+- `agent-sdk` 新增 `context-spi`、`skill-spi`、`agent-sdk-cli`、`agent-sdk-cli-starter`。
+- `ooder-sc-sdk` 技能中心客户端 SDK 族。
+- `ooder-domain-spi`、`ooder-a2a`、`ooder-lucene` 纳入统一构建。
+
+### Changed
+
+- 统一版本为 `5.0.0`。
+- 构建基线升级为 JDK 25 + Spring Boot 3.5.3。
+- 公共库依赖统一由父 POM 仲裁。
+
+### Removed
+
+- 移除 3.0.x 遗留的运行期数据目录、旧协作文档与已迁址类的重复副本。
+- 移除与 5.0 源码不兼容的 3.0.x 独有 Java 副本（原实现保留在 `v3.0.3` 标签）。
+
+### Notes
+
+- 3.0.x 的完整源码仍可通过 `v3.0.3` 标签获取。
+
 ## [2.3.1] - 2026-03-10
 
 ### Added
