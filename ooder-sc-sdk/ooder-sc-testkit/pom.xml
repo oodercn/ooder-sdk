@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sc-sdk</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>ooder-sc-testkit</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+    <name>ooder-sc-testkit</name>
+
+    <!--
+      ★ 2026-10-12（S5-2）：**测试桩**（消费者可复用）。
+
+      用途：让任何消费端**不依赖真实中心、不依赖 MySQL** 即可做接入/寻址/通知/上行的端到端测试：
+        · FakeSkillCenterServer —— 协议级内存中心（JDK HttpServer），实现 nodeClient 与 appClient
+          端点：register / activate / login / heartbeat / resolve / address{version,changes,snapshot,stream,SSE}
+          / skills / report{scene,kb,kb-address,roster,summary}，含 rev 单调、变更流、SSE 推送、
+          请求记录（方法+路径+Bearer+体）与必填校验（便于测错误路径）。
+
+      依赖口径：
+        · 桩类放在 **src/main/java**，做成**普通 jar**（不是 test-jar）—— 消费者用
+          {@code <scope>test</scope>} 引入即可，免去 {@code <type>test-jar</type>} 的类型体操；
+        · 桩内**不引用 JUnit**（纯 JDK + 传递依赖 fastjson2）⇒ 不会把测试框架传染给消费者；
+        · 本模块自测用 junit（test scope）。
+    -->
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-sc-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

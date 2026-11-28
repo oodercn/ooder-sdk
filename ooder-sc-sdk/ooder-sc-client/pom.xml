@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sc-sdk</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>ooder-sc-client</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+    <name>ooder-sc-client</name>
+
+    <!--
+      ★ 2026-10-12（S0）：**skillCenter 客户端实现**（协议层）。
+
+      依赖 profile（严格保持"零重依赖"）：
+        · fastjson2  —— 协议序列化（与中心/其它客户端同栈）
+        · slf4j-api  —— 日志
+        · ooder-sc-spi —— 本 SDK 契约
+        ★ 严禁依赖 ooder-common-client（会拖入 jedis/JDSServer 等），严禁 Spring（Spring 集成走
+          计划中的 ooder-sc-spring-boot-starter）。
+
+      S0 交付范围（诚实登记）：
+        ✅ Access     register / activate / login / heartbeat / close   （真实 HTTP）
+        ✅ Directory  resolve（唯一寻址入口，带 TTL+负缓存）
+        ✅ Address    currentRev（来自 bootstrap / 心跳）+ TTL 兜底模式
+        ⏳ Notify     B1 SSE / B2 changes / B3 捎带  → **S2**（S0 为 TTL 兜底并 WARN 一次）
+        ⏳ Uplink     skills/scene/kb/roster/summary  → **S1**（承接 ooder-cluster-client 迁入）
+        ⏳ Dispatch   南向发布                          → 归 ooder-a2a（不在本 SDK 重复建）
+    -->
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-sc-spi</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+            <version>${sc.fastjson2.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

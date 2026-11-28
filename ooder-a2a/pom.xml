@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- ★ 2026-09-12：此前本模块缺少 parent，导致
+         ① 无法继承聚合 pom 的统一属性（maven.compiler.*=11）；
+         ② 只靠 <properties> 声明 JDK 版本时，会被 settings.xml 中默认激活的
+            profile `jdk-21`（maven.compiler.target=21）覆盖 → JDK 11 下报
+            “Fatal error compiling: 无效的目标发行版：21”。
+         现补 parent，并（与 context-spi 一致）在 build 中显式钉住 compiler 的
+         source/target，使构建结果不依赖 settings/环境的隐式属性。 -->
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sdk-parent</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <groupId>net.ooder</groupId>
+    <artifactId>ooder-a2a</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+
+    <name>Ooder A2A</name>
+    <description>
+        ★ L2 协议层（2026-09-11 A2A 跨层重构）：
+        Agent-to-Agent 协议契约 + 运行时骨架（消息模型/收发/路由/执行端）。
+
+        分层边界（铁律）：
+        - 只依赖 L1 的 SPI（net.ooder.msg.spi.*），不依赖 L1 任何实现类；
+        - 不依赖 net.ooder.sdk.*（执行体目录通过 net.ooder.a2a.spi.AgentDirectoryPort 倒置）；
+        - 不依赖 scene-engine（scene 反向依赖本模块，并提供 AgentDirectoryPort 适配器）。
+    </description>
+
+    <properties>
+        <ooder-common.version>5.0.0</ooder-common.version>
+        <spring-boot.version>3.5.3</spring-boot.version>
+        <fastjson2.version>2.0.47</fastjson2.version>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <gpg.skip>true</gpg.skip>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Spring 容器注解/@Value/@PostConstruct（不含 web） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+            <version>${spring-boot.version}</version>
+        </dependency>
+
+        <!-- ★ L1 传输层：只取 SPI 契约（net.ooder.msg.spi.MqttTransportPort），不直接依赖实现类语义 -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-msg-web</artifactId>
+            <version>${ooder-common.version}</version>
+        </dependency>
+
+        <!-- 信封序列化（与全仓一致） -->
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+            <version>${fastjson2.version}</version>
+        </dependency>
+
+        <!-- ★ 2026-10-17（域权限 P3）：只取**零依赖契约**（AuthzPort/AuthzRequest/AgentDomainPort），
+             不依赖 ooder-authz-core 实现 —— 保持 L2 协议层不耦合 PDP 装配。 -->
+        <dependency>
+            <groupId>net.ooder</groupId>
+            <artifactId>ooder-domain-spi</artifactId>
+            <version>${ooder-common.version}</version>
+        </dependency>
+
+        <!-- ★ 2026-09-12（A2A 落地 Step 4）：A2AMessageStore 本地持久化（SQLite）
+             —— 与全仓（vfs-core/scene-engine/ooder-pro 等）统一选型，版本对齐 ooder-pro。 -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.44.1.0</version>
+        </dependency>
+
+        <!-- ★ 2026-10-17（P3 验收）：门阀/身份单测 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <version>${spring-boot.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <!-- ★ 显式钉住 JDK 11（与 context-spi 同款写法）：避免被 settings.xml 的
+         profile `jdk-21` 或环境属性隐式改写 source/target。 -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

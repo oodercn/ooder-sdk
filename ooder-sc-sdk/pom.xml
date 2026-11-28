@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sdk-parent</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>ooder-sc-sdk</artifactId>
+    <version>5.0.0</version>
+    <packaging>pom</packaging>
+    <name>ooder-sc-sdk</name>
+
+    <!--
+      ★ 2026-10-12（S0）：**skillCenter 客户端 SDK 聚合器**（纯聚合，零 dependency 声明）。
+
+      动因（实测）：中心消费方散落在 12+ 个模块 ——
+        · SkillCenterNodeReporter（曾有 4 份拷贝 → 已收敛为 ooder-cluster-client 1 份）
+        · ClusterJoinClient ×4（agent-sdk-core / vfs-core / lucene-server / im-ai）
+        · 中心客户端 ×2（Studio SkillCenterHttpClient vs agent-sdk-core SkillCenterClientImpl）
+        · 服务发现 ×4 处入口（agent-sdk×2 / scene-engine / skills-framework）
+        · 注册器 ×5（bpm / agent-service / ooder-rad / ooder-test / ooder-cluster）
+        · 配置键 ×3 族（skill.center.url / skillCenterUrl / ooder.cluster.*）
+
+      目标形态（对外只暴露「一条依赖 + 一个门面 + 一个配置键族」）：
+        ooder-sc-spi     零依赖契约（DTO + 端口 + 地址文法）  ← A/B/C 皆可依赖（含 C 业务包）
+        ooder-sc-client  fastjson2 + slf4j 实现（接入/寻址/缓存/订阅/注册）
+        （S5）ooder-sc-spring-boot-starter / ooder-sc-testkit
+
+      ★ 依赖红线：
+        ① 本聚合器**不得**置于 `agent-sdk` 之下（该 parent 声明 web/webflux/websocket/lombok，子模块全继承）；
+        ② `ooder-sc-client` **不得**依赖 `ooder-common-client`（会拖入 jedis 等重依赖）；
+        ③ C 层（ooder-biz-*）**只允许**依赖 `ooder-sc-spi`。
+
+      验收见 docs/skillCenter客户端SDK收敛方案-20261012.md §6。
+    -->
+
+    <modules>
+        <module>ooder-sc-spi</module>
+        <module>ooder-sc-client</module>
+        <module>ooder-sc-spring-boot-starter</module>
+        <module>ooder-sc-testkit</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- 与 ooder-cluster-client 对齐（该模块此前独立钉 2.0.47） -->
+        <sc.fastjson2.version>2.0.47</sc.fastjson2.version>
+    </properties>
+</project>

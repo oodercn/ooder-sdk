@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sc-sdk</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>ooder-sc-spi</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+    <name>ooder-sc-spi</name>
+
+    <!--
+      ★ 2026-10-12（S0）：**skillCenter 客户端契约（零依赖）**。
+
+      口径（与 ooder-codegen-spi / ooder-domain-spi / ooder-browser-spi 同范式）：
+        · **零依赖**：仅 java.*；不放任何三方 SDK；
+        · 中立位：A 平台基线 / B 领域包 / C 业务包**都可 compile 依赖**（C 层当前编译依赖中
+          没有任何中心客户端，DTO 若留在实现模块则 C 层永远看不见协议对象 ⇒ 故 DTO 必须在本模块）；
+        · 只放「协议对象 + 端口 + 地址文法」，**不含逻辑与 IO**。
+
+      契约清单（S0）：
+        address.AgentAddress / ResolvedTarget / AddressChangeEvent / AddressChangeListener
+        address.AddressResolverPort / AddressNotifyPort
+        execution.ExecutionPort / ExecutionContext / ExecutionResult
+        discovery.DiscoveryPort
+        ConsumerManifest / SkillCenterClient（门面契约）/ ScException
+    -->
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <!-- ★ 零依赖：不声明任何 <dependencies> -->
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

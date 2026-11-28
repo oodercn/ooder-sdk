@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.ooder</groupId>
+        <artifactId>ooder-sdk-parent</artifactId>
+        <version>5.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <groupId>net.ooder</groupId>
+    <artifactId>ooder-domain-spi</artifactId>
+    <version>5.0.0</version>
+    <packaging>jar</packaging>
+
+    <name>Ooder Domain SPI (contract module)</name>
+    <description>
+        ★ 2026-10-07：**领域契约模块（零依赖）** —— 业务/领域 SPI 从 scene-engine（A 平台基线）中整体分离的落点。
+
+        为什么单开一个模块（依赖倒置，与 ooder-codegen-spi / ooder-browser-spi 同范式）：
+          · 消费方 = ooder-pro（宿主内核 A，经 *Support 惰性 ServiceLoader 解析）；
+          · 实现方 = ooder-biz-finance（C）、ooder-biz-patent（C）、ooder-pro 知识侧（B 声明）；
+          · 装载声明 = ooder-domain-finance（B 领域包）的 META-INF/services。
+        若把契约留在 scene-engine，则 A 基线在**接口命名层**就持有业务身份
+        （如 youchengImportHints / SCENE_GROUP_FINANCE），违反「A 零业务」红线；
+        若把契约放进 ooder-pro，则 B/C 模块被迫啃宿主整套装配。
+
+        本模块**零依赖**（只用 JDK）+ 不引入任何运行时耦合，谁都能 compile 它。
+        包名 net.ooder.domain.spi.*（原 net.ooder.scene.spi.*，2026-10-07 整体迁址）。
+    </description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- 刻意零依赖：契约模块一旦开口依赖，依赖倒置就前功尽弃 -->
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
